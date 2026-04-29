@@ -1,7 +1,10 @@
 package com.nhcwash.backend.models.dtos;
 
+import com.nhcwash.backend.models.constants.PasswordRules;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -12,7 +15,7 @@ public class SignupRequest {
     private String email;
 
     @NotBlank
-    @Size(min = 6)
+    @Pattern(regexp = PasswordRules.PATTERN, message = PasswordRules.MESSAGE)
     private String password;
 
     @NotBlank
@@ -21,5 +24,10 @@ public class SignupRequest {
     @NotBlank
     private String lastName;
 
+    @NotBlank(message = "error.phone.required")
+    @Pattern(regexp = "^\\+?[0-9\\s\\-\\(\\)]{8,22}$", message = "error.phone.invalid")
     private String phone;
+
+    @Size(max = 8)
+    private String preferredLanguage;
 }

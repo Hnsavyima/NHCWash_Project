@@ -17,4 +17,7 @@ public class UserUpdateDTO {
 
     @Size(max = 30)
     private String phone;
+
+    @Size(max = 8)
+    private String preferredLanguage;
 }
