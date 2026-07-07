@@ -8,6 +8,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/auth/AuthContext";
 import ProtectedRoute from "@/auth/ProtectedRoute";
 import { PublicSettingsWarmup } from "@/components/PublicSettingsWarmup";
+import { CookieConsent } from "@/components/CookieConsent";
 import { DocumentLangSync } from "@/components/seo/DocumentLangSync";
 
 const LandingPage = lazy(() => import("./pages/LandingPage"));
@@ -248,6 +249,7 @@ const App = () => (
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
+            <CookieConsent />
           </BrowserRouter>
         </TooltipProvider>
       </AuthProvider>

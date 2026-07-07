@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, MapPin, Plus, Check, Trash2, KeyRound, UserX } from "lucide-react";
+import { Camera, MapPin, Plus, Check, Trash2, KeyRound, UserX, Download } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,7 @@ import ClientLayout from "@/components/layouts/ClientLayout";
 import BackOfficeLayout from "@/components/layouts/BackOfficeLayout";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/sonner";
-import { deleteMyAccount, deleteMyAvatar, getMe, patchMyAvatar, patchMyPassword } from "@/services/users";
+import { deleteMyAccount, deleteMyAvatar, exportMyData, getMe, patchMyAvatar, patchMyPassword } from "@/services/users";
 import { createAddress, deleteAddress, getAddresses, setDefaultAddress } from "@/services/addresses";
 import { formatAddressLine } from "@/types";
 import { useAuth } from "@/auth/AuthContext";
@@ -220,6 +220,24 @@ const ProfilePage = () => {
   });
 
   const canConfirmDelete = deleteConfirmPhrase === "SUPPRIMER";
+
+  const exportDataMut = useMutation({
+    mutationFn: () => exportMyData(),
+    onSuccess: (blob) => {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "mes-donnees-nhcwash.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success(t("profile.exportDataSuccess", { defaultValue: "Vos données ont été téléchargées." }));
+    },
+    onError: (e) => {
+      toast.error(e instanceof ApiError ? e.message : t("auth.errorGeneric"));
+    },
+  });
 
   return (
     <Layout>
@@ -496,6 +514,33 @@ const ProfilePage = () => {
             )}
           </div>
         )}
+
+        {!staffUser && user ? (
+          <div className="rounded-xl border border-border bg-card p-6 shadow-card">
+            <h3 className="mb-2 flex items-center gap-2 font-display text-base font-semibold text-foreground">
+              <Download className="h-4 w-4 shrink-0" aria-hidden />
+              {t("profile.exportDataSectionTitle", { defaultValue: "Mes données personnelles (RGPD)" })}
+            </h3>
+            <p className="mb-4 text-sm text-muted-foreground">
+              {t("profile.exportDataSectionHint", {
+                defaultValue:
+                  "Téléchargez une copie de toutes les données que nous détenons sur vous (profil, adresses, commandes, rendez-vous, factures).",
+              })}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full sm:w-auto"
+              disabled={exportDataMut.isPending}
+              onClick={() => exportDataMut.mutate()}
+            >
+              <Download className="mr-2 h-4 w-4" aria-hidden />
+              {exportDataMut.isPending
+                ? "…"
+                : t("profile.exportDataButton", { defaultValue: "Télécharger mes données" })}
+            </Button>
+          </div>
+        ) : null}
 
         {!staffUser && user ? (
           <div className="rounded-xl border border-destructive/25 bg-card p-6 shadow-card">

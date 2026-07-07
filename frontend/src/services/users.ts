@@ -1,5 +1,10 @@
-import { apiRequest } from "@/lib/api";
+import { apiRequest, apiRequestBlob } from "@/lib/api";
 import type { User, UserProfilePatchPayload, UserUpdatePayload } from "@/types";
+
+/** GDPR right of access: downloads all personal data held about the user as a JSON blob. */
+export async function exportMyData(): Promise<Blob> {
+  return apiRequestBlob("/users/me/export");
+}
 
 /** Normalize Spring/Jackson quirks (e.g. roles as JSON array from Set). */
 function normalizeUser(raw: User & { languagePreference?: string | null }): User {
