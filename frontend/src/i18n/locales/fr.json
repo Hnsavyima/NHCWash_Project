@@ -272,6 +272,7 @@
     "createdAt": "Créée le {{date}}",
     "invoice": "Facture",
     "tracking": "Suivi de la commande",
+    "historyTitle": "Historique des statuts",
     "cancelledTitle": "Commande annulée",
     "cancelledSub": "Cette commande a été annulée",
     "itemsTitle": "Articles commandés",
@@ -387,6 +388,10 @@
     "photoDelete": "Supprimer la photo",
     "photoDeleting": "Suppression…",
     "photoDeleteError": "Impossible de supprimer la photo.",
+    "exportDataSectionTitle": "Mes données personnelles (RGPD)",
+    "exportDataSectionHint": "Téléchargez une copie de toutes les données que nous détenons sur vous (profil, adresses, commandes, rendez-vous, factures).",
+    "exportDataButton": "Télécharger mes données",
+    "exportDataSuccess": "Vos données ont été téléchargées.",
     "deleteAccountSectionTitle": "Supprimer mon compte",
     "deleteAccountSectionHint": "Cette action désactive définitivement votre accès client. Un administrateur peut restaurer le compte si nécessaire.",
     "deleteAccountButton": "Supprimer mon compte",
@@ -395,6 +400,12 @@
     "deleteAccountConfirm": "Confirmer la suppression",
     "accountDeletedSuccess": "Votre compte a été supprimé. Vous avez été déconnecté.",
     "accountDeletedError": "La suppression du compte a échoué."
+  },
+  "cookies": {
+    "title": "Consentement aux cookies",
+    "message": "Ce site utilise uniquement des cookies et un stockage local nécessaires à son fonctionnement (session de connexion). Aucun traceur publicitaire.",
+    "learnMore": "En savoir plus",
+    "accept": "J'ai compris"
   },
   "status": {
     "PENDING": "En attente",

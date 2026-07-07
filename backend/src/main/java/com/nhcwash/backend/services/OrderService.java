@@ -30,6 +30,7 @@ import com.nhcwash.backend.repositories.PaymentRepository;
 import com.nhcwash.backend.repositories.ServiceRepository;
 import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.util.OrderReferenceParser;
+import com.nhcwash.backend.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -57,11 +58,10 @@ public class OrderService {
         Order order = new Order();
         order.setClient(client);
         order.setCheckoutPaymentMode(checkoutMode);
-        if (checkoutMode == CheckoutPaymentMode.CASH_ON_SITE) {
-            order.setStatus(OrderStatus.PENDING);
-        } else {
-            order.setStatus(OrderStatus.RECEIVED);
-        }
+        OrderStatus initialStatus = checkoutMode == CheckoutPaymentMode.CASH_ON_SITE
+                ? OrderStatus.PENDING
+                : OrderStatus.RECEIVED;
+        order.changeStatus(initialStatus, client.getEmail());
         order.setInstructions(dto.getInstructions());
 
         Set<OrderItem> items = dto.getItems().stream().map(i -> {
@@ -119,8 +119,10 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public Order getOrderForStaff(Long orderId) {
-        return orderRepository.findWithDetailsById(orderId)
+        Order order = orderRepository.findWithDetailsById(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable"));
+        order.getStatusHistory().size(); // load the trail within the transaction for the DTO
+        return order;
     }
 
     /**
@@ -137,7 +139,7 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public Order getOrderForClient(Long orderId, Long clientId) {
-        return orderRepository.findWithDetailsByIdAndClient_UserId(orderId, clientId)
+        Order order = orderRepository.findWithDetailsByIdAndClient_UserId(orderId, clientId)
                 .orElseThrow(() -> {
                     if (orderRepository.existsById(orderId)) {
                         return new ResponseStatusException(HttpStatus.FORBIDDEN,
@@ -145,6 +147,8 @@ public class OrderService {
                     }
                     return new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable");
                 });
+        order.getStatusHistory().size(); // load the trail within the transaction for the DTO
+        return order;
     }
 
     /**
@@ -162,7 +166,8 @@ public class OrderService {
 
         validateStaffStatusTransition(current, newStatus);
 
-        order.setStatus(newStatus);
+        order.getStatusHistory().size(); // initialise the lazy trail before appending (orphanRemoval safety)
+        order.changeStatus(newStatus, SecurityUtils.currentUserEmailOrNull());
         Order saved = orderRepository.save(order);
         scheduleOrderStatusNotification(saved.getOrderId());
         return saved;

@@ -63,6 +63,11 @@ public class Order {
     @OneToOne(mappedBy = "order", cascade = CascadeType.ALL)
     private Invoice invoice;
 
+    /** Audit trail of status transitions, oldest first (E2 / F10). */
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("changedAt ASC, id ASC")
+    private List<OrderStatusHistory> statusHistory = new ArrayList<>();
+
     /** When the order was refunded (Stripe or manual). */
     @Column(name = "refund_date")
     private LocalDateTime refundDate;
@@ -84,6 +89,16 @@ public class Order {
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Applies a new status and appends an audit-trail entry (old → new, who, when). The status field must only
+     * be changed through this method so that every transition is historised (E2 / F10). For orders already
+     * loaded from the DB, initialise {@code statusHistory} first so the full trail is kept.
+     */
+    public void changeStatus(OrderStatus newStatus, String changedBy) {
+        this.statusHistory.add(new OrderStatusHistory(this, this.status, newStatus, changedBy, LocalDateTime.now()));
+        this.status = newStatus;
     }
 
     /**

@@ -126,6 +126,15 @@ export interface OrderDto {
   refundMethod?: string | null;
   /** Stripe refund id or manual note. */
   refundReference?: string | null;
+  /** Status transition trail (oldest first); present on single-order views. */
+  statusHistory?: OrderStatusHistoryDto[] | null;
+}
+
+export interface OrderStatusHistoryDto {
+  oldStatus: string | null;
+  newStatus: string | null;
+  changedBy: string | null;
+  changedAt: string | null;
 }
 
 export function orderLineSubtotal(item: OrderItemDto): number {

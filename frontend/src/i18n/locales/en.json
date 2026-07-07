@@ -272,6 +272,7 @@
     "createdAt": "Created on {{date}}",
     "invoice": "Invoice",
     "tracking": "Order tracking",
+    "historyTitle": "Status history",
     "cancelledTitle": "Order cancelled",
     "cancelledSub": "This order has been cancelled",
     "itemsTitle": "Ordered items",
@@ -387,6 +388,10 @@
     "photoDelete": "Delete photo",
     "photoDeleting": "Removing…",
     "photoDeleteError": "Could not remove photo.",
+    "exportDataSectionTitle": "My personal data (GDPR)",
+    "exportDataSectionHint": "Download a copy of all the data we hold about you (profile, addresses, orders, appointments, invoices).",
+    "exportDataButton": "Download my data",
+    "exportDataSuccess": "Your data has been downloaded.",
     "deleteAccountSectionTitle": "Delete my account",
     "deleteAccountSectionHint": "This permanently disables your client access. An administrator can restore the account if needed.",
     "deleteAccountButton": "Delete my account",
@@ -395,6 +400,12 @@
     "deleteAccountConfirm": "Confirm deletion",
     "accountDeletedSuccess": "Your account has been removed. You have been signed out.",
     "accountDeletedError": "Account deletion failed."
+  },
+  "cookies": {
+    "title": "Cookie consent",
+    "message": "This site only uses cookies and local storage required for it to work (login session). No advertising trackers.",
+    "learnMore": "Learn more",
+    "accept": "Got it"
   },
   "status": {
     "PENDING": "Pending",

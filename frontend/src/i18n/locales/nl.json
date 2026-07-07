@@ -272,6 +272,7 @@
     "createdAt": "Aangemaakt op {{date}}",
     "invoice": "Factuur",
     "tracking": "Bestelling opvolgen",
+    "historyTitle": "Statusgeschiedenis",
     "cancelledTitle": "Bestelling geannuleerd",
     "cancelledSub": "Deze bestelling is geannuleerd",
     "itemsTitle": "Bestelde artikelen",
@@ -387,6 +388,10 @@
     "photoDelete": "Foto verwijderen",
     "photoDeleting": "Bezig met verwijderen…",
     "photoDeleteError": "Foto verwijderen mislukt.",
+    "exportDataSectionTitle": "Mijn persoonsgegevens (AVG)",
+    "exportDataSectionHint": "Download een kopie van alle gegevens die wij over u bewaren (profiel, adressen, bestellingen, afspraken, facturen).",
+    "exportDataButton": "Mijn gegevens downloaden",
+    "exportDataSuccess": "Uw gegevens zijn gedownload.",
     "deleteAccountSectionTitle": "Mijn account verwijderen",
     "deleteAccountSectionHint": "Hiermee wordt uw klanttoegang permanent uitgeschakeld. Een beheerder kan het account indien nodig herstellen.",
     "deleteAccountButton": "Mijn account verwijderen",
@@ -395,6 +400,12 @@
     "deleteAccountConfirm": "Verwijdering bevestigen",
     "accountDeletedSuccess": "Uw account is verwijderd. U bent afgemeld.",
     "accountDeletedError": "Accountverwijdering mislukt."
+  },
+  "cookies": {
+    "title": "Cookietoestemming",
+    "message": "Deze site gebruikt alleen cookies en lokale opslag die nodig zijn om te functioneren (inlogsessie). Geen advertentietrackers.",
+    "learnMore": "Meer informatie",
+    "accept": "Begrepen"
   },
   "status": {
     "PENDING": "In afwachting",

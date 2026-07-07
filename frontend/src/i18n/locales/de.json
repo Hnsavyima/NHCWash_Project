@@ -272,6 +272,7 @@
     "createdAt": "Erstellt am {{date}}",
     "invoice": "Rechnung",
     "tracking": "Bestellverfolgung",
+    "historyTitle": "Statusverlauf",
     "cancelledTitle": "Bestellung storniert",
     "cancelledSub": "Diese Bestellung wurde storniert",
     "itemsTitle": "Bestellte Artikel",
@@ -387,6 +388,10 @@
     "photoDelete": "Foto löschen",
     "photoDeleting": "Wird entfernt…",
     "photoDeleteError": "Foto konnte nicht entfernt werden.",
+    "exportDataSectionTitle": "Meine persönlichen Daten (DSGVO)",
+    "exportDataSectionHint": "Laden Sie eine Kopie aller Daten herunter, die wir über Sie speichern (Profil, Adressen, Bestellungen, Termine, Rechnungen).",
+    "exportDataButton": "Meine Daten herunterladen",
+    "exportDataSuccess": "Ihre Daten wurden heruntergeladen.",
     "deleteAccountSectionTitle": "Mein Konto löschen",
     "deleteAccountSectionHint": "Damit wird Ihr Kundenzugang dauerhaft deaktiviert. Ein Administrator kann das Konto bei Bedarf wiederherstellen.",
     "deleteAccountButton": "Mein Konto löschen",
@@ -395,6 +400,12 @@
     "deleteAccountConfirm": "Löschung bestätigen",
     "accountDeletedSuccess": "Ihr Konto wurde entfernt. Sie wurden abgemeldet.",
     "accountDeletedError": "Kontolöschung fehlgeschlagen."
+  },
+  "cookies": {
+    "title": "Cookie-Zustimmung",
+    "message": "Diese Website verwendet nur Cookies und lokalen Speicher, die für den Betrieb erforderlich sind (Anmeldesitzung). Keine Werbe-Tracker.",
+    "learnMore": "Mehr erfahren",
+    "accept": "Verstanden"
   },
   "status": {
     "PENDING": "Ausstehend",

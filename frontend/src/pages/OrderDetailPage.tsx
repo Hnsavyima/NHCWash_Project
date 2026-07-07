@@ -320,6 +320,32 @@ const OrderDetailPage = () => {
           </div>
         )}
 
+        {order.statusHistory && order.statusHistory.length > 0 && (
+          <div className="rounded-xl border border-border bg-card p-6 shadow-card">
+            <h3 className="mb-4 font-display text-sm font-semibold text-foreground">
+              {t("orderDetail.historyTitle", { defaultValue: "Historique des statuts" })}
+            </h3>
+            <ol className="space-y-3">
+              {order.statusHistory.map((h, idx) => (
+                <li key={`status-history-${idx}`} className="flex items-start gap-3 text-sm">
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden />
+                  <div className="flex flex-col">
+                    <span className="font-medium text-foreground">
+                      {h.oldStatus
+                        ? `${t(`status.${h.oldStatus}`, { defaultValue: h.oldStatus })} → ${t(`status.${h.newStatus}`, { defaultValue: h.newStatus ?? "" })}`
+                        : t(`status.${h.newStatus}`, { defaultValue: h.newStatus ?? "" })}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDate(h.changedAt)}
+                      {h.changedBy ? ` · ${h.changedBy}` : ""}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
         {showOnSitePaymentQr && (
           <Card className="border-primary/30 bg-gradient-to-br from-primary/[0.07] via-card to-muted/20 shadow-md ring-1 ring-primary/10">
             <CardHeader className="pb-2">

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Component;
 
 import com.nhcwash.backend.models.dtos.AdminUserListDTO;
@@ -14,6 +15,7 @@ import com.nhcwash.backend.models.dtos.StaffPlanningAppointmentDTO;
 import com.nhcwash.backend.models.dtos.InvoiceLineDTO;
 import com.nhcwash.backend.models.dtos.OrderDTO;
 import com.nhcwash.backend.models.dtos.OrderItemDTO;
+import com.nhcwash.backend.models.dtos.OrderStatusHistoryDTO;
 import com.nhcwash.backend.models.dtos.PaymentDTO;
 import com.nhcwash.backend.models.dtos.ServiceDTO;
 import com.nhcwash.backend.models.dtos.TimeSlotDTO;
@@ -188,6 +190,18 @@ public class DtoConverter {
             String ln = c.getLastName() != null ? c.getLastName().trim() : "";
             String full = (fn + " " + ln).trim();
             dto.setClientName(full.isEmpty() ? c.getEmail() : full);
+        }
+
+        // Only map the trail when it was loaded (single-order views); avoids lazy-init errors on list views.
+        if (Hibernate.isInitialized(order.getStatusHistory()) && order.getStatusHistory() != null) {
+            dto.setStatusHistory(order.getStatusHistory().stream().map(h -> {
+                OrderStatusHistoryDTO hd = new OrderStatusHistoryDTO();
+                hd.setOldStatus(h.getOldStatus() != null ? h.getOldStatus().name() : null);
+                hd.setNewStatus(h.getNewStatus() != null ? h.getNewStatus().name() : null);
+                hd.setChangedBy(h.getChangedBy());
+                hd.setChangedAt(h.getChangedAt() != null ? h.getChangedAt().toString() : null);
+                return hd;
+            }).collect(Collectors.toList()));
         }
         return dto;
     }
