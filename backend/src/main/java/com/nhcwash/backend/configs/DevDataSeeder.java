@@ -3,6 +3,7 @@ package com.nhcwash.backend.configs;
 import java.math.BigDecimal;
 
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -31,8 +32,10 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Seeds catalogue services and staff test accounts when the DB has no services yet (idempotent for users by email).
+ * Restricted to the {@code dev} profile: test accounts with known passwords must never be created in production.
  */
 @Component
+@Profile("dev")
 @Order(2)
 @RequiredArgsConstructor
 public class DevDataSeeder implements CommandLineRunner {

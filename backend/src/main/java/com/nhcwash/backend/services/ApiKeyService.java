@@ -17,10 +17,14 @@ import com.nhcwash.backend.models.dtos.CreateApiKeyResponseDto;
 import com.nhcwash.backend.models.entities.ApiKey;
 import com.nhcwash.backend.repositories.ApiKeyRepository;
 
+import com.nhcwash.backend.util.SecurityUtils;
+
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ApiKeyService {
 
     private static final String KEY_PREFIX = "sk_nhc_";
@@ -49,6 +53,8 @@ public class ApiKeyService {
         entity.setKeyPreview(preview);
         entity.setIsActive(true);
         ApiKey saved = apiKeyRepository.save(entity);
+        log.info("AUDIT api-key-created id={} name={} by={}", saved.getId(), saved.getName(),
+                SecurityUtils.currentUserEmailOrNull());
 
         CreateApiKeyResponseDto dto = new CreateApiKeyResponseDto();
         dto.setId(saved.getId());
@@ -64,6 +70,7 @@ public class ApiKeyService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Clé introuvable");
         }
         apiKeyRepository.deleteById(id);
+        log.info("AUDIT api-key-revoked id={} by={}", id, SecurityUtils.currentUserEmailOrNull());
     }
 
     private String generateSecret() {

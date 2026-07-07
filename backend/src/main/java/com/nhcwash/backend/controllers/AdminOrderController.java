@@ -19,8 +19,13 @@ import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.services.OrderService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Admin-style order actions also available to employees when explicitly allowed in
@@ -28,8 +33,13 @@ import lombok.RequiredArgsConstructor;
  */
 @RestController
 @RequestMapping("/api/admin/orders")
-@Tag(name = "Admin — Commandes", description = "Paiement manuel et remboursement")
+@Tag(
+        name = "Admin - Commandes",
+        description = "Actions administratives sur les commandes (paiement manuel, remboursement)."
+)
+@SecurityRequirement(name = "bearerAuth")
 @RequiredArgsConstructor
+@Slf4j
 public class AdminOrderController {
 
     private static final String DEFAULT_LANG = "fr";
@@ -43,8 +53,20 @@ public class AdminOrderController {
      */
     @PostMapping("/{id}/mark-as-paid")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_EMPLOYEE')")
-    @Operation(summary = "Marquer une commande comme payée (manuel)")
-    public ResponseEntity<OrderDTO> markAsPaid(@PathVariable(name = "id") Long id,
+    @Operation(
+            summary = "Marquer une commande comme payée (manuel)",
+            description = "Enregistre un paiement manuel (cash/terminal), passe la commande en PAID et crée la facture si nécessaire."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Commande mise à jour"),
+            @ApiResponse(responseCode = "400", description = "Requête invalide"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin/employé requis)"),
+            @ApiResponse(responseCode = "404", description = "Commande introuvable (à confirmer)")
+    })
+    public ResponseEntity<OrderDTO> markAsPaid(
+            @Parameter(description = "Identifiant de la commande.", example = "1", required = true)
+            @PathVariable(name = "id") Long id,
             @RequestBody(required = false) MarkAsPaidRequestDto body,
             Authentication authentication) {
         PaymentMethod method = body != null && body.getMethod() != null ? body.getMethod() : PaymentMethod.CASH;
@@ -59,11 +81,23 @@ public class AdminOrderController {
      */
     @PostMapping("/{id}/refund")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_EMPLOYEE', 'ADMIN', 'EMPLOYEE', 'Admin', 'Employee')")
-    @Operation(summary = "Rembourser une commande")
-    public ResponseEntity<OrderDTO> refundOrder(@PathVariable(name = "id") Long id,
+    @Operation(
+            summary = "Rembourser une commande",
+            description = "Effectue un remboursement complet de la commande (Stripe ou note manuelle selon le mode de paiement)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Commande remboursée"),
+            @ApiResponse(responseCode = "400", description = "Requête invalide"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin/employé requis)"),
+            @ApiResponse(responseCode = "404", description = "Commande introuvable (à confirmer)")
+    })
+    public ResponseEntity<OrderDTO> refundOrder(
+            @Parameter(description = "Identifiant de la commande.", example = "1", required = true)
+            @PathVariable(name = "id") Long id,
             @RequestBody(required = false) OrderRefundRequestDto body) {
-        System.out.println("Refund endpoint hit by user: "
-                + SecurityContextHolder.getContext().getAuthentication().getName());
+        String actor = SecurityContextHolder.getContext().getAuthentication().getName();
+        log.info("AUDIT refund orderId={} by={}", id, actor);
         String note = body != null ? body.getManualNote() : null;
         var updated = orderService.refundOrder(id, note);
         return ResponseEntity.ok(dtoConverter.toOrderDto(updated, DEFAULT_LANG));

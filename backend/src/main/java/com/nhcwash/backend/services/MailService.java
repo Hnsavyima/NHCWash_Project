@@ -473,8 +473,6 @@ public class MailService {
             String subject = emailTemplateService.accountDeletedSubject(user, deletedByAdmin);
             mailDispatchService.sendHtmlBlocking(user.getEmail().trim(), subject, html);
         } catch (Exception e) {
-            System.err.println("====== EMAIL FAILED TO SEND ======");
-            e.printStackTrace();
             log.error("Account deleted email could not be sent for user id={} email={}: {}",
                     user != null ? user.getUserId() : null,
                     user != null ? user.getEmail() : null,

@@ -11,6 +11,8 @@ import org.springframework.stereotype.Component;
 
 import com.nhcwash.backend.models.constants.RoleNames;
 
+import lombok.extern.slf4j.Slf4j;
+
 import java.security.Key;
 import java.util.ArrayList;
 import java.util.Date;
@@ -18,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 
 @Component
+@Slf4j
 public class JwtUtils {
 
     @Value("${nhcwash.app.jwt-secret}")
@@ -111,13 +114,13 @@ public class JwtUtils {
                     .parseClaimsJws(authToken);
             return true;
         } catch (MalformedJwtException e) {
-            System.err.println("Invalid JWT token: " + e.getMessage());
+            log.debug("Invalid JWT token: {}", e.getMessage());
         } catch (ExpiredJwtException e) {
-            System.err.println("JWT token is expired: " + e.getMessage());
+            log.debug("JWT token is expired: {}", e.getMessage());
         } catch (UnsupportedJwtException e) {
-            System.err.println("JWT token is unsupported: " + e.getMessage());
+            log.debug("JWT token is unsupported: {}", e.getMessage());
         } catch (IllegalArgumentException e) {
-            System.err.println("JWT claims string is empty: " + e.getMessage());
+            log.debug("JWT claims string is empty: {}", e.getMessage());
         }
         return false;
     }

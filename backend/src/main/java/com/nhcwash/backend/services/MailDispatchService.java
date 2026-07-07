@@ -86,9 +86,7 @@ public class MailDispatchService {
             byte[] attachmentBytes, String replyTo) {
         JavaMailSender sender = mailSenderProvider.getIfAvailable();
         if (sender == null) {
-            System.err.println("====== EMAIL FAILED TO SEND: JavaMailSender bean is not configured (SMTP missing?) to=" + to
-                    + " subject=" + subject + " ======");
-            log.warn("JavaMailSender not configured — skip HTML email to {}", to);
+            log.warn("JavaMailSender not configured — skip HTML email to {} (subject={})", to, subject);
             return;
         }
         try {
@@ -109,8 +107,6 @@ public class MailDispatchService {
             log.info("Sending email to: {}", to);
             sender.send(message);
         } catch (Exception e) {
-            System.err.println("====== EMAIL FAILED TO SEND ======");
-            e.printStackTrace();
             log.warn("Failed to send email to {}: {}", to, e.getMessage());
         }
     }

@@ -41,14 +41,21 @@ import com.nhcwash.backend.services.PasswordResetService;
 import com.nhcwash.backend.util.LanguagePreference;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping("/api/auth")
-@Tag(name = "Authentification", description = "Connexion, inscription et réinitialisation du mot de passe")
+@Tag(
+        name = "Authentification",
+        description = "Endpoints publics d'authentification: connexion (JWT), inscription et réinitialisation de mot de passe."
+)
 @RequiredArgsConstructor
+@Slf4j
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
@@ -61,7 +68,20 @@ public class AuthController {
     private final PasswordResetService passwordResetService;
 
     @PostMapping("/login")
-    @Operation(summary = "Connexion (obtention d'un JWT)")
+    @Operation(
+            summary = "Connexion (JWT)",
+            description = """
+                    Authentifie un utilisateur via email/mot de passe et retourne un jeton JWT.
+
+                    Le token doit ensuite être utilisé sur les endpoints protégés avec l'en-tête :
+                    Authorization: Bearer <token>
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Authentification réussie, JWT retourné"),
+            @ApiResponse(responseCode = "401", description = "Identifiants invalides"),
+            @ApiResponse(responseCode = "403", description = "Compte suspendu/désactivé")
+    })
     public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
         try {
             Authentication authentication = authenticationManager.authenticate(
@@ -81,6 +101,7 @@ public class AuthController {
                     .map(u -> LanguagePreference.normalize(u.getPreferredLanguage()))
                     .orElse("FR");
 
+            log.info("AUDIT login-success email={}", loginRequest.getEmail());
             return ResponseEntity.ok(new JwtResponse(jwt, userDetails.getUsername(), roles, preferred));
         } catch (LockedException e) {
             // Spring checks accountNonLocked before enabled: soft-deleted users hit LockedException, not Disabled.
@@ -92,7 +113,7 @@ public class AuthController {
                     boolean softDeleted = u.getDeletedAt() != null || Boolean.TRUE.equals(u.getIsDeleted());
                     if (softDeleted) {
                         String reason = "Votre compte a été archivé. Vos données sont programmées pour suppression (RGPD). Contactez le support en cas d'erreur.";
-                        System.out.println("Sending suspension reason (locked/archived): " + u.getSuspensionReason());
+                        log.info("AUDIT login-blocked (archived) email={}", u.getEmail());
                         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                                 "error", "ACCOUNT_SUSPENDED",
                                 "message", "Ce compte n'est plus accessible.",
@@ -111,12 +132,13 @@ public class AuthController {
                 user = userRepository.findByEmail(emailKey).orElse(null);
             }
             String reason = user != null && user.getSuspensionReason() != null ? user.getSuspensionReason() : "";
-            System.out.println("Sending suspension reason: " + (user != null ? user.getSuspensionReason() : null));
+            log.info("AUDIT login-blocked (disabled) email={}", emailKey);
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                     "error", "ACCOUNT_SUSPENDED",
                     "message", "Ce compte est désactivé.",
                     "reason", reason));
         } catch (BadCredentialsException e) {
+            log.warn("AUDIT login-failure (bad credentials) email={}", loginRequest.getEmail());
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(singleMessage("Email ou mot de passe incorrect"));
         }
@@ -129,7 +151,19 @@ public class AuthController {
     }
 
     @PostMapping(value = "/register", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Inscription d'un nouveau client")
+    @Operation(
+            summary = "Inscription d'un client (multipart)",
+            description = """
+                    Inscrit un nouveau client et (optionnellement) enregistre un avatar.
+
+                    Endpoint public (sans JWT). En cas de conflit (email ou téléphone déjà utilisé),
+                    l'API renvoie une erreur de validation (ex. 400).
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Inscription réussie"),
+            @ApiResponse(responseCode = "400", description = "Données invalides ou email/téléphone déjà utilisé")
+    })
     public ResponseEntity<String> registerUser(
             @Valid @ModelAttribute MultipartSignupRequest signUpRequest,
             @RequestParam(name = "avatar", required = false) MultipartFile avatar) {
@@ -171,14 +205,35 @@ public class AuthController {
     }
 
     @PostMapping("/password-reset/request")
-    @Operation(summary = "Demande de réinitialisation du mot de passe")
+    @Operation(
+            summary = "Demander une réinitialisation de mot de passe",
+            description = """
+                    Démarre le processus de réinitialisation : l'utilisateur fournit son email et reçoit un lien/token
+                    via email (selon la configuration SMTP).
+
+                    Endpoint public (sans JWT). Réponse attendue: 202 Accepted.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "202", description = "Demande acceptée")
+    })
     public ResponseEntity<Void> requestPasswordReset(@Valid @RequestBody PasswordResetRequestDto dto) {
         passwordResetService.requestPasswordReset(dto.getEmail());
         return ResponseEntity.accepted().build();
     }
 
     @PostMapping("/password-reset/confirm")
-    @Operation(summary = "Confirmation du nouveau mot de passe (token)")
+    @Operation(
+            summary = "Confirmer le nouveau mot de passe (token)",
+            description = """
+                    Finalise la réinitialisation : l'utilisateur fournit le token reçu et le nouveau mot de passe.
+
+                    Endpoint public (sans JWT).
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Mot de passe mis à jour")
+    })
     public ResponseEntity<Void> confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmDto dto) {
         passwordResetService.confirmPasswordReset(dto.getToken(), dto.getNewPassword());
         return ResponseEntity.ok().build();

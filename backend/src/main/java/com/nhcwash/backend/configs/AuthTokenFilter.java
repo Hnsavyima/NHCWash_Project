@@ -76,7 +76,9 @@ public class AuthTokenFilter extends OncePerRequestFilter {
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                         username, null, authorities);
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-                System.out.println("DEBUG JWT - User: " + username + " | Granted Authorities: " + authorities);
+                if (logger.isDebugEnabled()) {
+                    logger.debug("JWT authenticated user=" + username + " authorities=" + authorities);
+                }
             }
         } catch (Exception e) {
             logger.error("Cannot set user authentication: {}", e);
