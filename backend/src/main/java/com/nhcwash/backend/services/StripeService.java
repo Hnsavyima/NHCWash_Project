@@ -11,10 +11,13 @@ import org.springframework.web.server.ResponseStatusException;
 import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.models.entities.OrderItem;
 import com.stripe.Stripe;
+import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
+import com.stripe.model.Event;
 import com.stripe.model.PaymentIntent;
 import com.stripe.model.Refund;
 import com.stripe.model.checkout.Session;
+import com.stripe.net.Webhook;
 import com.stripe.param.RefundCreateParams;
 import com.stripe.param.checkout.SessionCreateParams;
 import com.stripe.param.checkout.SessionRetrieveParams;
@@ -29,6 +32,9 @@ public class StripeService {
     @Value("${stripe.api.key:}")
     private String stripeApiKey;
 
+    @Value("${stripe.webhook.secret:}")
+    private String stripeWebhookSecret;
+
     @PostConstruct
     public void initStripeApiKey() {
         if (stripeApiKey == null || stripeApiKey.isBlank()) {
@@ -36,6 +42,27 @@ public class StripeService {
             return;
         }
         Stripe.apiKey = stripeApiKey.trim();
+    }
+
+    /** True when a webhook signing secret is configured, so incoming Stripe webhooks can be verified. */
+    public boolean isWebhookConfigured() {
+        return stripeWebhookSecret != null && !stripeWebhookSecret.isBlank();
+    }
+
+    /**
+     * Verifies the {@code Stripe-Signature} header against the raw payload and returns the parsed event.
+     * Throws {@code 503} if no webhook secret is configured, {@code 400} if the signature is invalid.
+     */
+    public Event constructWebhookEvent(String payload, String signatureHeader) {
+        if (!isWebhookConfigured()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Webhook Stripe non configuré (stripe.webhook.secret manquant)");
+        }
+        try {
+            return Webhook.constructEvent(payload, signatureHeader, stripeWebhookSecret.trim());
+        } catch (SignatureVerificationException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Signature Stripe invalide");
+        }
     }
 
     /**

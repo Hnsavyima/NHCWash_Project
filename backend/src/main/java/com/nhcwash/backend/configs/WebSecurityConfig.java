@@ -38,6 +38,11 @@ public class WebSecurityConfig {
     }
 
     @Bean
+    public RateLimitFilter rateLimitFilter() {
+        return new RateLimitFilter();
+    }
+
+    @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
@@ -94,6 +99,8 @@ public class WebSecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll() // Login, register, password reset — publics
                         .requestMatchers(HttpMethod.GET, "/api/public/settings", "/api/public/site-languages").permitAll()
                         .requestMatchers("/api/services/**").permitAll() // Catalogue public
+                        // Stripe webhook: authenticated by Stripe signature, not JWT (see PaymentController#handleStripeWebhook).
+                        .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
                         // Invoice PDF — explicit before generic /api/orders/** (clients + staff).
                         .requestMatchers(HttpMethod.GET, "/api/orders/*/invoice")
                                 .hasAnyAuthority(ORDER_ENDPOINT_AUTHORITIES)
@@ -111,6 +118,8 @@ public class WebSecurityConfig {
                                 .hasAnyAuthority(RoleNames.ADMIN, "ADMIN", RoleNames.EMPLOYEE, "EMPLOYEE")
                         .anyRequest().authenticated());
 
+        // Rate limiter runs first so brute-force attempts on auth endpoints are throttled before authentication.
+        http.addFilterBefore(rateLimitFilter(), AuthTokenFilter.class);
         http.addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

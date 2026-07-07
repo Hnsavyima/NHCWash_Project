@@ -283,7 +283,11 @@ const NewOrderPage = () => {
       window.location.href = url;
     } catch (e) {
       console.error(e);
-      toast.error(e instanceof ApiError ? e.message : t("auth.errorGeneric"));
+      if (e instanceof ApiError) {
+        toast.error(`${e.message}${e.endpoint ? ` — ${e.endpoint} (${e.status})` : ""}`);
+      } else {
+        toast.error(t("auth.errorGeneric"));
+      }
     } finally {
       setPaying(false);
     }

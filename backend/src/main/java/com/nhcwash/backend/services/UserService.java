@@ -3,6 +3,7 @@ package com.nhcwash.backend.services;
 import java.time.LocalDateTime;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -17,13 +18,43 @@ import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.util.LanguagePreference;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserService {
 
     private final UserRepository userRepository;
     private final MailService mailService;
+    private final PasswordEncoder passwordEncoder;
+
+    /**
+     * Self-service password change for the authenticated user: verifies the current password before
+     * hashing and persisting the new one. Enforces the shared {@link com.nhcwash.backend.models.constants.PasswordRules}
+     * policy (validated at the DTO layer).
+     */
+    @Transactional
+    public void changeMyPassword(String email, String currentPassword, String newPassword) {
+        if (email == null || email.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Non authentifié");
+        }
+        User user = userRepository.findByEmail(email.trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+
+        if (user.getPasswordHash() == null
+                || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mot de passe actuel incorrect");
+        }
+        if (passwordEncoder.matches(newPassword, user.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Le nouveau mot de passe doit être différent de l'ancien");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+        log.info("AUDIT password-change userId={}", user.getUserId());
+    }
 
     @Transactional
     public User updateProfile(Long userId, UserUpdateDTO dto) {
@@ -121,7 +152,7 @@ public class UserService {
         User saved = userRepository.save(user);
         Long deletedUserId = saved.getUserId();
         Runnable sendDeletedMail = () -> userRepository.findById(deletedUserId).ifPresent(u -> {
-            System.out.println("====== TRIGGERING DELETION EMAIL FOR: " + u.getEmail() + " ======");
+            log.debug("Triggering deletion email for userId={}", deletedUserId);
             mailService.sendAccountDeletedEmail(u, true);
         });
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -171,6 +202,7 @@ public class UserService {
         user.setIsActive(false);
         user.setSuspensionReason(null);
         userRepository.save(user);
+        log.info("AUDIT account-self-delete userId={}", user.getUserId());
         mailService.sendAccountDeletedEmail(user, false);
     }
 }

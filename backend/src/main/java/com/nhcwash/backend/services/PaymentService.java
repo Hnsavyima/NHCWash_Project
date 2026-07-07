@@ -23,6 +23,7 @@ import com.nhcwash.backend.models.enumerations.PaymentStatus;
 import com.nhcwash.backend.repositories.InvoiceRepository;
 import com.nhcwash.backend.repositories.OrderRepository;
 import com.nhcwash.backend.repositories.PaymentRepository;
+import com.nhcwash.backend.util.SecurityUtils;
 import com.stripe.exception.StripeException;
 import com.stripe.model.checkout.Session;
 
@@ -91,7 +92,8 @@ public class PaymentService {
             payment.setPaidAt(LocalDateTime.now());
             payment.setProviderTxId("ONSITE-" + orderId + "-" + System.currentTimeMillis());
 
-            order.setStatus(OrderStatus.PAID);
+            order.getStatusHistory().size(); // initialise the lazy trail before appending (orphanRemoval safety)
+            order.changeStatus(OrderStatus.PAID, SecurityUtils.currentUserEmailOrNull());
             order.setFinalTotal(amount);
 
             paymentRepository.save(payment);
@@ -114,6 +116,25 @@ public class PaymentService {
         if (!order.getClient().getUserId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette commande n'appartient pas à l'utilisateur");
         }
+
+        return finalizeStripeCheckout(order, sessionId);
+    }
+
+    /**
+     * Fulfillment triggered by a signature-verified Stripe webhook ({@code checkout.session.completed}).
+     * No user context — Stripe's signature already authenticates the event — so the ownership check is skipped.
+     * Shares the exact same verification and persistence logic as the client confirmation (idempotent).
+     */
+    @Transactional
+    public PaymentProcessingResult confirmStripeCheckoutFromWebhook(Long orderId, String sessionId) {
+        Order order = orderRepository.findWithDetailsById(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable"));
+
+        return finalizeStripeCheckout(order, sessionId);
+    }
+
+    private PaymentProcessingResult finalizeStripeCheckout(Order order, String sessionId) {
+        Long orderId = order.getOrderId();
 
         if (order.getCheckoutPaymentMode() == CheckoutPaymentMode.CASH_ON_SITE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -195,7 +216,8 @@ public class PaymentService {
             payment.setPaidAt(LocalDateTime.now());
             payment.setProviderTxId(providerTxId);
 
-            order.setStatus(OrderStatus.PAID);
+            order.getStatusHistory().size(); // initialise the lazy trail before appending (orphanRemoval safety)
+            order.changeStatus(OrderStatus.PAID, SecurityUtils.currentUserEmailOrNull());
             order.setFinalTotal(expected);
 
             paymentRepository.save(payment);

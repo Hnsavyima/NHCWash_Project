@@ -6,7 +6,9 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
-    public body?: unknown
+    public body?: unknown,
+    /** Endpoint that failed, e.g. "POST /orders" — helps pinpoint which call was rejected. */
+    public endpoint?: string
   ) {
     super(message);
     this.name = "ApiError";
@@ -106,7 +108,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
 
   if (!res.ok) {
     const msg = extractErrorMessage(data, res.status, res.statusText);
-    throw new ApiError(msg, res.status, data);
+    throw new ApiError(msg, res.status, data, `${(rest.method || "GET").toUpperCase()} ${path}`);
   }
 
   return data as T;
@@ -144,7 +146,7 @@ export async function apiRequestBlob(path: string, options: Omit<ApiRequestOptio
       }
     }
     const msg = extractErrorMessage(data, res.status, res.statusText);
-    throw new ApiError(msg, res.status, data);
+    throw new ApiError(msg, res.status, data, `${(rest.method || "GET").toUpperCase()} ${path}`);
   }
 
   return res.blob();
