@@ -3,34 +3,46 @@ package com.nhcwash.backend.services;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.nhcwash.backend.models.dtos.GlobalSettingsDto;
 import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.models.entities.OrderItem;
 import com.nhcwash.backend.models.entities.Payment;
+import com.nhcwash.backend.models.entities.ServiceCategory;
 import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.repositories.OrderRepository;
+import com.nhcwash.backend.repositories.ServiceCategoryRepository;
 import com.nhcwash.backend.repositories.ServiceRepository;
 import com.nhcwash.backend.repositories.UserRepository;
+import com.nhcwash.backend.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class BackupExportService {
+
+    private static final String BACKUP_SCHEMA = "nhcwash-backup-v1";
 
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
     private final ServiceRepository serviceRepository;
+    private final ServiceCategoryRepository serviceCategoryRepository;
     private final GlobalSettingsService globalSettingsService;
     private final ObjectMapper objectMapper;
 
@@ -70,6 +82,137 @@ public class BackupExportService {
         root.put("globalSettings", settings);
 
         return mapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(root);
+    }
+
+    /**
+     * Restores the safely-restorable parts of a {@code nhcwash-backup-v1} export: global settings and the
+     * service catalogue (categories + services, upserted by name). Users and orders are intentionally NOT
+     * restored — reimporting them would break referential integrity (stripped password hashes, foreign keys)
+     * and conflict with the GDPR lifecycle. Returns a summary of what was applied.
+     */
+    @Transactional
+    public Map<String, Object> importPortableJson(byte[] json) throws Exception {
+        if (json == null || json.length == 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fichier de sauvegarde vide");
+        }
+        JsonNode root;
+        try {
+            root = objectMapper.readTree(json);
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fichier de sauvegarde illisible (JSON invalide)");
+        }
+        String schema = text(root, "schema");
+        if (!BACKUP_SCHEMA.equals(schema)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Format de sauvegarde non reconnu (schéma attendu : " + BACKUP_SCHEMA + ")");
+        }
+
+        boolean settingsUpdated = false;
+        JsonNode settings = root.path("globalSettings");
+        if (settings.isObject() && text(settings, "companyName") != null) {
+            GlobalSettingsDto dto = new GlobalSettingsDto();
+            dto.setCompanyName(text(settings, "companyName"));
+            dto.setContactEmail(text(settings, "contactEmail"));
+            dto.setContactPhone(text(settings, "contactPhone"));
+            dto.setAddress(text(settings, "address"));
+            dto.setVatNumber(text(settings, "vatNumber"));
+            dto.setOpeningHoursDescription(text(settings, "openingHoursDescription"));
+            dto.setSupportEmail(text(settings, "supportEmail"));
+            globalSettingsService.updateSettings(dto);
+            settingsUpdated = true;
+        }
+
+        int servicesImported = 0;
+        int categoriesCreated = 0;
+        JsonNode services = root.path("services");
+        if (services.isArray()) {
+            Map<String, ServiceCategory> catByName = new HashMap<>();
+            for (ServiceCategory c : serviceCategoryRepository.findAll()) {
+                catByName.put(norm(c.getName()), c);
+            }
+            Map<String, com.nhcwash.backend.models.entities.Service> svcByName = new HashMap<>();
+            for (com.nhcwash.backend.models.entities.Service sv : serviceRepository.findAllForExport()) {
+                svcByName.put(norm(sv.getName()), sv);
+            }
+
+            for (JsonNode node : services) {
+                String name = text(node, "name");
+                if (name == null || name.isBlank()) {
+                    continue;
+                }
+                ServiceCategory category = null;
+                String categoryName = text(node, "categoryName");
+                if (categoryName != null && !categoryName.isBlank()) {
+                    category = catByName.get(norm(categoryName));
+                    if (category == null) {
+                        category = new ServiceCategory();
+                        category.setName(categoryName.trim());
+                        category = serviceCategoryRepository.save(category);
+                        catByName.put(norm(categoryName), category);
+                        categoriesCreated++;
+                    }
+                }
+
+                com.nhcwash.backend.models.entities.Service svc = svcByName.get(norm(name));
+                if (svc == null) {
+                    svc = new com.nhcwash.backend.models.entities.Service();
+                    svc.setName(name.trim());
+                }
+                svc.setDescription(text(node, "description"));
+                svc.setBasePrice(decimal(node, "basePrice"));
+                svc.setEstimatedDelayHours(intOrNull(node, "estimatedDelayHours"));
+                svc.setIsActive(boolOrTrue(node, "isActive"));
+                if (category != null) {
+                    svc.setCategory(category);
+                }
+                serviceRepository.save(svc);
+                svcByName.put(norm(name), svc);
+                servicesImported++;
+            }
+        }
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("schema", schema);
+        summary.put("settingsUpdated", settingsUpdated);
+        summary.put("categoriesCreated", categoriesCreated);
+        summary.put("servicesImported", servicesImported);
+        summary.put("usersSkipped", root.path("users").size());
+        summary.put("ordersSkipped", root.path("orders").size());
+        summary.put("note", "Utilisateurs et commandes ne sont pas restaurés (intégrité référentielle / RGPD).");
+        log.info("AUDIT backup-import by={} settingsUpdated={} categoriesCreated={} servicesImported={}",
+                SecurityUtils.currentUserEmailOrNull(), settingsUpdated, categoriesCreated, servicesImported);
+        return summary;
+    }
+
+    private static String text(JsonNode node, String field) {
+        JsonNode v = node.get(field);
+        return v == null || v.isNull() ? null : v.asText();
+    }
+
+    private static BigDecimal decimal(JsonNode node, String field) {
+        JsonNode v = node.get(field);
+        if (v == null || v.isNull()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(v.asText());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Integer intOrNull(JsonNode node, String field) {
+        JsonNode v = node.get(field);
+        return v == null || v.isNull() ? null : v.asInt();
+    }
+
+    private static boolean boolOrTrue(JsonNode node, String field) {
+        JsonNode v = node.get(field);
+        return v == null || v.isNull() || v.asBoolean(true);
+    }
+
+    private static String norm(String s) {
+        return s == null ? "" : s.trim().toLowerCase();
     }
 
     private Map<String, Object> userToMap(User u) {

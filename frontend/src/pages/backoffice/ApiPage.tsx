@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Copy, KeyRound, Loader2, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Copy, KeyRound, Loader2, Trash2, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import BackOfficeLayout from "@/components/layouts/BackOfficeLayout";
@@ -33,6 +33,7 @@ import {
   createAdminApiKey,
   deleteAdminApiKey,
   downloadAdminBackupJson,
+  importAdminBackupJson,
   listAdminApiKeys,
 } from "@/services/adminApiManagement";
 import type { ApiKeyListItemDto, CreateApiKeyResponseDto } from "@/types";
@@ -127,6 +128,31 @@ export default function ApiPage() {
       setBackupLoading(false);
     }
   }, [t]);
+
+  const [restoreLoading, setRestoreLoading] = useState(false);
+  const restoreInputRef = useRef<HTMLInputElement>(null);
+
+  const handleRestore = useCallback(
+    async (file: File) => {
+      setRestoreLoading(true);
+      try {
+        const summary = await importAdminBackupJson(file);
+        toast.success(
+          t("backoffice.apiPage.restoreSuccess", {
+            defaultValue: "Restauration effectuée : {{services}} service(s), {{categories}} catégorie(s).",
+            services: summary.servicesImported,
+            categories: summary.categoriesCreated,
+          })
+        );
+      } catch (e) {
+        toast.error(e instanceof ApiError ? e.message : t("backoffice.apiPage.backupError"));
+      } finally {
+        setRestoreLoading(false);
+        if (restoreInputRef.current) restoreInputRef.current.value = "";
+      }
+    },
+    [t]
+  );
 
   const handleCopyRevealed = async () => {
     if (!revealed?.key) return;
@@ -231,6 +257,30 @@ export default function ApiPage() {
               <Button type="button" variant="outline" className="shrink-0 gap-2" disabled={backupLoading} onClick={() => void handleBackupDownload()}>
                 {backupLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
                 {t("backoffice.apiPage.backupDownload")}
+              </Button>
+              <input
+                ref={restoreInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handleRestore(file);
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0 gap-2"
+                disabled={restoreLoading}
+                onClick={() => restoreInputRef.current?.click()}
+              >
+                {restoreLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                ) : (
+                  <Upload className="h-4 w-4" aria-hidden />
+                )}
+                {t("backoffice.apiPage.restoreButton", { defaultValue: "Restaurer une sauvegarde" })}
               </Button>
             </CardContent>
           </Card>

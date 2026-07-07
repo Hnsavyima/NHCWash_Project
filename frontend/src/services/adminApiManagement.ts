@@ -19,3 +19,23 @@ export async function deleteAdminApiKey(id: number): Promise<void> {
 export async function downloadAdminBackupJson(): Promise<Blob> {
   return apiRequestBlob("/admin/backup/export");
 }
+
+export interface BackupImportSummary {
+  schema: string;
+  settingsUpdated: boolean;
+  categoriesCreated: number;
+  servicesImported: number;
+  usersSkipped: number;
+  ordersSkipped: number;
+  note: string;
+}
+
+/** Restore settings + service catalogue from a nhcwash-backup-v1 JSON file (admin). */
+export async function importAdminBackupJson(file: File): Promise<BackupImportSummary> {
+  const form = new FormData();
+  form.append("file", file);
+  return apiRequest<BackupImportSummary>("/admin/backup/import", {
+    method: "POST",
+    body: form,
+  });
+}
