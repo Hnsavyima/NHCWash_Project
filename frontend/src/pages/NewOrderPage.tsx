@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Shirt,
   Droplets,
@@ -38,12 +38,15 @@ import { tCatalog } from "@/i18n/catalog";
 import type { TimeSlotDto } from "@/types";
 import {
   DELIVERY_MIN_HOURS_AFTER_PICKUP_END,
+  formatDayKeyLong,
   formatSlotTimeRange,
   generateMockTimeSlots,
   groupSlotsByCalendarDay,
   isDeliveryValidForPickup,
+  toLocalDateKey,
 } from "@/utils/mockTimeSlots";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
+import { SlotCalendar } from "@/components/order/SlotCalendar";
 
 const serviceIcons = [Shirt, Droplets, Clock, Sparkles, Wind, Scissors];
 
@@ -66,10 +69,25 @@ async function loadTimeSlotsWithFallback(type: "PICKUP" | "DELIVERY"): Promise<T
 const NewOrderPage = () => {
   const { t, i18n } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const lang = (i18n.language || "fr").slice(0, 2);
 
-  const [step, setStep] = useState(0);
+  // Step is URL-driven (?step=N) so each step is a browser-history entry: the browser Back button
+  // (and the in-form "Retour") step back one screen instead of leaving the route. The component
+  // stays mounted across step changes, so all wizard state below is preserved automatically.
+  const step = Math.min(4, Math.max(0, Number.parseInt(searchParams.get("step") ?? "0", 10) || 0));
+  const setStep = useCallback((nextOrFn: number | ((s: number) => number)) => {
+    // Functional updater reads the CURRENT params (robust even if this closure is stale, e.g. when
+    // called from the memoized resetOrderWizard). Pushing a new ?step is a history entry.
+    setSearchParams((prev) => {
+      const cur = Math.min(4, Math.max(0, Number.parseInt(prev.get("step") ?? "0", 10) || 0));
+      const next = typeof nextOrFn === "function" ? nextOrFn(cur) : nextOrFn;
+      const p = new URLSearchParams(prev);
+      p.set("step", String(Math.min(4, Math.max(0, next))));
+      return p;
+    });
+  }, [setSearchParams]);
   const [selectedItems, setSelectedItems] = useState<Record<number, number>>({});
   const [instructions, setInstructions] = useState("");
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
@@ -78,6 +96,10 @@ const NewOrderPage = () => {
   const [addrError, setAddrError] = useState<string | null>(null);
   const [selectedPickupSlot, setSelectedPickupSlot] = useState<number | null>(null);
   const [selectedDeliverySlot, setSelectedDeliverySlot] = useState<number | null>(null);
+  // Which calendar day is open (whose slots are shown). UI-only; the submitted payload
+  // still keys off selectedPickupSlot/selectedDeliverySlot (slot ids).
+  const [pickupDayKey, setPickupDayKey] = useState<string | null>(null);
+  const [deliveryDayKey, setDeliveryDayKey] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [checkoutMode, setCheckoutMode] = useState<CheckoutPaymentMode>("ONLINE");
   const [onSiteSuccess, setOnSiteSuccess] = useState(false);
@@ -89,8 +111,10 @@ const NewOrderPage = () => {
     setInstructions("");
     setSelectedPickupSlot(null);
     setSelectedDeliverySlot(null);
+    setPickupDayKey(null);
+    setDeliveryDayKey(null);
     setCheckoutMode("ONLINE");
-  }, []);
+  }, [setStep]);
 
   const { data: services = [], isLoading: loadingSvc } = useQuery({
     queryKey: ["services", lang],
@@ -146,6 +170,67 @@ const NewOrderPage = () => {
     () => pickupSlots.find((s) => s.id === selectedPickupSlot) ?? null,
     [pickupSlots, selectedPickupSlot]
   );
+
+  const selectedDelivery = useMemo(
+    () => deliverySlots.find((s) => s.id === selectedDeliverySlot) ?? null,
+    [deliverySlots, selectedDeliverySlot]
+  );
+
+  // Day → slots maps and enabled-day sets, derived from the already-fetched slots (no new API calls).
+  const pickupDayMap = useMemo(
+    () => new Map(pickupDayGroups.map((g) => [g.dateKey, g.slots])),
+    [pickupDayGroups]
+  );
+  const pickupEnabledDays = useMemo(
+    () => new Set(pickupDayGroups.map((g) => g.dateKey)),
+    [pickupDayGroups]
+  );
+
+  const deliveryDayMap = useMemo(
+    () => new Map(deliveryDayGroups.map((g) => [g.dateKey, g.slots])),
+    [deliveryDayGroups]
+  );
+  // A delivery day is selectable only if it has ≥1 slot satisfying the 48h-after-pickup rule.
+  const deliveryEnabledDays = useMemo(() => {
+    const set = new Set<string>();
+    if (!selectedPickup) return set;
+    for (const g of deliveryDayGroups) {
+      if (g.slots.some((slot) => isDeliveryValidForPickup(selectedPickup, slot))) set.add(g.dateKey);
+    }
+    return set;
+  }, [deliveryDayGroups, selectedPickup]);
+
+  // Active day = the day the user is browsing, else the day of the already-selected slot.
+  const pickupActiveDay =
+    pickupDayKey ?? (selectedPickup ? toLocalDateKey(new Date(selectedPickup.startAt)) : null);
+  const deliveryActiveDay =
+    deliveryDayKey ?? (selectedDelivery ? toLocalDateKey(new Date(selectedDelivery.startAt)) : null);
+
+  const pickupDaySlots = pickupActiveDay ? pickupDayMap.get(pickupActiveDay) ?? [] : [];
+  const deliveryDaySlots = deliveryActiveDay ? deliveryDayMap.get(deliveryActiveDay) ?? [] : [];
+
+  const handlePickupDaySelect = (key: string) => {
+    setPickupDayKey(key);
+    // Selecting a different day invalidates a pickup slot chosen on another day (and its delivery).
+    if (selectedPickup && toLocalDateKey(new Date(selectedPickup.startAt)) !== key) {
+      setSelectedPickupSlot(null);
+      setSelectedDeliverySlot(null);
+      setDeliveryDayKey(null);
+    }
+  };
+
+  const handlePickupSlotSelect = (slot: TimeSlotDto) => {
+    setSelectedPickupSlot(slot.id);
+    setSelectedDeliverySlot(null);
+    setDeliveryDayKey(null);
+  };
+
+  const handleDeliveryDaySelect = (key: string) => {
+    setDeliveryDayKey(key);
+    if (selectedDelivery && toLocalDateKey(new Date(selectedDelivery.startAt)) !== key) {
+      setSelectedDeliverySlot(null);
+    }
+  };
 
   useEffect(() => {
     if (selectedPickupSlot == null || selectedDeliverySlot == null) return;
@@ -269,6 +354,8 @@ const NewOrderPage = () => {
         setInstructions("");
         setSelectedPickupSlot(null);
         setSelectedDeliverySlot(null);
+        setPickupDayKey(null);
+        setDeliveryDayKey(null);
         setStep(0);
         setCheckoutMode("ONLINE");
         setOnSiteSuccess(true);
@@ -529,39 +616,55 @@ const NewOrderPage = () => {
 
               <div className="space-y-4">
                 <Label className="text-base font-semibold">{t("newOrder.pickupSlot")}</Label>
-                {pickupSlots.length === 0 && !loadingPickup && (
+                {pickupSlots.length === 0 && !loadingPickup ? (
                   <p className="text-sm text-muted-foreground">{t("newOrder.noSlots")}</p>
-                )}
-                <div className="space-y-5">
-                  {pickupDayGroups.map((group) => (
-                    <div key={group.dateKey} className="space-y-2">
-                      <p className="text-sm font-medium text-foreground">{group.label}</p>
-                      <div className="flex flex-wrap gap-2">
-                        {group.slots.map((slot) => {
-                          const selected = selectedPickupSlot === slot.id;
-                          return (
-                            <button
-                              key={slot.id}
-                              type="button"
-                              onClick={() => {
-                                setSelectedPickupSlot(slot.id);
-                                setSelectedDeliverySlot(null);
-                              }}
-                              className={`inline-flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-all ${
-                                selected
-                                  ? "border-primary bg-primary/10 text-primary shadow-sm"
-                                  : "border-border text-foreground hover:border-primary/40"
-                              }`}
-                            >
-                              <Calendar className="h-4 w-4 shrink-0 opacity-70" />
-                              {formatSlotTimeRange(slot.startAt, slot.endAt, slotLocale)}
-                            </button>
-                          );
-                        })}
-                      </div>
+                ) : (
+                  <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+                    <SlotCalendar
+                      locale={slotLocale}
+                      enabledDateKeys={pickupEnabledDays}
+                      selectedDateKey={pickupActiveDay}
+                      onSelectDate={handlePickupDaySelect}
+                      prevLabel={t("newOrder.previousMonth")}
+                      nextLabel={t("newOrder.nextMonth")}
+                    />
+                    <div className="flex-1 space-y-3">
+                      {pickupActiveDay ? (
+                        <>
+                          <p className="text-sm font-medium text-foreground">
+                            {formatDayKeyLong(pickupActiveDay, slotLocale)}
+                          </p>
+                          {pickupDaySlots.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">{t("newOrder.noSlotThisDay")}</p>
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              {pickupDaySlots.map((slot) => {
+                                const selected = selectedPickupSlot === slot.id;
+                                return (
+                                  <button
+                                    key={slot.id}
+                                    type="button"
+                                    onClick={() => handlePickupSlotSelect(slot)}
+                                    className={`inline-flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-all ${
+                                      selected
+                                        ? "border-primary bg-primary/10 text-primary shadow-sm"
+                                        : "border-border text-foreground hover:border-primary/40"
+                                    }`}
+                                  >
+                                    <Calendar className="h-4 w-4 shrink-0 opacity-70" />
+                                    {formatSlotTimeRange(slot.startAt, slot.endAt, slotLocale)}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">{t("newOrder.pickDayHint")}</p>
+                      )}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-4 border-t border-border pt-6">
@@ -571,46 +674,64 @@ const NewOrderPage = () => {
                     {t("newOrder.deliveryRuleHint", { hours: DELIVERY_MIN_HOURS_AFTER_PICKUP_END })}
                   </p>
                 </div>
-                {!selectedPickup && (
+                {!selectedPickup ? (
                   <p className="text-sm text-muted-foreground">{t("newOrder.selectPickupFirst")}</p>
-                )}
-                {deliverySlots.length === 0 && !loadingDelivery && (
+                ) : deliverySlots.length === 0 && !loadingDelivery ? (
                   <p className="text-sm text-muted-foreground">{t("newOrder.noSlots")}</p>
-                )}
-                <div className="space-y-5">
-                  {deliveryDayGroups.map((group) => (
-                    <div key={group.dateKey} className="space-y-2">
-                      <p className="text-sm font-medium text-foreground">{group.label}</p>
-                      <div className="flex flex-wrap gap-2">
-                        {group.slots.map((slot) => {
-                          const allowed = selectedPickup ? isDeliveryValidForPickup(selectedPickup, slot) : false;
-                          const selected = selectedDeliverySlot === slot.id;
-                          return (
-                            <button
-                              key={slot.id}
-                              type="button"
-                              disabled={!allowed}
-                              title={!allowed ? t("newOrder.slotTooSoon", { hours: DELIVERY_MIN_HOURS_AFTER_PICKUP_END }) : undefined}
-                              onClick={() => {
-                                if (allowed) setSelectedDeliverySlot(slot.id);
-                              }}
-                              className={`inline-flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-all ${
-                                !allowed
-                                  ? "cursor-not-allowed border-border/60 bg-muted/40 text-muted-foreground opacity-60"
-                                  : selected
-                                    ? "border-primary bg-primary/10 text-primary shadow-sm"
-                                    : "border-border text-foreground hover:border-primary/40"
-                              }`}
-                            >
-                              <Calendar className="h-4 w-4 shrink-0 opacity-70" />
-                              {formatSlotTimeRange(slot.startAt, slot.endAt, slotLocale)}
-                            </button>
-                          );
-                        })}
-                      </div>
+                ) : (
+                  <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+                    <SlotCalendar
+                      locale={slotLocale}
+                      enabledDateKeys={deliveryEnabledDays}
+                      selectedDateKey={deliveryActiveDay}
+                      onSelectDate={handleDeliveryDaySelect}
+                      prevLabel={t("newOrder.previousMonth")}
+                      nextLabel={t("newOrder.nextMonth")}
+                    />
+                    <div className="flex-1 space-y-3">
+                      {deliveryActiveDay ? (
+                        <>
+                          <p className="text-sm font-medium text-foreground">
+                            {formatDayKeyLong(deliveryActiveDay, slotLocale)}
+                          </p>
+                          {deliveryDaySlots.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">{t("newOrder.noSlotThisDay")}</p>
+                          ) : (
+                            <div className="flex flex-wrap gap-2">
+                              {deliveryDaySlots.map((slot) => {
+                                const allowed = selectedPickup ? isDeliveryValidForPickup(selectedPickup, slot) : false;
+                                const selected = selectedDeliverySlot === slot.id;
+                                return (
+                                  <button
+                                    key={slot.id}
+                                    type="button"
+                                    disabled={!allowed}
+                                    title={!allowed ? t("newOrder.slotTooSoon", { hours: DELIVERY_MIN_HOURS_AFTER_PICKUP_END }) : undefined}
+                                    onClick={() => {
+                                      if (allowed) setSelectedDeliverySlot(slot.id);
+                                    }}
+                                    className={`inline-flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-all ${
+                                      !allowed
+                                        ? "cursor-not-allowed border-border/60 bg-muted/40 text-muted-foreground opacity-60"
+                                        : selected
+                                          ? "border-primary bg-primary/10 text-primary shadow-sm"
+                                          : "border-border text-foreground hover:border-primary/40"
+                                    }`}
+                                  >
+                                    <Calendar className="h-4 w-4 shrink-0 opacity-70" />
+                                    {formatSlotTimeRange(slot.startAt, slot.endAt, slotLocale)}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">{t("newOrder.pickDayHint")}</p>
+                      )}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -722,7 +843,11 @@ const NewOrderPage = () => {
         </div>
 
         <div className="flex justify-between">
-          <Button variant="outline" disabled={step === 0} onClick={() => setStep(step - 1)} className="gap-2">
+          <Button
+            variant="outline"
+            onClick={() => (step === 0 ? navigate("/dashboard") : setStep(step - 1))}
+            className="gap-2"
+          >
             <ArrowLeft className="h-4 w-4" /> {t("newOrder.back")}
           </Button>
           {step < 4 && (
