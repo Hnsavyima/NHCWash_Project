@@ -1,5 +1,10 @@
 import { apiRequest } from "@/lib/api";
-import type { TimeSlotDeleteResultDto, TimeSlotDto } from "@/types";
+import type {
+  SlotGenerationResultDto,
+  SlotGenerationSettingsDto,
+  TimeSlotDeleteResultDto,
+  TimeSlotDto,
+} from "@/types";
 
 export async function getAdminTimeSlots(): Promise<TimeSlotDto[]> {
   return apiRequest<TimeSlotDto[]>("/admin/timeslots");
@@ -36,5 +41,24 @@ export async function updateTimeSlot(id: number, payload: TimeSlotUpdatePayload)
 export async function deleteTimeSlot(id: number): Promise<TimeSlotDeleteResultDto> {
   return apiRequest<TimeSlotDeleteResultDto>(`/admin/timeslots/${id}`, {
     method: "DELETE",
+  });
+}
+
+export async function getSlotGenerationSettings(): Promise<SlotGenerationSettingsDto> {
+  return apiRequest<SlotGenerationSettingsDto>("/admin/timeslots/settings");
+}
+
+export async function updateSlotGenerationSettings(
+  payload: SlotGenerationSettingsDto,
+): Promise<SlotGenerationSettingsDto> {
+  return apiRequest<SlotGenerationSettingsDto>("/admin/timeslots/settings", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function generateSlotsNow(): Promise<SlotGenerationResultDto> {
+  return apiRequest<SlotGenerationResultDto>("/admin/timeslots/generate-now", {
+    method: "POST",
   });
 }

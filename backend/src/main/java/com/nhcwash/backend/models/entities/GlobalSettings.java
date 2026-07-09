@@ -46,4 +46,12 @@ public class GlobalSettings {
 
     @Column(name = "support_email", nullable = false, length = 255)
     private String supportEmail;
+
+    /** Active la génération automatique quotidienne des créneaux (cf. TimeSlotAutoGenerationService). */
+    @Column(name = "auto_generation_enabled", nullable = false)
+    private Boolean autoGenerationEnabled = Boolean.TRUE;
+
+    /** Nombre de jours à l'avance pour lesquels les créneaux sont générés automatiquement. */
+    @Column(name = "slot_generation_horizon_days", nullable = false)
+    private Integer slotGenerationHorizonDays = 14;
 }

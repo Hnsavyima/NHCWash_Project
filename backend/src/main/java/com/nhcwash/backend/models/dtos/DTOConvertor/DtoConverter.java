@@ -10,6 +10,8 @@ import org.springframework.stereotype.Component;
 
 import com.nhcwash.backend.models.dtos.AdminUserListDTO;
 import com.nhcwash.backend.models.dtos.AppointmentDTO;
+import com.nhcwash.backend.models.dtos.ClosurePeriodDto;
+import com.nhcwash.backend.models.dtos.RecurringSlotTemplateDto;
 import com.nhcwash.backend.models.dtos.InvoiceDTO;
 import com.nhcwash.backend.models.dtos.StaffPlanningAppointmentDTO;
 import com.nhcwash.backend.models.dtos.InvoiceLineDTO;
@@ -22,7 +24,9 @@ import com.nhcwash.backend.models.dtos.TimeSlotDTO;
 import com.nhcwash.backend.models.dtos.UserAddressDTO;
 import com.nhcwash.backend.models.dtos.UserDTO;
 import com.nhcwash.backend.models.entities.Appointment;
+import com.nhcwash.backend.models.entities.ClosurePeriod;
 import com.nhcwash.backend.models.entities.Invoice;
+import com.nhcwash.backend.models.entities.RecurringSlotTemplate;
 import com.nhcwash.backend.models.entities.InvoiceLine;
 import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.models.entities.Payment;
@@ -68,6 +72,29 @@ public class DtoConverter {
         dto.setCapacityMax(slot.getCapacityMax());
         dto.setRemainingCapacity(remainingCapacity);
         dto.setActive(slot.getIsActive());
+        return dto;
+    }
+
+    public RecurringSlotTemplateDto toRecurringSlotTemplateDto(RecurringSlotTemplate template) {
+        if (template == null) return null;
+        RecurringSlotTemplateDto dto = new RecurringSlotTemplateDto();
+        dto.setId(template.getTemplateId());
+        dto.setDayOfWeek(template.getDayOfWeek());
+        dto.setSlotType(template.getSlotType());
+        dto.setStartTime(template.getStartTime());
+        dto.setEndTime(template.getEndTime());
+        dto.setCapacityMax(template.getCapacityMax());
+        dto.setActive(template.getIsActive());
+        return dto;
+    }
+
+    public ClosurePeriodDto toClosurePeriodDto(ClosurePeriod period) {
+        if (period == null) return null;
+        ClosurePeriodDto dto = new ClosurePeriodDto();
+        dto.setId(period.getClosureId());
+        dto.setStartDate(period.getStartDate());
+        dto.setEndDate(period.getEndDate());
+        dto.setReason(period.getReason());
         return dto;
     }
 

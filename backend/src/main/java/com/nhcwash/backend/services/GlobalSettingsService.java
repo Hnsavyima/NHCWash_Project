@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.nhcwash.backend.models.dtos.GlobalSettingsDto;
+import com.nhcwash.backend.models.dtos.SlotGenerationSettingsDto;
 import com.nhcwash.backend.models.entities.GlobalSettings;
 import com.nhcwash.backend.repositories.GlobalSettingsRepository;
 
@@ -15,29 +16,61 @@ public class GlobalSettingsService {
 
     private final GlobalSettingsRepository repository;
 
-    @Transactional(readOnly = true)
+    private static final boolean DEFAULT_AUTO_GENERATION_ENABLED = true;
+    private static final int DEFAULT_HORIZON_DAYS = 14;
+
+    @Transactional
     public GlobalSettingsDto getSettingsDto() {
         return toDto(ensureRow());
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public GlobalSettings getSettingsEntity() {
         return ensureRow();
     }
 
+    @Transactional(readOnly = true)
+    public SlotGenerationSettingsDto getSlotGenerationSettingsDto() {
+        GlobalSettings g = ensureRow();
+        SlotGenerationSettingsDto dto = new SlotGenerationSettingsDto();
+        dto.setAutoGenerationEnabled(g.getAutoGenerationEnabled());
+        dto.setSlotGenerationHorizonDays(g.getSlotGenerationHorizonDays());
+        return dto;
+    }
+
+    @Transactional
+    public SlotGenerationSettingsDto updateSlotGenerationSettings(SlotGenerationSettingsDto dto) {
+        GlobalSettings g = ensureRow();
+        g.setAutoGenerationEnabled(dto.getAutoGenerationEnabled());
+        g.setSlotGenerationHorizonDays(dto.getSlotGenerationHorizonDays());
+        repository.save(g);
+        return getSlotGenerationSettingsDto();
+    }
+
     @Transactional
     public GlobalSettingsDto updateSettings(GlobalSettingsDto dto) {
-        GlobalSettings g = ensureRowMutable();
+        GlobalSettings g = ensureRow();
         applyDto(g, dto);
         return toDto(repository.save(g));
     }
 
+    /**
+     * Récupère la ligne singleton, la crée avec ses valeurs par défaut si absente, et rétablit
+     * les valeurs par défaut des paramètres d'auto-génération si elles sont manquantes/invalides
+     * (cas d'une ligne pré-existante migrée par {@code ddl-auto=update}).
+     */
     private GlobalSettings ensureRow() {
-        return repository.findById(GlobalSettings.SINGLETON_ID).orElseGet(this::insertDefaults);
-    }
-
-    private GlobalSettings ensureRowMutable() {
-        return repository.findById(GlobalSettings.SINGLETON_ID).orElseGet(this::insertDefaults);
+        GlobalSettings g = repository.findById(GlobalSettings.SINGLETON_ID).orElseGet(this::insertDefaults);
+        boolean healed = false;
+        if (g.getAutoGenerationEnabled() == null) {
+            g.setAutoGenerationEnabled(DEFAULT_AUTO_GENERATION_ENABLED);
+            healed = true;
+        }
+        if (g.getSlotGenerationHorizonDays() == null || g.getSlotGenerationHorizonDays() <= 0) {
+            g.setSlotGenerationHorizonDays(DEFAULT_HORIZON_DAYS);
+            healed = true;
+        }
+        return healed ? repository.save(g) : g;
     }
 
     private GlobalSettings insertDefaults() {
@@ -55,6 +88,8 @@ public class GlobalSettingsService {
         g.setVatNumber("BE 0000.000.000");
         g.setOpeningHoursDescription("Lundi – vendredi : 9h – 18h\nSamedi : 9h – 13h");
         g.setSupportEmail("contact@nhcwash.be");
+        g.setAutoGenerationEnabled(DEFAULT_AUTO_GENERATION_ENABLED);
+        g.setSlotGenerationHorizonDays(DEFAULT_HORIZON_DAYS);
         return g;
     }
 

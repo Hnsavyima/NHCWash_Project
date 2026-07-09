@@ -228,6 +228,83 @@ export interface TimeSlotDeleteResultDto {
   slot: TimeSlotDto | null;
 }
 
+export type DayOfWeek =
+  | "MONDAY"
+  | "TUESDAY"
+  | "WEDNESDAY"
+  | "THURSDAY"
+  | "FRIDAY"
+  | "SATURDAY"
+  | "SUNDAY";
+
+export const DAYS_OF_WEEK: DayOfWeek[] = [
+  "MONDAY",
+  "TUESDAY",
+  "WEDNESDAY",
+  "THURSDAY",
+  "FRIDAY",
+  "SATURDAY",
+  "SUNDAY",
+];
+
+/** GET/POST/PUT /api/admin/slot-templates — RecurringSlotTemplateDto */
+export interface RecurringSlotTemplateDto {
+  id: number;
+  dayOfWeek: DayOfWeek;
+  slotType: "PICKUP" | "DELIVERY";
+  startTime: string;
+  endTime: string;
+  capacityMax: number;
+  active: boolean | null;
+}
+
+export interface RecurringSlotTemplatePayload {
+  dayOfWeek: DayOfWeek;
+  slotType: "PICKUP" | "DELIVERY";
+  startTime: string;
+  endTime: string;
+  capacityMax: number;
+  active?: boolean;
+}
+
+/** GET/POST /api/admin/closure-periods — ClosurePeriodDto */
+export interface ClosurePeriodDto {
+  id: number;
+  startDate: string;
+  endDate: string;
+  reason: string | null;
+}
+
+export interface ClosurePeriodPayload {
+  startDate: string;
+  endDate: string;
+  reason?: string;
+}
+
+/** GET/PUT /api/admin/timeslots/settings — SlotGenerationSettingsDto */
+export interface SlotGenerationSettingsDto {
+  autoGenerationEnabled: boolean;
+  slotGenerationHorizonDays: number;
+}
+
+/** POST /api/admin/timeslots/generate-now — SlotGenerationResultDto */
+export interface SlotGenerationResultDto {
+  skipped: boolean;
+  created: number;
+}
+
+/** POST /api/admin/slot-templates/seed-standard-week */
+export interface SeedStandardWeekPayload {
+  capacityMax?: number;
+  alsoGenerate?: boolean;
+}
+
+export interface SeedStandardWeekResultDto {
+  rulesCreated: number;
+  rulesSkipped: number;
+  slotsCreated: number;
+}
+
 export interface AppointmentDto {
   id: number;
   orderId: number;

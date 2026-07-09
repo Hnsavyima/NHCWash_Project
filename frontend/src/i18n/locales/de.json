@@ -188,7 +188,12 @@
     "userRestored": "Benutzer wiederhergestellt",
     "userStatusUpdated": "Anmeldestatus aktualisiert",
     "markPaidSuccess": "Zahlung erfolgreich erfasst",
-    "markPaidError": "Zahlung konnte nicht erfasst werden"
+    "markPaidError": "Zahlung konnte nicht erfasst werden",
+    "slotSettingsSaved": "Erzeugungseinstellungen gespeichert.",
+    "slotTemplateSaved": "Regel gespeichert.",
+    "slotTemplateDeleted": "Regel gelöscht.",
+    "closureCreated": "Schließzeit hinzugefügt.",
+    "closureDeleted": "Schließzeit entfernt."
   },
   "dashboard": {
     "greeting": "Hallo, {{name}} 👋",
@@ -346,7 +351,11 @@
     "viewOrders": "Meine Bestellungen anzeigen",
     "newOrderAgain": "Neue Bestellung",
     "back": "Zurück",
-    "next": "Weiter"
+    "next": "Weiter",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "pickDayHint": "Wählen Sie einen verfügbaren Tag im Kalender.",
+    "noSlotThisDay": "Kein Zeitfenster an diesem Tag."
   },
   "profile": {
     "title": "Mein Profil",
@@ -636,7 +645,65 @@
       "statusActive": "Aktiv",
       "statusInactive": "Inaktiv",
       "edit": "Bearbeiten",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "auto": {
+        "title": "Automatische Erzeugung",
+        "subtitle": "Erzeugt jede Nacht Zeitfenster aus den wiederkehrenden Regeln über den festgelegten Horizont. Schließzeiten werden übersprungen.",
+        "enabled": "Automatische Erzeugung aktiviert",
+        "horizon": "Horizont (Tage)",
+        "generateNow": "Jetzt erzeugen",
+        "generating": "Wird erzeugt…",
+        "generateDone": "{{count}} Zeitfenster erzeugt.",
+        "generateSkipped": "Erzeugung übersprungen: Automatisierung ist deaktiviert.",
+        "generateError": "Erzeugung fehlgeschlagen.",
+        "invalidHorizon": "Ungültiger Horizont (zwischen 1 und 365 Tagen).",
+        "saveError": "Einstellungen konnten nicht gespeichert werden."
+      },
+      "recurring": {
+        "title": "Wiederkehrende Regeln",
+        "subtitle": "Wöchentliche Vorlagen für die automatische Erzeugung von Zeitfenstern.",
+        "add": "Regel hinzufügen",
+        "empty": "Keine wiederkehrende Regel definiert.",
+        "colDay": "Tag",
+        "colRange": "Zeitraum",
+        "createTitle": "Neue wiederkehrende Regel",
+        "editTitle": "Regel bearbeiten",
+        "formDescription": "Jede aktive Regel erzeugt ein Zeitfenster pro passendem Tag über den festgelegten Horizont.",
+        "invalidRange": "Die Endzeit muss nach der Startzeit liegen.",
+        "saveError": "Regel konnte nicht gespeichert werden.",
+        "deleteError": "Regel konnte nicht gelöscht werden.",
+        "deleteConfirmTitle": "Diese Regel löschen?",
+        "deleteConfirmDescription": "Bereits erzeugte Zeitfenster werden nicht gelöscht.",
+        "days": {
+          "MONDAY": "Montag",
+          "TUESDAY": "Dienstag",
+          "WEDNESDAY": "Mittwoch",
+          "THURSDAY": "Donnerstag",
+          "FRIDAY": "Freitag",
+          "SATURDAY": "Samstag",
+          "SUNDAY": "Sonntag"
+        },
+        "seedButton": "Standardwoche erzeugen (Mo–Sa)",
+        "seedConfirmTitle": "Standardwoche erzeugen?",
+        "seedConfirmDescription": "Erstellt die wöchentlichen Standardregeln (Mo–Fr 9–18 Uhr, Samstag 9–13 Uhr) für Abholung und Lieferung und erzeugt anschließend die Zeitfenster. Bestehende Regeln bleiben erhalten.",
+        "seedConfirm": "Erzeugen",
+        "seedDone": "{{created}} Regel(n) erstellt, {{skipped}} übersprungen (bereits vorhanden), {{slots}} Zeitfenster erzeugt.",
+        "seedError": "Erzeugung der Standardwoche fehlgeschlagen."
+      },
+      "closures": {
+        "title": "Schließzeiten",
+        "subtitle": "Urlaub und Feiertage: keine automatische Erzeugung während dieser Zeiträume.",
+        "startDate": "Startdatum",
+        "endDate": "Enddatum",
+        "reason": "Grund",
+        "reasonPlaceholder": "Optional",
+        "add": "Hinzufügen",
+        "empty": "Keine Schließzeit.",
+        "invalidDates": "Bitte beide Daten angeben.",
+        "invalidRange": "Das Enddatum muss am oder nach dem Startdatum liegen.",
+        "saveError": "Zeitraum konnte nicht gespeichert werden.",
+        "deleteError": "Zeitraum konnte nicht gelöscht werden."
+      }
     },
     "dashboardTitle": "Admin-Dashboard",
     "dashboardSub": "Überblick über die heutige Aktivität",

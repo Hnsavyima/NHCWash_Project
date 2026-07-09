@@ -188,7 +188,12 @@
     "userRestored": "User restored",
     "userStatusUpdated": "Sign-in status updated",
     "markPaidSuccess": "Payment recorded successfully",
-    "markPaidError": "Could not record the payment"
+    "markPaidError": "Could not record the payment",
+    "slotSettingsSaved": "Generation settings saved.",
+    "slotTemplateSaved": "Rule saved.",
+    "slotTemplateDeleted": "Rule deleted.",
+    "closureCreated": "Closure period added.",
+    "closureDeleted": "Closure period removed."
   },
   "dashboard": {
     "greeting": "Hello, {{name}} 👋",
@@ -346,7 +351,11 @@
     "viewOrders": "View my orders",
     "newOrderAgain": "New order",
     "back": "Back",
-    "next": "Next"
+    "next": "Next",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "pickDayHint": "Select an available day in the calendar.",
+    "noSlotThisDay": "No slot on this day."
   },
   "profile": {
     "title": "My profile",
@@ -636,7 +645,65 @@
       "statusActive": "Active",
       "statusInactive": "Inactive",
       "edit": "Edit",
-      "delete": "Delete"
+      "delete": "Delete",
+      "auto": {
+        "title": "Automatic generation",
+        "subtitle": "Generates slots every night from the recurring rules, over the configured horizon. Closure periods are skipped.",
+        "enabled": "Automatic generation enabled",
+        "horizon": "Horizon (days)",
+        "generateNow": "Generate now",
+        "generating": "Generating…",
+        "generateDone": "{{count}} slot(s) generated.",
+        "generateSkipped": "Generation skipped: automation is disabled.",
+        "generateError": "Generation failed.",
+        "invalidHorizon": "Invalid horizon (between 1 and 365 days).",
+        "saveError": "Could not save settings."
+      },
+      "recurring": {
+        "title": "Recurring rules",
+        "subtitle": "Weekly templates used for automatic slot generation.",
+        "add": "Add a rule",
+        "empty": "No recurring rule defined.",
+        "colDay": "Day",
+        "colRange": "Time range",
+        "createTitle": "New recurring rule",
+        "editTitle": "Edit rule",
+        "formDescription": "Each active rule creates one slot per matching day, over the configured horizon.",
+        "invalidRange": "End time must be after start time.",
+        "saveError": "Could not save the rule.",
+        "deleteError": "Could not delete the rule.",
+        "deleteConfirmTitle": "Delete this rule?",
+        "deleteConfirmDescription": "Slots already generated will not be removed.",
+        "days": {
+          "MONDAY": "Monday",
+          "TUESDAY": "Tuesday",
+          "WEDNESDAY": "Wednesday",
+          "THURSDAY": "Thursday",
+          "FRIDAY": "Friday",
+          "SATURDAY": "Saturday",
+          "SUNDAY": "Sunday"
+        },
+        "seedButton": "Generate standard week (Mon–Sat)",
+        "seedConfirmTitle": "Generate the standard week?",
+        "seedConfirmDescription": "Creates the standard weekly rules (Mon–Fri 9am–6pm, Saturday 9am–1pm) for pickup and delivery, then generates the slots. Existing rules are kept.",
+        "seedConfirm": "Generate",
+        "seedDone": "{{created}} rule(s) created, {{skipped}} skipped (already present), {{slots}} slot(s) generated.",
+        "seedError": "Standard week generation failed."
+      },
+      "closures": {
+        "title": "Closure periods",
+        "subtitle": "Holidays and days off: no automatic generation during these periods.",
+        "startDate": "Start date",
+        "endDate": "End date",
+        "reason": "Reason",
+        "reasonPlaceholder": "Optional",
+        "add": "Add",
+        "empty": "No closure period.",
+        "invalidDates": "Please fill in both dates.",
+        "invalidRange": "End date must be on or after the start date.",
+        "saveError": "Could not save the period.",
+        "deleteError": "Could not delete the period."
+      }
     },
     "dashboardTitle": "Admin Dashboard",
     "dashboardSub": "Overview of today's activity",

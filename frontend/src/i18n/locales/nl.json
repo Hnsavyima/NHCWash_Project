@@ -188,7 +188,12 @@
     "userRestored": "Gebruiker hersteld",
     "userStatusUpdated": "Aanmeldstatus bijgewerkt",
     "markPaidSuccess": "Betaling succesvol geregistreerd",
-    "markPaidError": "Betaling kon niet worden geregistreerd"
+    "markPaidError": "Betaling kon niet worden geregistreerd",
+    "slotSettingsSaved": "Generatie-instellingen opgeslagen.",
+    "slotTemplateSaved": "Regel opgeslagen.",
+    "slotTemplateDeleted": "Regel verwijderd.",
+    "closureCreated": "Sluitingsperiode toegevoegd.",
+    "closureDeleted": "Sluitingsperiode verwijderd."
   },
   "dashboard": {
     "greeting": "Hallo, {{name}} 👋",
@@ -346,7 +351,11 @@
     "viewOrders": "Mijn bestellingen",
     "newOrderAgain": "Nieuwe bestelling",
     "back": "Terug",
-    "next": "Volgende"
+    "next": "Volgende",
+    "previousMonth": "Vorige maand",
+    "nextMonth": "Volgende maand",
+    "pickDayHint": "Selecteer een beschikbare dag in de kalender.",
+    "noSlotThisDay": "Geen slot op deze dag."
   },
   "profile": {
     "title": "Mijn profiel",
@@ -636,7 +645,65 @@
       "statusActive": "Actief",
       "statusInactive": "Inactief",
       "edit": "Bewerken",
-      "delete": "Verwijderen"
+      "delete": "Verwijderen",
+      "auto": {
+        "title": "Automatische generatie",
+        "subtitle": "Genereert elke nacht sloten op basis van de terugkerende regels, binnen de ingestelde horizon. Sluitingsperiodes worden overgeslagen.",
+        "enabled": "Automatische generatie ingeschakeld",
+        "horizon": "Horizon (dagen)",
+        "generateNow": "Nu genereren",
+        "generating": "Bezig met genereren…",
+        "generateDone": "{{count}} slot(en) gegenereerd.",
+        "generateSkipped": "Generatie overgeslagen: automatisering is uitgeschakeld.",
+        "generateError": "Genereren mislukt.",
+        "invalidHorizon": "Ongeldige horizon (tussen 1 en 365 dagen).",
+        "saveError": "Instellingen konden niet worden opgeslagen."
+      },
+      "recurring": {
+        "title": "Terugkerende regels",
+        "subtitle": "Wekelijkse sjablonen voor de automatische slotgeneratie.",
+        "add": "Regel toevoegen",
+        "empty": "Geen terugkerende regel gedefinieerd.",
+        "colDay": "Dag",
+        "colRange": "Tijdsbereik",
+        "createTitle": "Nieuwe terugkerende regel",
+        "editTitle": "Regel bewerken",
+        "formDescription": "Elke actieve regel maakt één slot per overeenkomende dag, binnen de ingestelde horizon.",
+        "invalidRange": "Eindtijd moet na de starttijd liggen.",
+        "saveError": "Regel kon niet worden opgeslagen.",
+        "deleteError": "Regel kon niet worden verwijderd.",
+        "deleteConfirmTitle": "Deze regel verwijderen?",
+        "deleteConfirmDescription": "Reeds gegenereerde sloten worden niet verwijderd.",
+        "days": {
+          "MONDAY": "Maandag",
+          "TUESDAY": "Dinsdag",
+          "WEDNESDAY": "Woensdag",
+          "THURSDAY": "Donderdag",
+          "FRIDAY": "Vrijdag",
+          "SATURDAY": "Zaterdag",
+          "SUNDAY": "Zondag"
+        },
+        "seedButton": "Standaardweek genereren (ma–za)",
+        "seedConfirmTitle": "Standaardweek genereren?",
+        "seedConfirmDescription": "Maakt de standaard wekelijkse regels (ma–vr 9u–18u, zaterdag 9u–13u) voor ophaling en levering, en genereert daarna de sloten. Bestaande regels blijven behouden.",
+        "seedConfirm": "Genereren",
+        "seedDone": "{{created}} regel(s) aangemaakt, {{skipped}} overgeslagen (reeds aanwezig), {{slots}} slot(en) gegenereerd.",
+        "seedError": "Genereren van de standaardweek mislukt."
+      },
+      "closures": {
+        "title": "Sluitingsperiodes",
+        "subtitle": "Vakanties en feestdagen: geen automatische generatie tijdens deze periodes.",
+        "startDate": "Begindatum",
+        "endDate": "Einddatum",
+        "reason": "Reden",
+        "reasonPlaceholder": "Optioneel",
+        "add": "Toevoegen",
+        "empty": "Geen sluitingsperiode.",
+        "invalidDates": "Vul beide datums in.",
+        "invalidRange": "Einddatum moet op of na de begindatum liggen.",
+        "saveError": "Periode kon niet worden opgeslagen.",
+        "deleteError": "Periode kon niet worden verwijderd."
+      }
     },
     "dashboardTitle": "Admin Dashboard",
     "dashboardSub": "Overzicht van de activiteit vandaag",

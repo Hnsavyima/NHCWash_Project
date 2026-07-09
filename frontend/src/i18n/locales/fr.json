@@ -188,7 +188,12 @@
     "userRestored": "Utilisateur restauré",
     "userStatusUpdated": "Statut de connexion mis à jour",
     "markPaidSuccess": "Paiement validé avec succès",
-    "markPaidError": "Impossible d'enregistrer le paiement"
+    "markPaidError": "Impossible d'enregistrer le paiement",
+    "slotSettingsSaved": "Paramètres de génération enregistrés.",
+    "slotTemplateSaved": "Règle enregistrée.",
+    "slotTemplateDeleted": "Règle supprimée.",
+    "closureCreated": "Période de fermeture ajoutée.",
+    "closureDeleted": "Période de fermeture supprimée."
   },
   "dashboard": {
     "greeting": "Bonjour, {{name}} 👋",
@@ -346,7 +351,11 @@
     "viewOrders": "Voir mes commandes",
     "newOrderAgain": "Nouvelle commande",
     "back": "Retour",
-    "next": "Suivant"
+    "next": "Suivant",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "pickDayHint": "Sélectionnez un jour disponible dans le calendrier.",
+    "noSlotThisDay": "Aucun créneau ce jour."
   },
   "profile": {
     "title": "Mon profil",
@@ -636,7 +645,65 @@
       "statusActive": "Actif",
       "statusInactive": "Inactif",
       "edit": "Éditer",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "auto": {
+        "title": "Génération automatique",
+        "subtitle": "Génère chaque nuit les créneaux à partir des règles récurrentes, sur l'horizon défini. Les périodes de fermeture sont ignorées.",
+        "enabled": "Génération automatique activée",
+        "horizon": "Horizon (jours)",
+        "generateNow": "Générer maintenant",
+        "generating": "Génération…",
+        "generateDone": "{{count}} créneau(x) généré(s).",
+        "generateSkipped": "Génération ignorée : l'automatisation est désactivée.",
+        "generateError": "La génération a échoué.",
+        "invalidHorizon": "Horizon invalide (entre 1 et 365 jours).",
+        "saveError": "Enregistrement des paramètres impossible."
+      },
+      "recurring": {
+        "title": "Règles récurrentes",
+        "subtitle": "Modèles hebdomadaires utilisés pour la génération automatique des créneaux.",
+        "add": "Ajouter une règle",
+        "empty": "Aucune règle récurrente définie.",
+        "colDay": "Jour",
+        "colRange": "Plage horaire",
+        "createTitle": "Nouvelle règle récurrente",
+        "editTitle": "Modifier la règle",
+        "formDescription": "Chaque règle active crée un créneau par jour correspondant, sur l'horizon défini.",
+        "invalidRange": "L'heure de fin doit être après l'heure de début.",
+        "saveError": "Enregistrement de la règle impossible.",
+        "deleteError": "Suppression de la règle impossible.",
+        "deleteConfirmTitle": "Supprimer cette règle ?",
+        "deleteConfirmDescription": "Les créneaux déjà générés ne seront pas supprimés.",
+        "days": {
+          "MONDAY": "Lundi",
+          "TUESDAY": "Mardi",
+          "WEDNESDAY": "Mercredi",
+          "THURSDAY": "Jeudi",
+          "FRIDAY": "Vendredi",
+          "SATURDAY": "Samedi",
+          "SUNDAY": "Dimanche"
+        },
+        "seedButton": "Générer la semaine type (Lun–Sam)",
+        "seedConfirmTitle": "Générer la semaine type ?",
+        "seedConfirmDescription": "Crée les règles hebdomadaires standard (lun–ven 9h–18h, samedi 9h–13h) pour l'enlèvement et la livraison, puis génère les créneaux. Les règles déjà présentes sont conservées.",
+        "seedConfirm": "Générer",
+        "seedDone": "{{created}} règle(s) créée(s), {{skipped}} ignorée(s) (déjà présente(s)), {{slots}} créneau(x) généré(s).",
+        "seedError": "La génération de la semaine type a échoué."
+      },
+      "closures": {
+        "title": "Périodes de fermeture",
+        "subtitle": "Congés et jours fériés : aucune génération automatique durant ces périodes.",
+        "startDate": "Date de début",
+        "endDate": "Date de fin",
+        "reason": "Motif",
+        "reasonPlaceholder": "Facultatif",
+        "add": "Ajouter",
+        "empty": "Aucune période de fermeture.",
+        "invalidDates": "Veuillez renseigner les deux dates.",
+        "invalidRange": "La date de fin doit être postérieure ou égale à la date de début.",
+        "saveError": "Enregistrement de la période impossible.",
+        "deleteError": "Suppression de la période impossible."
+      }
     },
     "dashboardTitle": "Dashboard Admin",
     "dashboardSub": "Vue d'ensemble de l'activité du jour",
