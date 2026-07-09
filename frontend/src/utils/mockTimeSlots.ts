@@ -72,13 +72,31 @@ export function isDeliveryValidForPickup(pickup: TimeSlotDto, delivery: TimeSlot
   return new Date(delivery.startAt).getTime() >= minDeliveryStart;
 }
 
+/** Local `YYYY-MM-DD` key for a date (calendar-day identity, independent of time zone offset display). */
+export function toLocalDateKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Parse a local `YYYY-MM-DD` key back into a local `Date` at midnight. */
+export function parseLocalDateKey(key: string): Date {
+  const [y, m, d] = key.split("-").map((n) => Number.parseInt(n, 10));
+  return new Date(y, m - 1, d);
+}
+
+/** Localized long label (e.g. "Lundi 3 mars") for a local date key. */
+export function formatDayKeyLong(key: string, locale: string): string {
+  const label = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(
+    parseLocalDateKey(key)
+  );
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 export type DaySlotGroup = { dateKey: string; label: string; slots: TimeSlotDto[] };
 
 export function groupSlotsByCalendarDay(slots: TimeSlotDto[], locale: string): DaySlotGroup[] {
   const map = new Map<string, TimeSlotDto[]>();
   for (const s of slots) {
-    const d = new Date(s.startAt);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const key = toLocalDateKey(new Date(s.startAt));
     if (!map.has(key)) map.set(key, []);
     map.get(key)!.push(s);
   }
