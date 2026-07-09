@@ -62,7 +62,7 @@ public class MailDispatchService {
     private void sendPlainTextSync(String to, String subject, String textBody, String replyTo) {
         JavaMailSender sender = mailSenderProvider.getIfAvailable();
         if (sender == null) {
-            log.debug("JavaMailSender not configured — skip plain-text email to {}", to);
+            log.error("JavaMailSender not configured (no spring.mail.host?) — plain-text email to {} NOT sent", to);
             return;
         }
         try {
@@ -78,7 +78,7 @@ public class MailDispatchService {
             log.info("Sending plain-text email to: {}", to);
             sender.send(message);
         } catch (Exception e) {
-            log.warn("Failed to send plain-text email to {}: {}", to, e.getMessage());
+            log.error("Failed to send plain-text email to {}: {}", to, e.getMessage(), e);
         }
     }
 
@@ -86,7 +86,8 @@ public class MailDispatchService {
             byte[] attachmentBytes, String replyTo) {
         JavaMailSender sender = mailSenderProvider.getIfAvailable();
         if (sender == null) {
-            log.warn("JavaMailSender not configured — skip HTML email to {} (subject={})", to, subject);
+            log.error("JavaMailSender not configured (no spring.mail.host?) — HTML email to {} NOT sent (subject={})",
+                    to, subject);
             return;
         }
         try {
@@ -107,7 +108,7 @@ public class MailDispatchService {
             log.info("Sending email to: {}", to);
             sender.send(message);
         } catch (Exception e) {
-            log.warn("Failed to send email to {}: {}", to, e.getMessage());
+            log.error("Failed to send email to {}: {}", to, e.getMessage(), e);
         }
     }
 }

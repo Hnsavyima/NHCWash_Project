@@ -390,7 +390,7 @@ public class MailService {
             String subject = emailTemplateService.paymentReceiptSubject(client, orderId);
             mailDispatchService.sendHtml(client.getEmail().trim(), subject, finalHtml);
         } catch (Exception e) {
-            log.warn("Payment receipt email for order {}: {}", orderId, e.getMessage());
+            log.error("Payment receipt email for order {}: {}", orderId, e.getMessage(), e);
         }
     }
 

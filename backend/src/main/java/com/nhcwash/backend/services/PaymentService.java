@@ -100,6 +100,9 @@ public class PaymentService {
             orderRepository.save(order);
 
             Invoice invoice = invoiceService.findOrCreateInvoiceForOrder(order);
+            // Reached only on the actual not-paid → PAID transition (guarded by the SUCCEEDED-payment
+            // check above), so exactly one receipt is scheduled per order.
+            schedulePaymentReceiptEmailAfterCommit(orderId);
             return new PaymentProcessingResult(payment, invoice);
         }
     }
@@ -224,7 +227,29 @@ public class PaymentService {
             orderRepository.save(order);
 
             Invoice invoice = invoiceService.createInvoiceForOrder(order);
+            // Reached only on the actual not-paid → PAID transition (guarded by the SUCCEEDED-payment
+            // checks above), so the /confirm and /webhook paths never both send: exactly one receipt
+            // per order, using the same idempotence that protects the PAID transition itself.
+            schedulePaymentReceiptEmailAfterCommit(orderId);
             return new PaymentProcessingResult(payment, invoice);
+        }
+    }
+
+    /**
+     * Sends the payment receipt after the surrounding transaction commits (so the persisted order/
+     * invoice are visible to the async mail thread). Placed only on the fulfillment/transition path,
+     * so it fires exactly once per order regardless of how many times confirmation is retried.
+     */
+    private void schedulePaymentReceiptEmailAfterCommit(Long orderId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    mailService.sendPaymentReceipt(orderId);
+                }
+            });
+        } else {
+            mailService.sendPaymentReceipt(orderId);
         }
     }
 
