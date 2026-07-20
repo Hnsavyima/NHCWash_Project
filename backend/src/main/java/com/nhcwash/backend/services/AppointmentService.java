@@ -22,15 +22,19 @@ import com.nhcwash.backend.repositories.TimeSlotRepository;
 import com.nhcwash.backend.repositories.UserAddressRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AppointmentService {
 
     private final OrderRepository orderRepository;
     private final UserAddressRepository userAddressRepository;
     private final TimeSlotRepository timeSlotRepository;
     private final AppointmentRepository appointmentRepository;
+    private final SlotCapacityService slotCapacityService;
+    private final OrderService orderService;
 
     @Transactional(readOnly = true)
     public List<Appointment> listAppointmentsForClient(Long userId) {
@@ -76,8 +80,16 @@ public class AppointmentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce créneau est déjà passé");
         }
 
-        long booked = appointmentRepository.countBySlot_SlotIdAndStatusNot(slot.getSlotId(), AppointmentStatus.CANCELLED);
-        if (booked >= slot.getCapacityMax()) {
+        if (slotCapacityService.isFull(slot)) {
+            // The checkout attempt aborts here: auto-cancel the order created earlier in this same attempt
+            // (and any sibling appointment already booked) so no orphan is left behind. Runs in its own
+            // transaction so it survives this method's rollback when the 409 is thrown below.
+            try {
+                orderService.cancelOrderAfterFailedBooking(order.getOrderId());
+            } catch (RuntimeException cleanupError) {
+                log.warn("AUDIT order-auto-cancel failed after booking conflict orderId={}: {}",
+                        order.getOrderId(), cleanupError.toString());
+            }
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Plus de place disponible sur ce créneau");
         }
 
@@ -130,9 +142,7 @@ public class AppointmentService {
 
         Long oldSlotId = oldSlot != null ? oldSlot.getSlotId() : null;
         if (oldSlotId == null || !newSlot.getSlotId().equals(oldSlotId)) {
-            long booked = appointmentRepository.countBySlot_SlotIdAndStatusNot(newSlot.getSlotId(),
-                    AppointmentStatus.CANCELLED);
-            if (booked >= newSlot.getCapacityMax()) {
+            if (slotCapacityService.isFull(newSlot)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Plus de place disponible sur ce créneau");
             }
         }

@@ -10,7 +10,6 @@ import {
   Check,
   ArrowLeft,
   ArrowRight,
-  Calendar,
   CreditCard,
   Plus,
   Home,
@@ -21,7 +20,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { usePublicGlobalSettings } from "@/hooks/usePublicGlobalSettings";
+import { siteLegalInterpolation } from "@/lib/siteLegalInterpolation";
+import { SlotPickerList, isSlotFull } from "@/components/order/SlotPickerList";
 import { useTranslation } from "react-i18next";
 import ClientLayout from "@/components/layouts/ClientLayout";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -102,7 +105,10 @@ const NewOrderPage = () => {
   const [deliveryDayKey, setDeliveryDayKey] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [checkoutMode, setCheckoutMode] = useState<CheckoutPaymentMode>("ONLINE");
+  const [immediateConsent, setImmediateConsent] = useState(false);
   const [onSiteSuccess, setOnSiteSuccess] = useState(false);
+  const { data: site } = usePublicGlobalSettings();
+  const legalVars = siteLegalInterpolation(site);
 
   const resetOrderWizard = useCallback(() => {
     setOnSiteSuccess(false);
@@ -114,6 +120,7 @@ const NewOrderPage = () => {
     setPickupDayKey(null);
     setDeliveryDayKey(null);
     setCheckoutMode("ONLINE");
+    setImmediateConsent(false);
   }, [setStep]);
 
   const { data: services = [], isLoading: loadingSvc } = useQuery({
@@ -249,6 +256,33 @@ const NewOrderPage = () => {
     });
   }, [addresses]);
 
+  // Reaching the final step: refresh slot availability so a slot that filled up while the user was
+  // completing earlier steps is caught here rather than as a 409 at payment time.
+  useEffect(() => {
+    if (step !== 4) return;
+    void qc.invalidateQueries({ queryKey: ["timeslots"] });
+  }, [step, qc]);
+
+  // If the just-refreshed availability shows a chosen slot is now full, drop it and send the user back
+  // to pick another — never let checkout proceed with a full slot.
+  useEffect(() => {
+    if (step !== 4) return;
+    const pu = pickupSlots.find((s) => s.id === selectedPickupSlot);
+    const del = deliverySlots.find((s) => s.id === selectedDeliverySlot);
+    const pickupFull = pu ? isSlotFull(pu) : false;
+    const deliveryFull = del ? isSlotFull(del) : false;
+    if (pickupFull || deliveryFull) {
+      if (pickupFull) {
+        setSelectedPickupSlot(null);
+        setSelectedDeliverySlot(null);
+      } else {
+        setSelectedDeliverySlot(null);
+      }
+      toast.error(t("newOrder.slotJustFilled"));
+      setStep(3);
+    }
+  }, [step, pickupSlots, deliverySlots, selectedPickupSlot, selectedDeliverySlot, setStep, t]);
+
   const steps = [t("newOrder.stepServices"), t("newOrder.stepDetails"), t("newOrder.stepAddress"), t("newOrder.stepSchedule"), t("newOrder.stepPayment")];
 
   const orderItems = Object.entries(selectedItems).map(([id, qty]) => {
@@ -332,6 +366,7 @@ const NewOrderPage = () => {
         items,
         instructions: instructions.trim() || undefined,
         checkoutPaymentMode: checkoutMode,
+        immediateExecutionConsent: immediateConsent,
       });
       await bookAppointment({
         orderId: Number.parseInt(String(order.id), 10),
@@ -358,6 +393,7 @@ const NewOrderPage = () => {
         setDeliveryDayKey(null);
         setStep(0);
         setCheckoutMode("ONLINE");
+        setImmediateConsent(false);
         setOnSiteSuccess(true);
         return;
       }
@@ -370,7 +406,15 @@ const NewOrderPage = () => {
       window.location.href = url;
     } catch (e) {
       console.error(e);
-      if (e instanceof ApiError) {
+      if (e instanceof ApiError && e.status === 409) {
+        // Race condition: the slot filled up between selection and submission. Refresh availability and
+        // send the user back to choose another slot instead of leaving them on a failed submission.
+        await qc.invalidateQueries({ queryKey: ["timeslots"] });
+        setSelectedPickupSlot(null);
+        setSelectedDeliverySlot(null);
+        toast.error(t("newOrder.slotJustFilled"));
+        setStep(3);
+      } else if (e instanceof ApiError) {
         toast.error(`${e.message}${e.endpoint ? ` — ${e.endpoint} (${e.status})` : ""}`);
       } else {
         toast.error(t("auth.errorGeneric"));
@@ -637,26 +681,14 @@ const NewOrderPage = () => {
                           {pickupDaySlots.length === 0 ? (
                             <p className="text-sm text-muted-foreground">{t("newOrder.noSlotThisDay")}</p>
                           ) : (
-                            <div className="flex flex-wrap gap-2">
-                              {pickupDaySlots.map((slot) => {
-                                const selected = selectedPickupSlot === slot.id;
-                                return (
-                                  <button
-                                    key={slot.id}
-                                    type="button"
-                                    onClick={() => handlePickupSlotSelect(slot)}
-                                    className={`inline-flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-all ${
-                                      selected
-                                        ? "border-primary bg-primary/10 text-primary shadow-sm"
-                                        : "border-border text-foreground hover:border-primary/40"
-                                    }`}
-                                  >
-                                    <Calendar className="h-4 w-4 shrink-0 opacity-70" />
-                                    {formatSlotTimeRange(slot.startAt, slot.endAt, slotLocale)}
-                                  </button>
-                                );
-                              })}
-                            </div>
+                            <SlotPickerList
+                              slots={pickupDaySlots}
+                              selectedSlotId={selectedPickupSlot}
+                              onSelect={handlePickupSlotSelect}
+                              locale={slotLocale}
+                              fullLabel={t("newOrder.slotFull")}
+                              fullTitle={t("newOrder.slotFullTitle")}
+                            />
                           )}
                         </>
                       ) : (
@@ -697,33 +729,19 @@ const NewOrderPage = () => {
                           {deliveryDaySlots.length === 0 ? (
                             <p className="text-sm text-muted-foreground">{t("newOrder.noSlotThisDay")}</p>
                           ) : (
-                            <div className="flex flex-wrap gap-2">
-                              {deliveryDaySlots.map((slot) => {
-                                const allowed = selectedPickup ? isDeliveryValidForPickup(selectedPickup, slot) : false;
-                                const selected = selectedDeliverySlot === slot.id;
-                                return (
-                                  <button
-                                    key={slot.id}
-                                    type="button"
-                                    disabled={!allowed}
-                                    title={!allowed ? t("newOrder.slotTooSoon", { hours: DELIVERY_MIN_HOURS_AFTER_PICKUP_END }) : undefined}
-                                    onClick={() => {
-                                      if (allowed) setSelectedDeliverySlot(slot.id);
-                                    }}
-                                    className={`inline-flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-all ${
-                                      !allowed
-                                        ? "cursor-not-allowed border-border/60 bg-muted/40 text-muted-foreground opacity-60"
-                                        : selected
-                                          ? "border-primary bg-primary/10 text-primary shadow-sm"
-                                          : "border-border text-foreground hover:border-primary/40"
-                                    }`}
-                                  >
-                                    <Calendar className="h-4 w-4 shrink-0 opacity-70" />
-                                    {formatSlotTimeRange(slot.startAt, slot.endAt, slotLocale)}
-                                  </button>
-                                );
-                              })}
-                            </div>
+                            <SlotPickerList
+                              slots={deliveryDaySlots}
+                              selectedSlotId={selectedDeliverySlot}
+                              onSelect={(slot) => setSelectedDeliverySlot(slot.id)}
+                              locale={slotLocale}
+                              fullLabel={t("newOrder.slotFull")}
+                              fullTitle={t("newOrder.slotFullTitle")}
+                              extraDisabledReason={(slot) =>
+                                selectedPickup && !isDeliveryValidForPickup(selectedPickup, slot)
+                                  ? t("newOrder.slotTooSoon", { hours: DELIVERY_MIN_HOURS_AFTER_PICKUP_END })
+                                  : null
+                              }
+                            />
                           )}
                         </>
                       ) : (
@@ -819,11 +837,25 @@ const NewOrderPage = () => {
                 )}
               </div>
 
+              <p className="text-xs text-muted-foreground">
+                {t("newOrder.totalLegalLine", legalVars)}
+              </p>
+
+              <label htmlFor="withdrawal-consent" className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-4">
+                <Checkbox
+                  id="withdrawal-consent"
+                  checked={immediateConsent}
+                  onCheckedChange={(checked) => setImmediateConsent(checked === true)}
+                  className="mt-0.5"
+                />
+                <span className="text-sm text-muted-foreground">{t("newOrder.withdrawalConsent")}</span>
+              </label>
+
               <Button
                 type="button"
                 className="w-full gap-2 gradient-hero border-0 text-primary-foreground hover:opacity-90"
                 size="lg"
-                disabled={paying}
+                disabled={paying || !immediateConsent}
                 onClick={() => void handlePay()}
               >
                 {checkoutMode === "ONLINE" ? (

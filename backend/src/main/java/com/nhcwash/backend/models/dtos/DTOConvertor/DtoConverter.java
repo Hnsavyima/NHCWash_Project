@@ -153,6 +153,7 @@ public class DtoConverter {
         dto.setTotalPrice(order.getFinalTotal() != null ? order.getFinalTotal().doubleValue() : null);
         dto.setCreatedAt(order.getCreatedAt() != null ? order.getCreatedAt().toString() : null);
         dto.setInstructions(order.getInstructions());
+        dto.setImmediateExecutionConsent(order.isImmediateExecutionConsent());
         dto.setCheckoutPaymentMode(order.getCheckoutPaymentMode() != null ? order.getCheckoutPaymentMode().name() : "ONLINE");
         String paymentStatus = "PENDING";
         String paymentMethod = null;

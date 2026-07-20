@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { CompanyBrandName } from "@/components/CompanyBrandName";
 import { usePublicGlobalSettings } from "@/hooks/usePublicGlobalSettings";
 import { siteLegalInterpolation } from "@/lib/siteLegalInterpolation";
+import { Footer } from "@/components/Footer";
+import { PageSeo } from "@/components/seo/PageSeo";
 
 export default function LegalNotices() {
   const { t } = useTranslation();
@@ -14,6 +16,7 @@ export default function LegalNotices() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <PageSeo titleKey="seo.legalNotices.title" descriptionKey="seo.legalNotices.description" />
       <header className="border-b border-border px-4 py-4">
         <div className="container mx-auto flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
@@ -36,11 +39,15 @@ export default function LegalNotices() {
           <p>{t("legal.notices.contactBody", v)}</p>
           <h2>{t("legal.notices.hostingTitle")}</h2>
           <p>{t("legal.notices.hostingBody", v)}</p>
+          <h2>{t("legal.notices.ipTitle")}</h2>
+          <p>{t("legal.notices.ipBody")}</p>
         </article>
         <Button variant="outline" asChild className="mt-10">
           <Link to="/">{t("legal.backHome")}</Link>
         </Button>
       </main>
+
+      <Footer />
     </div>
   );
 }

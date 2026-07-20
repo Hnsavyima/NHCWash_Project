@@ -23,6 +23,9 @@ public class OrderDTO {
     @Schema(description = "Instructions optionnelles.", example = "Déposer au concierge.")
     private String instructions;
 
+    @Schema(description = "Consentement à l'exécution immédiate du service (avant fin du délai de rétractation).", example = "true")
+    private boolean immediateExecutionConsent;
+
     @Schema(description = "Lignes de commande.")
     private List<OrderItemDTO> items;
 

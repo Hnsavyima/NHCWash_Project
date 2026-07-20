@@ -10,14 +10,17 @@ import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.nhcwash.backend.models.dtos.OrderRequestDTO;
+import com.nhcwash.backend.models.entities.Appointment;
 import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.models.entities.OrderItem;
+import com.nhcwash.backend.models.enumerations.AppointmentStatus;
 import com.nhcwash.backend.models.entities.Payment;
 import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.models.enumerations.CheckoutPaymentMode;
@@ -63,6 +66,7 @@ public class OrderService {
                 : OrderStatus.RECEIVED;
         order.changeStatus(initialStatus, client.getEmail());
         order.setInstructions(dto.getInstructions());
+        order.setImmediateExecutionConsent(dto.isImmediateExecutionConsent());
 
         Set<OrderItem> items = dto.getItems().stream().map(i -> {
             OrderItem item = new OrderItem();
@@ -171,6 +175,33 @@ public class OrderService {
         Order saved = orderRepository.save(order);
         scheduleOrderStatusNotification(saved.getOrderId());
         return saved;
+    }
+
+    /**
+     * Cancels an order whose checkout aborted at appointment booking (the capacity 409). Runs in its OWN
+     * transaction ({@link Propagation#REQUIRES_NEW}) so the cancellation commits even though the booking
+     * transaction rolls back when it throws the 409. Any appointment already booked for this order in the
+     * same attempt (e.g. a pickup persisted before the delivery slot filled) is cancelled too, so nothing
+     * is left dangling. Reuses {@link Order#changeStatus} for the status-history entry — no duplicated
+     * history logic. No status-update email is sent: this is a silent cleanup of an order the client is
+     * actively retrying, not a user-initiated cancellation.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void cancelOrderAfterFailedBooking(Long orderId) {
+        Order order = orderRepository.findById(orderId).orElse(null);
+        if (order == null || order.getStatus() == OrderStatus.CANCELLED) {
+            return;
+        }
+        for (Appointment appointment : order.getAppointments()) {
+            if (appointment.getStatus() != AppointmentStatus.CANCELLED) {
+                appointment.setStatus(AppointmentStatus.CANCELLED);
+            }
+        }
+        order.getStatusHistory().size(); // initialise the lazy trail before appending (orphanRemoval safety)
+        order.changeStatus(OrderStatus.CANCELLED, SecurityUtils.currentUserEmailOrNull());
+        orderRepository.save(order);
+        log.info("AUDIT order-auto-cancelled (booking-failed) orderId={} by={}",
+                orderId, SecurityUtils.currentUserEmailOrNull());
     }
 
     private void scheduleOrderStatusNotification(Long orderId) {

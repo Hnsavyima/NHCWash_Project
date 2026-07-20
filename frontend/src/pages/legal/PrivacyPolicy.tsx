@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { CompanyBrandName } from "@/components/CompanyBrandName";
 import { usePublicGlobalSettings } from "@/hooks/usePublicGlobalSettings";
 import { siteLegalInterpolation } from "@/lib/siteLegalInterpolation";
+import { Footer } from "@/components/Footer";
+import { PageSeo } from "@/components/seo/PageSeo";
 
 export default function PrivacyPolicy() {
   const { t } = useTranslation();
@@ -14,6 +16,7 @@ export default function PrivacyPolicy() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <PageSeo titleKey="seo.privacy.title" descriptionKey="seo.privacy.description" />
       <header className="border-b border-border px-4 py-4">
         <div className="container mx-auto flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
@@ -35,11 +38,42 @@ export default function PrivacyPolicy() {
           <h2>{t("legal.privacy.paymentsTitle")}</h2>
           <p>{t("legal.privacy.paymentsBody", v)}</p>
           <p>{t("legal.privacy.stripeGdpr", v)}</p>
+          <h2>{t("legal.privacy.cookiesTitle")}</h2>
+          <p>{t("legal.privacy.cookiesIntro")}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>{t("legal.privacy.cookiesColItem")}</th>
+                <th>{t("legal.privacy.cookiesColPurpose")}</th>
+                <th>{t("legal.privacy.cookiesColDuration")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>{t("legal.privacy.cookiesTokenItem")}</td>
+                <td>{t("legal.privacy.cookiesTokenPurpose")}</td>
+                <td>{t("legal.privacy.cookiesTokenDuration")}</td>
+              </tr>
+              <tr>
+                <td>{t("legal.privacy.cookiesLangItem")}</td>
+                <td>{t("legal.privacy.cookiesLangPurpose")}</td>
+                <td>{t("legal.privacy.cookiesLangDuration")}</td>
+              </tr>
+              <tr>
+                <td>{t("legal.privacy.cookiesConsentItem")}</td>
+                <td>{t("legal.privacy.cookiesConsentPurpose")}</td>
+                <td>{t("legal.privacy.cookiesConsentDuration")}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>{t("legal.privacy.cookiesNote")}</p>
         </article>
         <Button variant="outline" asChild className="mt-10">
           <Link to="/">{t("legal.backHome")}</Link>
         </Button>
       </main>
+
+      <Footer />
     </div>
   );
 }

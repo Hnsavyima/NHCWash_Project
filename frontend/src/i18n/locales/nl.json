@@ -20,6 +20,22 @@
     "contact": {
       "title": "Contact | NHCWash",
       "description": "Vraag of suggestie? Neem contact op met het NHCWash-team — we antwoorden zo snel mogelijk."
+    },
+    "legalNotices": {
+      "title": "Juridische vermeldingen | NHCWash",
+      "description": "Juridische vermeldingen van NHCWash: uitgever van de site, contactgegevens en wettelijke informatie."
+    },
+    "privacy": {
+      "title": "Privacybeleid | NHCWash",
+      "description": "Hoe NHCWash uw persoonsgegevens verzamelt, gebruikt en beschermt."
+    },
+    "gdpr": {
+      "title": "Gegevensbescherming (AVG) | NHCWash",
+      "description": "Uw rechten op uw persoonsgegevens bij NHCWash volgens de AVG."
+    },
+    "cgv": {
+      "title": "Algemene voorwaarden | NHCWash",
+      "description": "Algemene voorwaarden voor het gebruik van de website NHCWash en de levering van haar wasserij- en stomerijdiensten."
     }
   },
   "legal": {
@@ -32,7 +48,9 @@
       "contactTitle": "Contact",
       "contactBody": "Voor vragen over de website of onze diensten: gebruik het contactformulier, schrijf naar {{supportEmail}} of naar {{contactEmail}}.",
       "hostingTitle": "Hosting",
-      "hostingBody": "De applicatie-infrastructuur en gegevens worden gehost volgens de werkwijze van de hostingprovider voor de productieomgeving. Voor technische vragen over hosting kunt u {{companyName}} contacteren via de hierboven vermelde kanalen."
+      "hostingBody": "De applicatie-infrastructuur en gegevens worden gehost volgens de werkwijze van de hostingprovider voor de productieomgeving. Voor technische vragen over hosting kunt u {{companyName}} contacteren via de hierboven vermelde kanalen.",
+      "ipTitle": "Intellectuele eigendom",
+      "ipBody": "Alle inhoud op deze site (teksten, code, visuele identiteit) is eigendom van NHCWash, tenzij anders vermeld, en mag niet zonder voorafgaande toestemming worden gereproduceerd. De gebruikte pictogrammen zijn afkomstig uit de vrije bibliotheek Lucide (MIT-licentie). Het hoofdbeeld op de startpagina is een rechtenvrije afbeelding."
     },
     "privacy": {
       "title": "Privacybeleid",
@@ -41,7 +59,22 @@
       "addressesBody": "De ophaal- en leveringsadressen die u invoert, worden bewaard voor de uitvoering van het contract en de planning van ritten (logistiek, tijdssloten, orderopvolging). Ze worden niet voor reclame gebruikt zonder uw afzonderlijke toestemming.",
       "paymentsTitle": "Betalingsgegevens",
       "paymentsBody": "Kaartgegevens en online betalingen worden uitsluitend verwerkt door Stripe, een gecertificeerde betalingsdienstverlener. {{companyName}} slaat uw volledige kaartnummers niet op eigen servers op. Deze verwerking steunt op contractuitvoering en wettelijke verplichtingen; meer informatie vindt u in het privacybeleid van Stripe.",
-      "stripeGdpr": "Het gebruik van Stripe draagt bij aan AVG-conformiteit: minder gevoelige betalingsdata bij {{companyName}} en beveiligde transacties via een gespecialiseerde partner."
+      "stripeGdpr": "Het gebruik van Stripe draagt bij aan AVG-conformiteit: minder gevoelige betalingsdata bij {{companyName}} en beveiligde transacties via een gespecialiseerde partner.",
+      "cookiesTitle": "Cookies en lokale opslag",
+      "cookiesIntro": "De onderstaande tabel geeft een overzicht van de elementen die op uw apparaat worden opgeslagen, hun doel en hun bewaartermijn.",
+      "cookiesColItem": "Opgeslagen element",
+      "cookiesColPurpose": "Doel",
+      "cookiesColDuration": "Duur",
+      "cookiesTokenItem": "Verbindingstoken",
+      "cookiesTokenPurpose": "Uw sessie ingelogd houden",
+      "cookiesTokenDuration": "Duur van de sessie",
+      "cookiesLangItem": "Taalvoorkeur",
+      "cookiesLangPurpose": "De gekozen taal onthouden",
+      "cookiesLangDuration": "12 maanden",
+      "cookiesConsentItem": "Cookietoestemming",
+      "cookiesConsentPurpose": "Uw keuze over deze banner onthouden",
+      "cookiesConsentDuration": "12 maanden",
+      "cookiesNote": "Deze site gebruikt geen enkele reclamecookie of tracker van derden."
     },
     "gdpr": {
       "title": "Bescherming van persoonsgegevens (AVG)",
@@ -52,8 +85,42 @@
       "rectifyBody": "U kunt correctie van onjuiste of onvolledige gegevens vragen, onder meer via uw klantenzone (profiel, adressen) waar beschikbaar.",
       "deleteTitle": "Recht op wissing (“recht om vergeten te worden”)",
       "deleteBody": "U kunt verwijdering van uw gegevens vragen waar de wet dit toelaat (bijvoorbeeld na sluiting van het account en de wettelijke bewaartermijnen). Sommige gegevens kunnen bewaard blijven indien de wet dit vereist (facturatie, transactiebewijzen).",
+      "supervisoryTitle": "Toezichthoudende autoriteit",
+      "supervisoryBody": "Als u van mening bent dat uw rechten niet worden gerespecteerd, kunt u een klacht indienen bij de Gegevensbeschermingsautoriteit (Autorité de protection des données, APD), Drukpersstraat 35, 1000 Brussel — contact@apd-gba.be — autoriteprotectiondonnees.be.",
+      "retentionTitle": "Bewaartermijnen",
+      "retentionBody": "Uw profiel- en accountgegevens worden bewaard gedurende de volledige gebruiksduur van uw account. De facturatie- en betalingsgegevens worden 7 jaar bewaard, overeenkomstig de Belgische boekhoudkundige en fiscale wettelijke verplichtingen. Berichten die via het contactformulier worden verzonden, worden maximaal 12 maanden bewaard indien er geen gevolg aan wordt gegeven.",
+      "otherRightsTitle": "Uw andere rechten",
+      "otherRightsBody": "Naast het hierboven beschreven recht op toegang, rectificatie en wissing beschikt u ook over een recht op overdraagbaarheid van uw gegevens (u kunt al uw gegevens downloaden vanuit uw profiel), een recht van bezwaar en een recht op beperking van de verwerking. Deze laatste twee rechten kunnen worden uitgeoefend door rechtstreeks contact met ons op te nemen.",
+      "transfersTitle": "Gegevensoverdrachten",
+      "transfersBody": "De verwerking van betalingen wordt toevertrouwd aan Stripe, dat gegevens buiten de Europese Unie kan verwerken in het kader van erkende waarborgen (modelcontractbepalingen). Het versturen van onze e-mails verloopt via de berichtendiensten van Google, eveneens gedekt door een op Europees niveau erkend overdrachtskader.",
       "outro": "Om uw rechten uit te oefenen, neem contact op via het contactformulier of schrijf naar {{supportEmail}} ({{companyName}}). Wij antwoorden binnen de in de AVG gestelde termijnen."
     }
+  },
+  "cgv": {
+    "title": "Algemene verkoop- en gebruiksvoorwaarden",
+    "art1Title": "Artikel 1 — Voorwerp",
+    "art1Body": "Deze algemene voorwaarden regelen het gebruik van de website NHCWash en de levering van haar diensten voor stomerij en wasserij aan huis. Elke bestelling op de site houdt de volledige en onvoorwaardelijke aanvaarding van deze voorwaarden in.",
+    "art2Title": "Artikel 2 — Identificatie van de dienstverlener",
+    "art2Body": "Zie de pagina Juridische vermeldingen voor de identiteit, het adres en de contactgegevens van de beheerder van de site.",
+    "art3Title": "Artikel 3 — Diensten en prijzen",
+    "art3Body": "De aangeboden diensten, hun kenmerken en hun tarieven worden weergegeven op de pagina Diensten. De weergegeven prijzen zijn uitgedrukt in euro, alle belastingen inbegrepen. Het totale verschuldigde bedrag wordt vóór elke bevestiging van de bestelling opnieuw vermeld.",
+    "art4Title": "Artikel 4 — Bestelling",
+    "art4Body": "Een bestelling is pas definitief na bevestiging door de klant en, afhankelijk van de gekozen betaalwijze, ontvangst van de online betaling of een verbintenis tot betaling ter plaatse. Na validatie van de bestelling wordt een bevestiging per e-mail naar de klant gestuurd.",
+    "art5Title": "Artikel 5 — Betaling",
+    "art5Body": "De online betaling wordt uitsluitend door Stripe verwerkt. NHCWash bewaart geen enkel bankkaartgegeven. De betaling ter plaatse kan in contanten of met de kaart worden voldaan op het moment van levering of afhaling.",
+    "art6Title": "Artikel 6 — Uitvoering van de dienst",
+    "art6Body": "De ophaal- en leveringstermijnen worden bij de bestelling aangegeven, op basis van de beschikbare tijdsloten. NHCWash streeft ernaar deze termijnen na te leven, zonder absolute garantie in geval van uitzonderlijke omstandigheden buiten haar wil.",
+    "art7Title": "Artikel 7 — Herroepingsrecht",
+    "art7Body": "Overeenkomstig Boek VI van het Wetboek van economisch recht (Code de droit économique) beschikt de klant over een termijn van 14 kalenderdagen vanaf de sluiting van de overeenkomst om te herroepen, zonder opgave van reden of boete.",
+    "art7Body2": "Wanneer de klant echter uitdrukkelijk verzoekt dat de uitvoering van de dienst begint vóór het einde van deze termijn van 14 dagen, en erkent hiervan op de hoogte te zijn gebracht, verliest hij zijn herroepingsrecht zodra de dienst volledig is uitgevoerd. Dit uitdrukkelijke verzoek wordt op het moment van de bestelling verzameld.",
+    "art8Title": "Artikel 8 — Klachten",
+    "art8Body": "Elke klacht kan worden ingediend via het contactformulier van de site of per e-mail. NHCWash verbindt zich ertoe binnen een redelijke termijn te antwoorden. Bij gebrek aan een minnelijke oplossing kan de klant zich wenden tot de Consumentenombudsdienst (Service de médiation pour le consommateur, Koning Albert II-laan 8, 1000 Brussel — mediationconsommateur.be), het Belgische contactpunt voor consumentengeschillen.",
+    "art9Title": "Artikel 9 — Aansprakelijkheid",
+    "art9Body": "De site en zijn diensten worden geleverd in de staat waarin ze zich bevinden. NHCWash stelt alles in het werk om de juistheid van de gepubliceerde informatie en de beschikbaarheid van de site te waarborgen, zonder een continue beschikbaarheid of de volledige afwezigheid van fouten te garanderen. NHCWash kan enkel aansprakelijk worden gesteld in geval van een bewezen fout bij de uitvoering van de dienst.",
+    "art10Title": "Artikel 10 — Toepasselijk recht en bevoegdheid",
+    "art10Body": "Deze voorwaarden zijn onderworpen aan het Belgische recht. Elk geschil over de interpretatie of de uitvoering ervan valt onder de exclusieve bevoegdheid van de rechtbanken van het gerechtelijk arrondissement Brussel.",
+    "art11Title": "Artikel 11 — Wijziging van de voorwaarden",
+    "art11Body": "NHCWash behoudt zich het recht voor deze algemene voorwaarden op elk moment te wijzigen. De toepasselijke voorwaarden zijn die welke van kracht zijn op het moment van de bestelling."
   },
   "landing": {
     "heroImageAlt": "Schone was, netjes opgevouwen",
@@ -89,6 +156,8 @@
     "legalNotice": "Juridische vermeldingen",
     "privacyPolicy": "Privacybeleid",
     "gdpr": "AVG",
+    "cgv": "Algemene voorwaarden",
+    "manageCookies": "Mijn cookies beheren",
     "contactTitle": "Contact",
     "openingHours": "Openingsuren",
     "location": "Brussel, België",
@@ -97,6 +166,7 @@
   "services": {
     "title": "Onze diensten",
     "subtitle": "Ontdek ons volledige aanbod aan wasdiensten",
+    "catalogTitle": "Onze diensten",
     "searchPlaceholder": "Zoek een dienst...",
     "noResults": "Geen resultaten",
     "noResultsSub": "Probeer een andere zoekterm",
@@ -332,8 +402,13 @@
     "deliveryRuleHint": "Levering moet minstens {{hours}} uur na het einde van uw ophaalslot beginnen.",
     "selectPickupFirst": "Kies eerst een ophaalslot, daarna een leveringsslot dat aan de wachttijd voldoet.",
     "slotTooSoon": "Te vroeg na ophaling — minimum {{hours}} uur.",
+    "slotFull": "Volzet",
+    "slotFullTitle": "Dit tijdslot is volzet — kies een ander.",
+    "slotJustFilled": "Dit tijdslot is zojuist volzet geraakt. Kies een ander.",
     "summaryTitle": "Overzicht & Betaling",
     "estimatedTotal": "Geschat totaal",
+    "withdrawalConsent": "Ik verzoek uitdrukkelijk dat de uitvoering van de dienst begint vóór het einde van de herroepingstermijn van 14 dagen, en ik erken dat ik mijn herroepingsrecht verlies zodra de dienst volledig is uitgevoerd.",
+    "totalLegalLine": "Totaalprijs, btw inbegrepen. {{companyName}} — {{address}}",
     "address": "Adres",
     "pickup": "Ophaling",
     "delivery": "Levering",

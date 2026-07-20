@@ -41,6 +41,7 @@ const ContactPage = lazy(() => import("./pages/ContactPage"));
 const LegalNotices = lazy(() => import("./pages/legal/LegalNotices"));
 const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy"));
 const Gdpr = lazy(() => import("./pages/legal/Gdpr"));
+const TermsConditions = lazy(() => import("./pages/legal/TermsConditions"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -81,6 +82,7 @@ const App = () => (
                 <Route path="/mentions-legales" element={<LegalNotices />} />
                 <Route path="/politique-confidentialite" element={<PrivacyPolicy />} />
                 <Route path="/rgpd" element={<Gdpr />} />
+                <Route path="/conditions-generales" element={<TermsConditions />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
                 <Route

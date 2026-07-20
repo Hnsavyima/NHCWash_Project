@@ -5,7 +5,7 @@ import { PageSeo } from "./PageSeo";
 
 describe("PageSeo", () => {
   beforeEach(() => {
-    document.head.querySelectorAll('meta[data-nhcwash-seo="1"]').forEach((n) => n.remove());
+    document.head.querySelectorAll('[data-nhcwash-seo="1"]').forEach((n) => n.remove());
   });
 
   it("writes document.title and managed meta tags into document.head", () => {
@@ -17,7 +17,7 @@ describe("PageSeo", () => {
     expect(document.title).toContain("NHCWash");
 
     const managed = document.head.querySelectorAll('meta[data-nhcwash-seo="1"]');
-    expect(managed.length).toBe(7);
+    expect(managed.length).toBe(8);
 
     const desc = document.head.querySelector('meta[data-nhcwash-seo="1"][name="description"]');
     expect(desc?.getAttribute("content")).toBeTruthy();
@@ -25,8 +25,15 @@ describe("PageSeo", () => {
     const ogTitle = document.head.querySelector('meta[data-nhcwash-seo="1"][property="og:title"]');
     expect(ogTitle?.getAttribute("content")).toBe(document.title);
 
+    const canonical = document.head.querySelector('link[data-nhcwash-seo="1"][rel="canonical"]');
+    const expectedUrl = `${window.location.origin}${window.location.pathname}`;
+    expect(canonical?.getAttribute("href")).toBe(expectedUrl);
+
+    const ogUrl = document.head.querySelector('meta[data-nhcwash-seo="1"][property="og:url"]');
+    expect(ogUrl?.getAttribute("content")).toBe(expectedUrl);
+
     unmount();
 
-    expect(document.head.querySelectorAll('meta[data-nhcwash-seo="1"]').length).toBe(0);
+    expect(document.head.querySelectorAll('[data-nhcwash-seo="1"]').length).toBe(0);
   });
 });

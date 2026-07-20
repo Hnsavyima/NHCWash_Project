@@ -90,6 +90,8 @@ const ServicesPage = () => {
           </div>
         </div>
 
+        <h2 className="mb-6 font-display text-xl font-semibold text-foreground">{t("services.catalogTitle")}</h2>
+
         {isLoading && (
           <p className="text-sm text-muted-foreground">{t("services.loading", { defaultValue: "Chargement…" })}</p>
         )}

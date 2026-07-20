@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Shirt, Droplets, Clock, ArrowRight, CheckCircle, Phone, Mail, MapPin, Star } from "lucide-react";
+import { Shirt, Droplets, Clock, ArrowRight, CheckCircle, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { PageSeo } from "@/components/seo/PageSeo";
@@ -8,12 +8,41 @@ import heroImage from "@/assets/hero-laundry.jpg";
 import { getServices } from "@/services/services";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { CompanyBrandName } from "@/components/CompanyBrandName";
-import { usePublicGlobalSettings } from "@/hooks/usePublicGlobalSettings";
-import { siteLegalInterpolation } from "@/lib/siteLegalInterpolation";
+import { Footer } from "@/components/Footer";
 import { serviceUnitPrice } from "@/types";
 import { tCatalog } from "@/i18n/catalog";
 
 const serviceIcons = [Shirt, Droplets, Clock];
+
+/** schema.org structured data (LocalBusiness subtype) for the homepage. Static, deployment-safe (no url). */
+const businessJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "DryCleaningOrLaundry",
+  name: "NHCWash",
+  telephone: "+32465134183",
+  email: "hnsavyimana@gmail.com",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Avenue Dailly 111",
+    postalCode: "1030",
+    addressLocality: "Schaerbeek",
+    addressCountry: "BE",
+  },
+  openingHoursSpecification: [
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+      opens: "09:00",
+      closes: "18:00",
+    },
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: "Saturday",
+      opens: "09:00",
+      closes: "13:00",
+    },
+  ],
+};
 
 const LandingPage = () => {
   const { t, i18n } = useTranslation();
@@ -22,8 +51,6 @@ const LandingPage = () => {
     queryKey: ["services", lang],
     queryFn: () => getServices(lang),
   });
-  const { data: site } = usePublicGlobalSettings();
-  const legal = siteLegalInterpolation(site);
   const popularServices = services.slice(0, 3);
 
   const steps = [
@@ -35,6 +62,7 @@ const LandingPage = () => {
   return (
     <div className="min-h-screen bg-background">
       <PageSeo titleKey="seo.landing.title" descriptionKey="seo.landing.description" />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(businessJsonLd) }} />
       {/* Header */}
       <header className="sticky top-0 z-50 glass">
         <div className="container mx-auto flex items-center justify-between px-4 py-4">
@@ -186,92 +214,7 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-border bg-card py-12">
-        <div className="container mx-auto px-4">
-          <div className="grid gap-8 md:grid-cols-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg gradient-hero">
-                  <Droplets className="h-4 w-4 text-primary-foreground" />
-                </div>
-                <CompanyBrandName className="font-display text-lg font-bold text-foreground" />
-              </div>
-              <p className="mt-3 text-sm text-muted-foreground">{t('landing.footerTagline')}</p>
-            </div>
-            <div>
-              <h4 className="font-display text-sm font-semibold text-foreground">{t('landing.navigation')}</h4>
-              <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                <li><Link to="/" className="hover:text-foreground">{t('landing.home')}</Link></li>
-                <li><Link to="/services" className="hover:text-foreground">{t('nav.services')}</Link></li>
-                <li><Link to="/contact" className="hover:text-foreground">{t('nav.contact')}</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-display text-sm font-semibold text-foreground">{t('landing.legal')}</h4>
-              <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                <li>
-                  <Link to="/mentions-legales" className="transition-colors hover:text-foreground hover:underline">
-                    {t("landing.legalNotice")}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/politique-confidentialite"
-                    className="transition-colors hover:text-foreground hover:underline"
-                  >
-                    {t("landing.privacyPolicy")}
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/rgpd" className="transition-colors hover:text-foreground hover:underline">
-                    {t("landing.gdpr")}
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-display text-sm font-semibold text-foreground">{t('landing.contactTitle')}</h4>
-              <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-center gap-2">
-                  <Phone className="h-4 w-4" /> {site?.contactPhone?.trim() || "—"}
-                </li>
-                <li className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 shrink-0" />
-                  {site?.contactEmail?.trim() ? (
-                    <a
-                      href={`mailto:${site.contactEmail.trim()}`}
-                      className="text-muted-foreground transition-colors hover:text-primary hover:underline"
-                    >
-                      {site.contactEmail.trim()}
-                    </a>
-                  ) : (
-                    <Link
-                      to="/contact"
-                      className="text-muted-foreground transition-colors hover:text-primary hover:underline"
-                    >
-                      {t("nav.contact")}
-                    </Link>
-                  )}
-                </li>
-                <li className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span className="whitespace-pre-line">{site?.address?.trim() || t("landing.location")}</span>
-                </li>
-              </ul>
-              {site?.openingHoursDescription?.trim() ? (
-                <div className="mt-4">
-                  <h4 className="font-display text-sm font-semibold text-foreground">{t("landing.openingHours")}</h4>
-                  <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{site.openingHoursDescription.trim()}</p>
-                </div>
-              ) : null}
-            </div>
-          </div>
-          <div className="mt-8 border-t border-border pt-8 text-center text-sm text-muted-foreground">
-            {t("landing.copyright", { companyName: legal.companyName })}
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };

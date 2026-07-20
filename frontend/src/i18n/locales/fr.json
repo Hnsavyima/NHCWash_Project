@@ -20,6 +20,22 @@
     "contact": {
       "title": "Contact | NHCWash",
       "description": "Une question ou une suggestion ? Écrivez à l'équipe NHCWash — nous vous répondons dès que possible."
+    },
+    "legalNotices": {
+      "title": "Mentions légales | NHCWash",
+      "description": "Mentions légales de NHCWash : éditeur du site, coordonnées et informations réglementaires."
+    },
+    "privacy": {
+      "title": "Politique de confidentialité | NHCWash",
+      "description": "Comment NHCWash collecte, utilise et protège vos données personnelles."
+    },
+    "gdpr": {
+      "title": "Protection des données (RGPD) | NHCWash",
+      "description": "Vos droits sur vos données personnelles chez NHCWash conformément au RGPD."
+    },
+    "cgv": {
+      "title": "Conditions générales de vente et d'utilisation | NHCWash",
+      "description": "Conditions générales régissant l'utilisation du site NHCWash et la fourniture de ses services de pressing et blanchisserie."
     }
   },
   "legal": {
@@ -32,7 +48,9 @@
       "contactTitle": "Contact",
       "contactBody": "Pour toute question relative au site ou aux services : utilisez le formulaire de contact, écrivez à {{supportEmail}} ou à {{contactEmail}}.",
       "hostingTitle": "Hébergement",
-      "hostingBody": "L'infrastructure applicative et les données sont hébergées conformément aux pratiques du prestataire d'hébergement retenu pour l'environnement de production. Pour toute demande technique liée à l'hébergement, adressez-vous à {{companyName}} via les canaux de contact mentionnés ci-dessus."
+      "hostingBody": "L'infrastructure applicative et les données sont hébergées conformément aux pratiques du prestataire d'hébergement retenu pour l'environnement de production. Pour toute demande technique liée à l'hébergement, adressez-vous à {{companyName}} via les canaux de contact mentionnés ci-dessus.",
+      "ipTitle": "Propriété intellectuelle",
+      "ipBody": "L'ensemble des contenus présents sur ce site (textes, code, identité visuelle) est la propriété de NHCWash, sauf mention contraire, et ne peut être reproduit sans autorisation préalable. Les icônes utilisées proviennent de la bibliothèque libre Lucide (licence MIT). Le visuel principal de la page d'accueil est une image libre de droits."
     },
     "privacy": {
       "title": "Politique de confidentialité",
@@ -41,7 +59,22 @@
       "addressesBody": "Les adresses de collecte et de livraison que vous renseignez sont conservées pour l'exécution du contrat et la planification des tournées (logistique, créneaux, suivi de commande). Elles ne sont pas utilisées à des fins publicitaires sans votre consentement distinct.",
       "paymentsTitle": "Données de paiement",
       "paymentsBody": "Les données de carte bancaire et le traitement des paiements en ligne sont gérés exclusivement par Stripe, prestataire de paiement certifié. {{companyName}} ne stocke pas vos numéros de carte sur ses propres serveurs. Ce traitement repose sur l'exécution du contrat et le respect des obligations légales ; les informations détaillées figurent dans la politique de confidentialité de Stripe.",
-      "stripeGdpr": "Le recours à Stripe contribue à la conformité RGPD : minimisation des données sensibles côté {{companyName}} et sécurisation des transactions par un acteur spécialisé."
+      "stripeGdpr": "Le recours à Stripe contribue à la conformité RGPD : minimisation des données sensibles côté {{companyName}} et sécurisation des transactions par un acteur spécialisé.",
+      "cookiesTitle": "Cookies et stockage local",
+      "cookiesIntro": "Le tableau ci-dessous récapitule les éléments stockés sur votre appareil, leur finalité et leur durée de conservation.",
+      "cookiesColItem": "Élément stocké",
+      "cookiesColPurpose": "Finalité",
+      "cookiesColDuration": "Durée",
+      "cookiesTokenItem": "Jeton de connexion",
+      "cookiesTokenPurpose": "Maintenir votre session connectée",
+      "cookiesTokenDuration": "Durée de la session",
+      "cookiesLangItem": "Préférence de langue",
+      "cookiesLangPurpose": "Mémoriser la langue choisie",
+      "cookiesLangDuration": "12 mois",
+      "cookiesConsentItem": "Consentement aux cookies",
+      "cookiesConsentPurpose": "Mémoriser votre choix concernant ce bandeau",
+      "cookiesConsentDuration": "12 mois",
+      "cookiesNote": "Ce site n'utilise aucun cookie publicitaire ni traceur tiers."
     },
     "gdpr": {
       "title": "Protection des données personnelles (RGPD)",
@@ -52,8 +85,42 @@
       "rectifyBody": "Vous pouvez demander la correction de données inexactes ou incomplètes, notamment depuis votre espace client (profil, adresses) lorsque la fonctionnalité est disponible.",
       "deleteTitle": "Droit à l'effacement (« droit à l'oubli »)",
       "deleteBody": "Vous pouvez demander la suppression de vos données lorsque la loi l'autorise (par exemple après clôture du compte et des obligations légales de conservation). Certaines données peuvent être conservées si la loi l'impose (facturation, preuves de transaction).",
+      "supervisoryTitle": "Autorité de contrôle",
+      "supervisoryBody": "Si vous estimez que vos droits ne sont pas respectés, vous pouvez introduire une réclamation auprès de l'Autorité de protection des données (APD), rue de la Presse 35, 1000 Bruxelles — contact@apd-gba.be — autoriteprotectiondonnees.be.",
+      "retentionTitle": "Durées de conservation",
+      "retentionBody": "Vos données de profil et de compte sont conservées pendant toute la durée d'utilisation de votre compte. Les données de facturation et de paiement sont conservées 7 ans, conformément aux obligations légales comptables et fiscales belges. Les messages envoyés via le formulaire de contact sont conservés 12 mois maximum en l'absence de suite donnée.",
+      "otherRightsTitle": "Vos autres droits",
+      "otherRightsBody": "Outre l'accès, la rectification et l'effacement décrits ci-dessus, vous disposez également d'un droit à la portabilité de vos données (vous pouvez télécharger l'ensemble de vos données depuis votre profil), d'un droit d'opposition et d'un droit à la limitation du traitement. Ces deux derniers droits peuvent être exercés en nous contactant directement.",
+      "transfersTitle": "Transferts de données",
+      "transfersBody": "Le traitement des paiements est confié à Stripe, qui peut traiter des données en dehors de l'Union européenne dans le cadre de garanties reconnues (clauses contractuelles types). L'envoi de nos emails transite par les services de messagerie de Google, également couverts par un cadre de transfert reconnu au niveau européen.",
       "outro": "Pour exercer vos droits, contactez-nous via le formulaire de contact ou écrivez à {{supportEmail}} ({{companyName}}). Nous répondrons dans les délais prévus par le RGPD."
     }
+  },
+  "cgv": {
+    "title": "Conditions générales de vente et d'utilisation",
+    "art1Title": "Article 1 — Objet",
+    "art1Body": "Les présentes conditions générales régissent l'utilisation du site NHCWash et la fourniture de ses services de pressing et blanchisserie à domicile. Toute commande passée sur le site implique l'acceptation pleine et entière des présentes conditions.",
+    "art2Title": "Article 2 — Identification du prestataire",
+    "art2Body": "Voir la page Mentions légales pour l'identité, l'adresse et les coordonnées de contact de l'exploitant du site.",
+    "art3Title": "Article 3 — Services et prix",
+    "art3Body": "Les services proposés, leurs caractéristiques et leurs tarifs sont présentés sur la page Services. Les prix affichés sont exprimés en euros, toutes taxes comprises. Le montant total dû est rappelé avant toute confirmation de commande.",
+    "art4Title": "Article 4 — Commande",
+    "art4Body": "Toute commande n'est définitive qu'après confirmation par le client et, selon le mode de paiement choisi, réception du paiement en ligne ou engagement de paiement sur place. Une confirmation est envoyée par email au client après validation de la commande.",
+    "art5Title": "Article 5 — Paiement",
+    "art5Body": "Le paiement en ligne est traité exclusivement par Stripe. NHCWash ne stocke aucune donnée de carte bancaire. Le paiement sur place peut être réglé en espèces ou par carte au moment de la livraison ou de la collecte.",
+    "art6Title": "Article 6 — Exécution du service",
+    "art6Body": "Les délais de collecte et de livraison sont indiqués lors de la prise de commande, sur la base des créneaux disponibles. NHCWash s'efforce de respecter ces délais, sans garantie absolue en cas de circonstance exceptionnelle indépendante de sa volonté.",
+    "art7Title": "Article 7 — Droit de rétractation",
+    "art7Body": "Conformément au Livre VI du Code de droit économique, le client dispose d'un délai de 14 jours calendrier à compter de la conclusion du contrat pour se rétracter, sans justification ni pénalité.",
+    "art7Body2": "Toutefois, lorsque le client demande expressément que l'exécution du service commence avant la fin de ce délai de 14 jours, et reconnaît en avoir été informé, il perd son droit de rétractation dès que le service a été pleinement exécuté. Cette demande expresse est recueillie au moment de la commande.",
+    "art8Title": "Article 8 — Réclamations",
+    "art8Body": "Toute réclamation peut être adressée via le formulaire de contact du site ou par email. NHCWash s'engage à y répondre dans un délai raisonnable. À défaut de résolution amiable, le client peut s'adresser au Service de médiation pour le consommateur (Boulevard du Roi Albert II 8, 1000 Bruxelles — mediationconsommateur.be), point de contact belge pour les litiges de consommation.",
+    "art9Title": "Article 9 — Responsabilité",
+    "art9Body": "Le site et ses services sont fournis en l'état. NHCWash met tout en œuvre pour assurer l'exactitude des informations publiées et la disponibilité du site, sans garantir une disponibilité continue ou l'absence totale d'erreur. La responsabilité de NHCWash ne peut être engagée qu'en cas de faute prouvée dans l'exécution du service.",
+    "art10Title": "Article 10 — Droit applicable et juridiction",
+    "art10Body": "Les présentes conditions sont soumises au droit belge. Tout litige relatif à leur interprétation ou leur exécution relève de la compétence exclusive des tribunaux de l'arrondissement judiciaire de Bruxelles.",
+    "art11Title": "Article 11 — Modification des conditions",
+    "art11Body": "NHCWash se réserve le droit de modifier les présentes conditions générales à tout moment. Les conditions applicables sont celles en vigueur au moment de la commande."
   },
   "landing": {
     "heroImageAlt": "Linge propre et soigneusement plié",
@@ -89,6 +156,8 @@
     "legalNotice": "Mentions légales",
     "privacyPolicy": "Politique de confidentialité",
     "gdpr": "RGPD",
+    "cgv": "Conditions générales",
+    "manageCookies": "Gérer mes cookies",
     "contactTitle": "Contact",
     "openingHours": "Horaires",
     "location": "Bruxelles, Belgique",
@@ -97,6 +166,7 @@
   "services": {
     "title": "Nos services",
     "subtitle": "Découvrez notre gamme complète de services de blanchisserie",
+    "catalogTitle": "Nos prestations",
     "searchPlaceholder": "Rechercher un service...",
     "noResults": "Aucun résultat",
     "noResultsSub": "Essayez un autre terme de recherche",
@@ -332,8 +402,13 @@
     "deliveryRuleHint": "La livraison doit commencer au moins {{hours}} h après la fin de votre créneau de collecte.",
     "selectPickupFirst": "Choisissez d'abord un créneau de collecte, puis un créneau de livraison respectant le délai ci-dessus.",
     "slotTooSoon": "Trop tôt après la collecte — délai minimum : {{hours}} h.",
+    "slotFull": "Complet",
+    "slotFullTitle": "Ce créneau est complet — veuillez en choisir un autre.",
+    "slotJustFilled": "Ce créneau vient d'être complété. Veuillez en choisir un autre.",
     "summaryTitle": "Résumé & Paiement",
     "estimatedTotal": "Total estimé",
+    "withdrawalConsent": "Je demande expressément que l'exécution du service commence avant la fin du délai de rétractation de 14 jours, et je reconnais perdre mon droit de rétractation une fois le service pleinement exécuté.",
+    "totalLegalLine": "Prix total, TVA comprise. {{companyName}} — {{address}}",
     "address": "Adresse",
     "pickup": "Collecte",
     "delivery": "Livraison",

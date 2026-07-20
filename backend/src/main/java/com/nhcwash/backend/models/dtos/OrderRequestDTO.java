@@ -4,18 +4,36 @@ import java.util.List;
 
 import com.nhcwash.backend.models.enumerations.CheckoutPaymentMode;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 
 @Data
+@Schema(description = "Requête de création de commande (liste d'articles/services, instructions, mode de paiement).")
 public class OrderRequestDTO {
     @NotEmpty
     @Valid
+    @Schema(description = "Liste des articles/services de la commande.", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<ItemRequestDTO> items;
 
+    @Schema(description = "Instructions optionnelles (ex. consignes particulières).", example = "Merci de traiter en urgence.")
     private String instructions;
 
     /** If omitted, {@link CheckoutPaymentMode#ONLINE} (Stripe). */
+    @Schema(description = "Mode de paiement souhaité: ONLINE (Stripe) ou CASH_ON_SITE.", example = "ONLINE")
     private CheckoutPaymentMode checkoutPaymentMode;
+
+    /**
+     * Express request that service performance start before the end of the 14-day withdrawal period
+     * (Book VI, Code de droit économique). Must be {@code true} — an order cannot be placed without it.
+     */
+    @AssertTrue(message = "Le consentement à l'exécution immédiate du service est requis pour passer commande.")
+    @Schema(
+            description = "Demande expresse d'exécution avant la fin du délai de rétractation de 14 jours. Doit valoir true.",
+            requiredMode = Schema.RequiredMode.REQUIRED,
+            example = "true"
+    )
+    private boolean immediateExecutionConsent;
 }

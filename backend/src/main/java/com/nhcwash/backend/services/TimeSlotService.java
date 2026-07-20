@@ -11,9 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.nhcwash.backend.models.dtos.DTOConvertor.DtoConverter;
 import com.nhcwash.backend.models.dtos.TimeSlotDTO;
 import com.nhcwash.backend.models.entities.TimeSlot;
-import com.nhcwash.backend.models.enumerations.AppointmentStatus;
 import com.nhcwash.backend.models.enumerations.SlotType;
-import com.nhcwash.backend.repositories.AppointmentRepository;
 import com.nhcwash.backend.repositories.TimeSlotRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -23,7 +21,7 @@ import lombok.RequiredArgsConstructor;
 public class TimeSlotService {
 
     private final TimeSlotRepository timeSlotRepository;
-    private final AppointmentRepository appointmentRepository;
+    private final SlotCapacityService slotCapacityService;
     private final DtoConverter dtoConverter;
 
     @Transactional(readOnly = true)
@@ -51,8 +49,6 @@ public class TimeSlotService {
     }
 
     private TimeSlotDTO toDtoWithRemaining(TimeSlot slot) {
-        long booked = appointmentRepository.countBySlot_SlotIdAndStatusNot(slot.getSlotId(), AppointmentStatus.CANCELLED);
-        int remaining = Math.max(0, slot.getCapacityMax() - (int) booked);
-        return dtoConverter.toTimeSlotDto(slot, remaining);
+        return dtoConverter.toTimeSlotDto(slot, slotCapacityService.remainingCapacity(slot));
     }
 }

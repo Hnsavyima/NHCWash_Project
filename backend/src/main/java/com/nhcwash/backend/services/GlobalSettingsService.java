@@ -82,12 +82,12 @@ public class GlobalSettingsService {
         GlobalSettings g = new GlobalSettings();
         g.setId(GlobalSettings.SINGLETON_ID);
         g.setCompanyName("NHCWash");
-        g.setContactEmail("contact@nhcwash.be");
-        g.setContactPhone("+32 2 123 45 67");
-        g.setAddress("Bruxelles et périphérie, Belgique");
+        g.setContactEmail("hnsavyimana@gmail.com");
+        g.setContactPhone("+32 465 13 41 83");
+        g.setAddress("Avenue Dailly 111, 1030 Schaerbeek, Belgique");
         g.setVatNumber("BE 0000.000.000");
         g.setOpeningHoursDescription("Lundi – vendredi : 9h – 18h\nSamedi : 9h – 13h");
-        g.setSupportEmail("contact@nhcwash.be");
+        g.setSupportEmail("hnsavyimana@gmail.com");
         g.setAutoGenerationEnabled(DEFAULT_AUTO_GENERATION_ENABLED);
         g.setSlotGenerationHorizonDays(DEFAULT_HORIZON_DAYS);
         return g;

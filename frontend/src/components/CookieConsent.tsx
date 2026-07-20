@@ -3,7 +3,10 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 
-const CONSENT_KEY = "nhcwash_cookie_consent";
+export const CONSENT_KEY = "nhcwash_cookie_consent";
+
+/** Fired (on window) to reopen the consent banner after the user clears their choice from elsewhere (e.g. the footer). */
+export const COOKIE_CONSENT_REOPEN_EVENT = "nhcwash:cookie-consent-reopen";
 
 /**
  * Lightweight GDPR cookie/local-storage consent banner (N5). Shown once until the user acknowledges;
@@ -20,6 +23,13 @@ export function CookieConsent() {
     } catch {
       setVisible(false);
     }
+  }, []);
+
+  // Allow other components (e.g. the footer "manage my cookies" action) to reopen the banner.
+  useEffect(() => {
+    const reopen = () => setVisible(true);
+    window.addEventListener(COOKIE_CONSENT_REOPEN_EVENT, reopen);
+    return () => window.removeEventListener(COOKIE_CONSENT_REOPEN_EVENT, reopen);
   }, []);
 
   const accept = () => {

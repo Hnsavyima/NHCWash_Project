@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { CompanyBrandName } from "@/components/CompanyBrandName";
 import { usePublicGlobalSettings } from "@/hooks/usePublicGlobalSettings";
 import { siteLegalInterpolation } from "@/lib/siteLegalInterpolation";
+import { Footer } from "@/components/Footer";
+import { PageSeo } from "@/components/seo/PageSeo";
 
 export default function Gdpr() {
   const { t } = useTranslation();
@@ -14,6 +16,7 @@ export default function Gdpr() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <PageSeo titleKey="seo.gdpr.title" descriptionKey="seo.gdpr.description" />
       <header className="border-b border-border px-4 py-4">
         <div className="container mx-auto flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
@@ -36,12 +39,22 @@ export default function Gdpr() {
           <p>{t("legal.gdpr.rectifyBody")}</p>
           <h2>{t("legal.gdpr.deleteTitle")}</h2>
           <p>{t("legal.gdpr.deleteBody")}</p>
+          <h2>{t("legal.gdpr.otherRightsTitle")}</h2>
+          <p>{t("legal.gdpr.otherRightsBody")}</p>
+          <h2>{t("legal.gdpr.retentionTitle")}</h2>
+          <p>{t("legal.gdpr.retentionBody")}</p>
+          <h2>{t("legal.gdpr.transfersTitle")}</h2>
+          <p>{t("legal.gdpr.transfersBody")}</p>
+          <h2>{t("legal.gdpr.supervisoryTitle")}</h2>
+          <p>{t("legal.gdpr.supervisoryBody")}</p>
           <p>{t("legal.gdpr.outro", v)}</p>
         </article>
         <Button variant="outline" asChild className="mt-10">
           <Link to="/">{t("legal.backHome")}</Link>
         </Button>
       </main>
+
+      <Footer />
     </div>
   );
 }

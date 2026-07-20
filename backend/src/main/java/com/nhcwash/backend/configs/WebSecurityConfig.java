@@ -19,6 +19,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.nhcwash.backend.models.constants.RoleNames;
 
+import jakarta.servlet.DispatcherType;
+
 import java.util.Arrays;
 import java.util.List;
 
@@ -77,7 +79,13 @@ public class WebSecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .authorizeHttpRequests(auth -> auth
+                        // Internal ERROR dispatches (Spring Boot forwards to /error) must not be re-authorized —
+                        // otherwise a real controller exception (e.g. 503 "clé Stripe non configurée") is masked as
+                        // an empty-body 403 by the default Http403ForbiddenEntryPoint. This does NOT expose any
+                        // protected endpoint: the original REQUEST dispatch is still authorized normally.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // springdoc: include base + yaml + webjars ("/v3/api-docs/**" does not match "/v3/api-docs.yaml")
                         .requestMatchers(
                                 "/v3/api-docs",
@@ -119,8 +127,8 @@ public class WebSecurityConfig {
                         .anyRequest().authenticated());
 
         // Rate limiter runs first so brute-force attempts on auth endpoints are throttled before authentication.
-        http.addFilterBefore(rateLimitFilter(), AuthTokenFilter.class);
         http.addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(rateLimitFilter(), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

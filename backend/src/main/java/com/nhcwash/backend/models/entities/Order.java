@@ -51,6 +51,14 @@ public class Order {
     @Column(columnDefinition = "TEXT")
     private String instructions;
 
+    /**
+     * Consumer's express request that service performance start before the end of the 14-day
+     * withdrawal period (Book VI, Code de droit économique). Required to be {@code true} at order
+     * creation — enforced by DTO validation — so it is always explicitly recorded, never silently defaulted.
+     */
+    @Column(name = "immediate_execution_consent", nullable = false)
+    private boolean immediateExecutionConsent;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<OrderItem> items = new LinkedHashSet<>();
 

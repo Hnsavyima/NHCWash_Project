@@ -20,6 +20,22 @@
     "contact": {
       "title": "Kontakt | NHCWash",
       "description": "Frage oder Anregung? Schreiben Sie dem NHCWash-Team — wir antworten schnellstmöglich."
+    },
+    "legalNotices": {
+      "title": "Impressum | NHCWash",
+      "description": "Impressum von NHCWash: Betreiber der Website, Kontaktdaten und rechtliche Informationen."
+    },
+    "privacy": {
+      "title": "Datenschutzerklärung | NHCWash",
+      "description": "Wie NHCWash Ihre personenbezogenen Daten erhebt, verwendet und schützt."
+    },
+    "gdpr": {
+      "title": "Datenschutz (DSGVO) | NHCWash",
+      "description": "Ihre Rechte an Ihren personenbezogenen Daten bei NHCWash gemäß DSGVO."
+    },
+    "cgv": {
+      "title": "Allgemeine Geschäftsbedingungen | NHCWash",
+      "description": "Allgemeine Geschäftsbedingungen für die Nutzung der Website NHCWash und die Erbringung ihrer Wäscherei- und Reinigungsdienste."
     }
   },
   "legal": {
@@ -32,7 +48,9 @@
       "contactTitle": "Kontakt",
       "contactBody": "Bei Fragen zur Website oder zu unseren Leistungen nutzen Sie bitte das Kontaktformular, schreiben Sie an {{supportEmail}} oder verwenden Sie {{contactEmail}}.",
       "hostingTitle": "Hosting",
-      "hostingBody": "Anwendungsinfrastruktur und Daten werden gemäß den Vorgaben des für die Produktion eingesetzten Hosting-Anbieters betrieben. Für technische Anfragen zum Hosting wenden Sie sich bitte über die oben genannten Kanäle an {{companyName}}."
+      "hostingBody": "Anwendungsinfrastruktur und Daten werden gemäß den Vorgaben des für die Produktion eingesetzten Hosting-Anbieters betrieben. Für technische Anfragen zum Hosting wenden Sie sich bitte über die oben genannten Kanäle an {{companyName}}.",
+      "ipTitle": "Geistiges Eigentum",
+      "ipBody": "Alle Inhalte auf dieser Website (Texte, Code, visuelle Identität) sind Eigentum von NHCWash, sofern nicht anders angegeben, und dürfen ohne vorherige Genehmigung nicht vervielfältigt werden. Die verwendeten Symbole stammen aus der freien Bibliothek Lucide (MIT-Lizenz). Das Hauptbild der Startseite ist ein lizenzfreies Bild."
     },
     "privacy": {
       "title": "Datenschutzerklärung",
@@ -41,7 +59,22 @@
       "addressesBody": "Von Ihnen angegebene Abhol- und Lieferadressen speichern wir zur Vertragserfüllung und Routenplanung (Logistik, Zeitfenster, Auftragsverfolgung). Sie werden ohne Ihre gesonderte Einwilligung nicht für Werbezwecke genutzt.",
       "paymentsTitle": "Zahlungsdaten",
       "paymentsBody": "Kartendaten und Online-Zahlungen werden ausschließlich über Stripe, einen zertifizierten Zahlungsdienstleister, abgewickelt. {{companyName}} speichert keine vollständigen Kartennummern auf eigenen Servern. Die Verarbeitung erfolgt zur Vertragserfüllung und aus rechtlichen Gründen; Einzelheiten finden Sie in der Datenschutzerklärung von Stripe.",
-      "stripeGdpr": "Die Nutzung von Stripe unterstützt die DSGVO-Konformität: sensible Zahlungsdaten werden bei {{companyName}} minimiert, Transaktionen werden durch einen spezialisierten Anbieter abgesichert."
+      "stripeGdpr": "Die Nutzung von Stripe unterstützt die DSGVO-Konformität: sensible Zahlungsdaten werden bei {{companyName}} minimiert, Transaktionen werden durch einen spezialisierten Anbieter abgesichert.",
+      "cookiesTitle": "Cookies und lokaler Speicher",
+      "cookiesIntro": "Die folgende Tabelle fasst die auf Ihrem Gerät gespeicherten Elemente, ihren Zweck und ihre Aufbewahrungsdauer zusammen.",
+      "cookiesColItem": "Gespeichertes Element",
+      "cookiesColPurpose": "Zweck",
+      "cookiesColDuration": "Dauer",
+      "cookiesTokenItem": "Anmelde-Token",
+      "cookiesTokenPurpose": "Ihre Sitzung angemeldet halten",
+      "cookiesTokenDuration": "Dauer der Sitzung",
+      "cookiesLangItem": "Sprachpräferenz",
+      "cookiesLangPurpose": "Die gewählte Sprache speichern",
+      "cookiesLangDuration": "12 Monate",
+      "cookiesConsentItem": "Cookie-Zustimmung",
+      "cookiesConsentPurpose": "Ihre Wahl bezüglich dieses Banners speichern",
+      "cookiesConsentDuration": "12 Monate",
+      "cookiesNote": "Diese Website verwendet keine Werbe-Cookies oder Tracker von Drittanbietern."
     },
     "gdpr": {
       "title": "Schutz personenbezogener Daten (DSGVO)",
@@ -52,8 +85,42 @@
       "rectifyBody": "Sie können die Berichtigung unrichtiger oder unvollständiger Daten verlangen, soweit verfügbar auch im Kundenbereich (Profil, Adressen).",
       "deleteTitle": "Recht auf Löschung („Recht auf Vergessenwerden“)",
       "deleteBody": "Sie können die Löschung Ihrer Daten verlangen, soweit das Gesetz dies zulässt (z. B. nach Kontoschließung und Ablauf gesetzlicher Aufbewahrungsfristen). Einige Daten können aufbewahrt werden, wenn das Gesetz dies vorschreibt (Rechnungsstellung, Belege).",
+      "supervisoryTitle": "Aufsichtsbehörde",
+      "supervisoryBody": "Wenn Sie der Ansicht sind, dass Ihre Rechte nicht gewahrt werden, können Sie eine Beschwerde bei der Datenschutzbehörde (Autorité de protection des données, APD), rue de la Presse 35, 1000 Brüssel — contact@apd-gba.be — autoriteprotectiondonnees.be einreichen.",
+      "retentionTitle": "Aufbewahrungsfristen",
+      "retentionBody": "Ihre Profil- und Kontodaten werden für die gesamte Dauer der Nutzung Ihres Kontos aufbewahrt. Die Rechnungs- und Zahlungsdaten werden gemäß den belgischen buchhalterischen und steuerlichen gesetzlichen Verpflichtungen 7 Jahre aufbewahrt. Über das Kontaktformular gesendete Nachrichten werden bei fehlender weiterer Bearbeitung höchstens 12 Monate aufbewahrt.",
+      "otherRightsTitle": "Ihre weiteren Rechte",
+      "otherRightsBody": "Neben dem oben beschriebenen Recht auf Auskunft, Berichtigung und Löschung verfügen Sie auch über ein Recht auf Datenübertragbarkeit (Sie können alle Ihre Daten aus Ihrem Profil herunterladen), ein Widerspruchsrecht und ein Recht auf Einschränkung der Verarbeitung. Diese beiden letztgenannten Rechte können durch direkte Kontaktaufnahme mit uns ausgeübt werden.",
+      "transfersTitle": "Datenübermittlungen",
+      "transfersBody": "Die Zahlungsabwicklung wird Stripe anvertraut, das Daten außerhalb der Europäischen Union im Rahmen anerkannter Garantien (Standardvertragsklauseln) verarbeiten kann. Der Versand unserer E-Mails erfolgt über die Messaging-Dienste von Google, die ebenfalls durch einen auf europäischer Ebene anerkannten Übermittlungsrahmen abgedeckt sind.",
       "outro": "Zur Ausübung Ihrer Rechte kontaktieren Sie uns über das Kontaktformular oder schreiben Sie an {{supportEmail}} ({{companyName}}). Wir antworten innerhalb der in der DSGVO vorgesehenen Fristen."
     }
+  },
+  "cgv": {
+    "title": "Allgemeine Geschäfts- und Nutzungsbedingungen",
+    "art1Title": "Artikel 1 — Gegenstand",
+    "art1Body": "Diese Allgemeinen Geschäftsbedingungen regeln die Nutzung der Website NHCWash und die Erbringung ihrer Dienstleistungen für Reinigung und Wäscherei mit Hauslieferung. Jede auf der Website aufgegebene Bestellung bedeutet die vollständige und vorbehaltlose Annahme dieser Bedingungen.",
+    "art2Title": "Artikel 2 — Angaben zum Dienstleister",
+    "art2Body": "Angaben zur Identität, Anschrift und den Kontaktdaten des Website-Betreibers finden Sie auf der Seite Impressum.",
+    "art3Title": "Artikel 3 — Leistungen und Preise",
+    "art3Body": "Die angebotenen Leistungen, ihre Merkmale und ihre Preise sind auf der Seite Leistungen dargestellt. Die angezeigten Preise verstehen sich in Euro, einschließlich aller Steuern. Der zu zahlende Gesamtbetrag wird vor jeder Bestellbestätigung erneut angegeben.",
+    "art4Title": "Artikel 4 — Bestellung",
+    "art4Body": "Eine Bestellung wird erst nach Bestätigung durch den Kunden und, je nach gewählter Zahlungsart, nach Eingang der Online-Zahlung oder der Zusage einer Zahlung vor Ort verbindlich. Nach Bestätigung der Bestellung wird dem Kunden eine Bestätigung per E-Mail zugesandt.",
+    "art5Title": "Artikel 5 — Zahlung",
+    "art5Body": "Die Online-Zahlung wird ausschließlich über Stripe abgewickelt. NHCWash speichert keinerlei Kreditkartendaten. Die Zahlung vor Ort kann bei Lieferung oder Abholung in bar oder mit Karte erfolgen.",
+    "art6Title": "Artikel 6 — Erbringung der Leistung",
+    "art6Body": "Die Abhol- und Lieferzeiten werden bei der Bestellung auf Grundlage der verfügbaren Zeitfenster angegeben. NHCWash bemüht sich, diese Zeiten einzuhalten, ohne absolute Garantie im Falle außergewöhnlicher, von ihrem Willen unabhängiger Umstände.",
+    "art7Title": "Artikel 7 — Widerrufsrecht",
+    "art7Body": "Gemäß Buch VI des Gesetzbuches über das Wirtschaftsrecht (Code de droit économique) verfügt der Kunde über eine Frist von 14 Kalendertagen ab Vertragsabschluss, um ohne Angabe von Gründen und ohne Strafe zu widerrufen.",
+    "art7Body2": "Verlangt der Kunde jedoch ausdrücklich, dass die Erbringung der Leistung vor Ablauf dieser Frist von 14 Tagen beginnt, und bestätigt er, hierüber informiert worden zu sein, so verliert er sein Widerrufsrecht, sobald die Leistung vollständig erbracht wurde. Dieses ausdrückliche Verlangen wird zum Zeitpunkt der Bestellung eingeholt.",
+    "art8Title": "Artikel 8 — Reklamationen",
+    "art8Body": "Jede Reklamation kann über das Kontaktformular der Website oder per E-Mail eingereicht werden. NHCWash verpflichtet sich, innerhalb einer angemessenen Frist zu antworten. Kommt keine gütliche Einigung zustande, kann sich der Kunde an den Verbraucherschlichtungsdienst (Service de médiation pour le consommateur, Boulevard du Roi Albert II 8, 1000 Brüssel — mediationconsommateur.be) wenden, die belgische Kontaktstelle für Verbraucherstreitigkeiten.",
+    "art9Title": "Artikel 9 — Haftung",
+    "art9Body": "Die Website und ihre Dienste werden im vorliegenden Zustand bereitgestellt. NHCWash unternimmt alle Anstrengungen, um die Richtigkeit der veröffentlichten Informationen und die Verfügbarkeit der Website zu gewährleisten, ohne eine dauerhafte Verfügbarkeit oder die vollständige Fehlerfreiheit zu garantieren. NHCWash haftet nur im Falle eines nachgewiesenen Verschuldens bei der Erbringung der Leistung.",
+    "art10Title": "Artikel 10 — Anwendbares Recht und Gerichtsstand",
+    "art10Body": "Diese Bedingungen unterliegen dem belgischen Recht. Für jeden Streit über ihre Auslegung oder Erfüllung sind ausschließlich die Gerichte des Gerichtsbezirks Brüssel zuständig.",
+    "art11Title": "Artikel 11 — Änderung der Bedingungen",
+    "art11Body": "NHCWash behält sich das Recht vor, diese Allgemeinen Geschäftsbedingungen jederzeit zu ändern. Es gelten die zum Zeitpunkt der Bestellung gültigen Bedingungen."
   },
   "landing": {
     "heroImageAlt": "Saubere Wäsche, ordentlich gefaltet",
@@ -89,6 +156,8 @@
     "legalNotice": "Impressum",
     "privacyPolicy": "Datenschutzerklärung",
     "gdpr": "DSGVO",
+    "cgv": "Allgemeine Geschäftsbedingungen",
+    "manageCookies": "Meine Cookies verwalten",
     "contactTitle": "Kontakt",
     "openingHours": "Öffnungszeiten",
     "location": "Brüssel, Belgien",
@@ -97,6 +166,7 @@
   "services": {
     "title": "Unsere Leistungen",
     "subtitle": "Entdecken Sie unser komplettes Angebot an Wäsche- und Reinigungsdienstleistungen",
+    "catalogTitle": "Unsere Leistungen",
     "searchPlaceholder": "Leistung suchen…",
     "noResults": "Keine Treffer",
     "noResultsSub": "Versuchen Sie einen anderen Suchbegriff",
@@ -332,8 +402,13 @@
     "deliveryRuleHint": "Die Lieferung muss mindestens {{hours}} Stunden nach Ende Ihres Abholzeitfensters beginnen.",
     "selectPickupFirst": "Wählen Sie zuerst ein Abholzeitfenster, dann ein Lieferzeitfenster, das den obigen Abstand einhält.",
     "slotTooSoon": "Zu früh nach der Abholung – Mindestabstand: {{hours}} Stunden.",
+    "slotFull": "Ausgebucht",
+    "slotFullTitle": "Dieses Zeitfenster ist ausgebucht – bitte wählen Sie ein anderes.",
+    "slotJustFilled": "Dieses Zeitfenster ist soeben ausgebucht. Bitte wählen Sie ein anderes.",
     "summaryTitle": "Übersicht & Zahlung",
     "estimatedTotal": "Geschätzte Summe",
+    "withdrawalConsent": "Ich verlange ausdrücklich, dass die Erbringung der Leistung vor Ablauf der 14-tägigen Widerrufsfrist beginnt, und ich erkenne an, dass ich mein Widerrufsrecht verliere, sobald die Leistung vollständig erbracht wurde.",
+    "totalLegalLine": "Gesamtpreis, inkl. MwSt. {{companyName}} — {{address}}",
     "address": "Adresse",
     "pickup": "Abholung",
     "delivery": "Lieferung",

@@ -39,7 +39,7 @@ public class InvoicePdfService {
 
     /** Wording aligned with frontend {@code fr.json} {@code invoices.pdf.*} (PDF is French-only). */
     private static final String TAGLINE = "Pressing & blanchisserie";
-    private static final String COMPANY_ADDRESS_HTML_FALLBACK = "Service à domicile — Bruxelles et périphérie<br/>Belgique";
+    private static final String COMPANY_ADDRESS_HTML_FALLBACK = "Avenue Dailly 111, 1030 Schaerbeek<br/>Belgique";
     private static final String COMPANY_VAT_FALLBACK = "N° TVA : BE 0000.000.000";
     private static final String DOCUMENT_TITLE = "FACTURE";
     private static final String BILL_TO = "Facturé à";
@@ -315,12 +315,12 @@ public class InvoicePdfService {
         } catch (Exception e) {
             GlobalSettings g = new GlobalSettings();
             g.setCompanyName("NHCWash");
-            g.setContactEmail("contact@nhcwash.be");
-            g.setContactPhone("+32 2 123 45 67");
-            g.setAddress("Bruxelles et périphérie, Belgique");
+            g.setContactEmail("hnsavyimana@gmail.com");
+            g.setContactPhone("+32 465 13 41 83");
+            g.setAddress("Avenue Dailly 111, 1030 Schaerbeek, Belgique");
             g.setVatNumber("BE 0000.000.000");
             g.setOpeningHoursDescription("");
-            g.setSupportEmail("contact@nhcwash.be");
+            g.setSupportEmail("hnsavyimana@gmail.com");
             return g;
         }
     }

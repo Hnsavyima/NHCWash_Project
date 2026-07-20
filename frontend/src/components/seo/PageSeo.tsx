@@ -20,6 +20,16 @@ function appendManagedMeta(head: HTMLHeadElement, attributes: Record<string, str
   return el;
 }
 
+function appendManagedLink(head: HTMLHeadElement, attributes: Record<string, string>): HTMLLinkElement {
+  const el = document.createElement("link");
+  el.setAttribute(SEO_MARKER, "1");
+  for (const [name, value] of Object.entries(attributes)) {
+    el.setAttribute(name, value);
+  }
+  head.appendChild(el);
+  return el;
+}
+
 /**
  * Synchronous SEO: writes {@code document.title} and managed {@code <meta>} tags into
  * {@code document.head}. This avoids {@code react-helmet-async}, which depends on a single React
@@ -40,15 +50,19 @@ export function PageSeo({ titleKey, descriptionKey }: PageSeoProps) {
     if (typeof document === "undefined") {
       return;
     }
-    // Temporary debug — remove after verifying in DevTools
-    console.log("SEO mounted", title);
-
     const head = document.head;
     if (!head) {
       return;
     }
 
-    const created: HTMLMetaElement[] = [];
+    const created: Array<HTMLMetaElement | HTMLLinkElement> = [];
+
+    // Canonical URL / og:url computed from the live location — no hardcoded domain, so it is
+    // correct in development and automatically correct once deployed under the real domain.
+    const canonicalUrl =
+      typeof window === "undefined"
+        ? ""
+        : `${window.location.origin}${window.location.pathname}`;
 
     document.title = title;
 
@@ -56,6 +70,10 @@ export function PageSeo({ titleKey, descriptionKey }: PageSeoProps) {
     created.push(appendManagedMeta(head, { property: "og:title", content: title }));
     created.push(appendManagedMeta(head, { property: "og:description", content: description }));
     created.push(appendManagedMeta(head, { property: "og:image", content: ogImage }));
+    if (canonicalUrl) {
+      created.push(appendManagedLink(head, { rel: "canonical", href: canonicalUrl }));
+      created.push(appendManagedMeta(head, { property: "og:url", content: canonicalUrl }));
+    }
     created.push(appendManagedMeta(head, { name: "twitter:title", content: title }));
     created.push(appendManagedMeta(head, { name: "twitter:description", content: description }));
     created.push(appendManagedMeta(head, { name: "twitter:image", content: ogImage }));

@@ -20,6 +20,22 @@
     "contact": {
       "title": "Contact | NHCWash",
       "description": "Questions or feedback? Reach the NHCWash team — we reply as soon as we can."
+    },
+    "legalNotices": {
+      "title": "Legal notices | NHCWash",
+      "description": "NHCWash legal notices: site publisher, contact details and regulatory information."
+    },
+    "privacy": {
+      "title": "Privacy policy | NHCWash",
+      "description": "How NHCWash collects, uses and protects your personal data."
+    },
+    "gdpr": {
+      "title": "Data protection (GDPR) | NHCWash",
+      "description": "Your rights over your personal data at NHCWash under the GDPR."
+    },
+    "cgv": {
+      "title": "Terms and conditions | NHCWash",
+      "description": "General terms and conditions governing the use of the NHCWash website and the provision of its laundry and dry-cleaning services."
     }
   },
   "legal": {
@@ -32,7 +48,9 @@
       "contactTitle": "Contact",
       "contactBody": "For any question about the website or our services, please use the contact form, write to {{supportEmail}}, or use {{contactEmail}}.",
       "hostingTitle": "Hosting",
-      "hostingBody": "Application infrastructure and data are hosted according to the practices of the hosting provider used for production. For hosting-related technical requests, please contact {{companyName}} through the channels mentioned above."
+      "hostingBody": "Application infrastructure and data are hosted according to the practices of the hosting provider used for production. For hosting-related technical requests, please contact {{companyName}} through the channels mentioned above.",
+      "ipTitle": "Intellectual property",
+      "ipBody": "All content on this site (texts, code, visual identity) is the property of NHCWash, unless stated otherwise, and may not be reproduced without prior authorisation. The icons used come from the free Lucide library (MIT licence). The main visual on the homepage is a royalty-free image."
     },
     "privacy": {
       "title": "Privacy policy",
@@ -41,7 +59,22 @@
       "addressesBody": "Pickup and delivery addresses you provide are kept to perform the contract and plan routes (logistics, time slots, order tracking). They are not used for advertising without your separate consent.",
       "paymentsTitle": "Payment data",
       "paymentsBody": "Card data and online payments are handled exclusively by Stripe, a certified payment provider. {{companyName}} does not store your full card numbers on its own servers. This processing is based on contract performance and legal obligations; further details are available in Stripe's privacy policy.",
-      "stripeGdpr": "Using Stripe supports GDPR compliance: sensitive payment data is minimised on {{companyName}} systems and transactions are secured by a specialised provider."
+      "stripeGdpr": "Using Stripe supports GDPR compliance: sensitive payment data is minimised on {{companyName}} systems and transactions are secured by a specialised provider.",
+      "cookiesTitle": "Cookies and local storage",
+      "cookiesIntro": "The table below summarises the items stored on your device, their purpose and their retention period.",
+      "cookiesColItem": "Stored item",
+      "cookiesColPurpose": "Purpose",
+      "cookiesColDuration": "Duration",
+      "cookiesTokenItem": "Login token",
+      "cookiesTokenPurpose": "Keep your session logged in",
+      "cookiesTokenDuration": "Session duration",
+      "cookiesLangItem": "Language preference",
+      "cookiesLangPurpose": "Remember your chosen language",
+      "cookiesLangDuration": "12 months",
+      "cookiesConsentItem": "Cookie consent",
+      "cookiesConsentPurpose": "Remember your choice regarding this banner",
+      "cookiesConsentDuration": "12 months",
+      "cookiesNote": "This site does not use any advertising cookies or third-party trackers."
     },
     "gdpr": {
       "title": "Personal data protection (GDPR)",
@@ -52,8 +85,42 @@
       "rectifyBody": "You may request correction of inaccurate or incomplete data, including from your customer area (profile, addresses) where available.",
       "deleteTitle": "Right to erasure (“right to be forgotten”)",
       "deleteBody": "You may request deletion of your data where the law allows (for example after account closure and applicable retention periods). Some data may be retained where the law requires it (invoicing, transaction records).",
+      "supervisoryTitle": "Supervisory authority",
+      "supervisoryBody": "If you believe your rights are not being respected, you may lodge a complaint with the Data Protection Authority (Autorité de protection des données, APD), rue de la Presse 35, 1000 Brussels — contact@apd-gba.be — autoriteprotectiondonnees.be.",
+      "retentionTitle": "Retention periods",
+      "retentionBody": "Your profile and account data are kept for the entire duration of use of your account. Billing and payment data are kept for 7 years, in accordance with Belgian accounting and tax legal obligations. Messages sent via the contact form are kept for a maximum of 12 months where no follow-up is given.",
+      "otherRightsTitle": "Your other rights",
+      "otherRightsBody": "In addition to the access, rectification and erasure rights described above, you also have a right to data portability (you can download all of your data from your profile), a right to object and a right to restriction of processing. These last two rights may be exercised by contacting us directly.",
+      "transfersTitle": "Data transfers",
+      "transfersBody": "Payment processing is entrusted to Stripe, which may process data outside the European Union under recognised safeguards (standard contractual clauses). The sending of our emails goes through Google's messaging services, also covered by a transfer framework recognised at European level.",
       "outro": "To exercise your rights, contact us via the contact form or write to {{supportEmail}} ({{companyName}}). We will respond within the time limits set by the GDPR."
     }
+  },
+  "cgv": {
+    "title": "Terms and conditions of sale and use",
+    "art1Title": "Article 1 — Purpose",
+    "art1Body": "These general terms and conditions govern the use of the NHCWash website and the provision of its home laundry and dry-cleaning services. Any order placed on the site implies full and unreserved acceptance of these terms.",
+    "art2Title": "Article 2 — Identification of the provider",
+    "art2Body": "See the Legal notice page for the identity, address and contact details of the site operator.",
+    "art3Title": "Article 3 — Services and prices",
+    "art3Body": "The services offered, their features and their prices are presented on the Services page. Displayed prices are expressed in euros, all taxes included. The total amount due is shown again before any order confirmation.",
+    "art4Title": "Article 4 — Orders",
+    "art4Body": "An order is final only after confirmation by the customer and, depending on the chosen payment method, receipt of online payment or a commitment to pay on site. A confirmation is sent to the customer by email once the order is validated.",
+    "art5Title": "Article 5 — Payment",
+    "art5Body": "Online payment is processed exclusively by Stripe. NHCWash does not store any bank card data. On-site payment may be settled in cash or by card at the time of delivery or collection.",
+    "art6Title": "Article 6 — Performance of the service",
+    "art6Body": "Collection and delivery times are indicated when the order is placed, based on the available time slots. NHCWash strives to meet these times, without absolute guarantee in the event of exceptional circumstances beyond its control.",
+    "art7Title": "Article 7 — Right of withdrawal",
+    "art7Body": "In accordance with Book VI of the Code of Economic Law (Code de droit économique), the customer has a period of 14 calendar days from the conclusion of the contract to withdraw, without justification or penalty.",
+    "art7Body2": "However, where the customer expressly requests that performance of the service begin before the end of this 14-day period, and acknowledges having been informed of this, they lose their right of withdrawal once the service has been fully performed. This express request is collected at the time of the order.",
+    "art8Title": "Article 8 — Complaints",
+    "art8Body": "Any complaint may be submitted via the site's contact form or by email. NHCWash undertakes to respond within a reasonable time. Failing an amicable resolution, the customer may contact the Consumer Mediation Service (Service de médiation pour le consommateur, Boulevard du Roi Albert II 8, 1000 Brussels — mediationconsommateur.be), the Belgian point of contact for consumer disputes.",
+    "art9Title": "Article 9 — Liability",
+    "art9Body": "The site and its services are provided as is. NHCWash makes every effort to ensure the accuracy of the information published and the availability of the site, without guaranteeing continuous availability or the complete absence of error. NHCWash may be held liable only in the event of a proven fault in the performance of the service.",
+    "art10Title": "Article 10 — Applicable law and jurisdiction",
+    "art10Body": "These terms are governed by Belgian law. Any dispute relating to their interpretation or performance falls within the exclusive jurisdiction of the courts of the judicial district of Brussels.",
+    "art11Title": "Article 11 — Amendment of the terms",
+    "art11Body": "NHCWash reserves the right to amend these general terms and conditions at any time. The applicable terms are those in force at the time of the order."
   },
   "landing": {
     "heroImageAlt": "Clean laundry, neatly folded",
@@ -89,6 +156,8 @@
     "legalNotice": "Legal notice",
     "privacyPolicy": "Privacy policy",
     "gdpr": "GDPR",
+    "cgv": "Terms and conditions",
+    "manageCookies": "Manage my cookies",
     "contactTitle": "Contact",
     "openingHours": "Opening hours",
     "location": "Brussels, Belgium",
@@ -97,6 +166,7 @@
   "services": {
     "title": "Our services",
     "subtitle": "Discover our full range of laundry services",
+    "catalogTitle": "Our services",
     "searchPlaceholder": "Search for a service...",
     "noResults": "No results",
     "noResultsSub": "Try another search term",
@@ -332,8 +402,13 @@
     "deliveryRuleHint": "Delivery must start at least {{hours}} hours after your pickup window ends.",
     "selectPickupFirst": "Choose a pickup slot first. Then pick a delivery slot that respects the delay above.",
     "slotTooSoon": "Too soon after pickup — minimum delay is {{hours}} hours.",
+    "slotFull": "Full",
+    "slotFullTitle": "This slot is full — please choose another one.",
+    "slotJustFilled": "This slot has just filled up. Please choose another one.",
     "summaryTitle": "Summary & Payment",
     "estimatedTotal": "Estimated total",
+    "withdrawalConsent": "I expressly request that performance of the service begin before the end of the 14-day withdrawal period, and I acknowledge that I lose my right of withdrawal once the service has been fully performed.",
+    "totalLegalLine": "Total price, VAT included. {{companyName}} — {{address}}",
     "address": "Address",
     "pickup": "Pickup",
     "delivery": "Delivery",

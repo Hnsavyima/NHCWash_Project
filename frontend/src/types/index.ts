@@ -184,6 +184,11 @@ export interface CreateOrderPayload {
   instructions?: string;
   /** Default when omitted: ONLINE (Stripe). */
   checkoutPaymentMode?: CheckoutPaymentMode;
+  /**
+   * Express consent that service performance may begin before the end of the 14-day withdrawal
+   * period (Book VI, Code de droit économique). The server rejects an order without it.
+   */
+  immediateExecutionConsent: boolean;
 }
 
 export type OrderStatusKey =
