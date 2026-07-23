@@ -1,0 +1,26 @@
+# === Secrets / environment ===
+.env
+.env.*
+!.env.example
+
+# === Build output / dependencies ===
+node_modules/
+target/
+dist/
+build/
+
+# === Logs & database dumps (never commit runtime data) ===
+logs/
+backups/
+*.log
+
+# === Internal working docs (not part of the release) ===
+docs/
+
+# === IDE / editor ===
+.idea/
+.vscode/
+
+# === OS files ===
+Thumbs.db
+.DS_Store

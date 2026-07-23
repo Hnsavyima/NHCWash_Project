@@ -43,7 +43,6 @@ const LoginPage = () => {
       navigate(dest, { replace: true });
     } catch (err: unknown) {
       const e = err as { response?: { data?: { reason?: string; error?: string } }; data?: { reason?: string; error?: string } };
-      console.log("Error data received:", err instanceof ApiError ? err.body : e.response?.data);
       const reason = e.response?.data?.reason || e.data?.reason;
       const payload = (
         err instanceof ApiError ? err.body : (e.response?.data ?? e.data)
