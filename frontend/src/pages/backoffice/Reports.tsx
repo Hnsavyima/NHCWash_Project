@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import BackOfficeLayout from "@/components/layouts/BackOfficeLayout";
 import { DataFetchState } from "@/components/backoffice/DataFetchState";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Download, Euro, FileText, PackageCheck, Users } from "lucide-react";
 import {
   Bar,
@@ -23,6 +25,14 @@ import { getStaffOrders } from "@/services/orders";
 import type { OrderDto, PaymentDto } from "@/types";
 import { useTranslation } from "react-i18next";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
+import {
+  fmtLocalDay,
+  isValidRange,
+  sumRevenueInRange,
+  countDeliveredInRange,
+  popularServicesInRange,
+  revenueBuckets,
+} from "@/lib/reportsAggregation";
 
 const KPI_COLORS = {
   revenue: "text-primary",
@@ -39,18 +49,39 @@ const PIE_PALETTE = [
   "hsl(214, 20%, 55%)",
 ];
 
-function parsePaymentAmount(p: PaymentDto): number {
-  const a = p.amount as unknown;
-  if (typeof a === "number" && Number.isFinite(a)) return a;
-  const n = parseFloat(String(a));
-  return Number.isFinite(n) ? n : 0;
+/** Range presets. All bounds are inclusive local `yyyy-mm-dd`. */
+type RangePreset = "last30" | "thisMonth" | "lastMonth" | "thisYear";
+
+function defaultReportRange(): { from: string; to: string } {
+  const to = new Date();
+  const from = new Date();
+  from.setDate(from.getDate() - 29); // last 30 days inclusive → keeps the revenue KPI window
+  return { from: fmtLocalDay(from), to: fmtLocalDay(to) };
 }
 
-function paymentTimestamp(p: PaymentDto): number | null {
-  const raw = p.paidAt ?? p.createdAt;
-  if (!raw) return null;
-  const t = new Date(raw).getTime();
-  return Number.isNaN(t) ? null : t;
+function presetReportRange(preset: RangePreset): { from: string; to: string } {
+  const now = new Date();
+  if (preset === "thisMonth") {
+    return { from: fmtLocalDay(new Date(now.getFullYear(), now.getMonth(), 1)), to: fmtLocalDay(now) };
+  }
+  if (preset === "lastMonth") {
+    const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const last = new Date(now.getFullYear(), now.getMonth(), 0);
+    return { from: fmtLocalDay(first), to: fmtLocalDay(last) };
+  }
+  if (preset === "thisYear") {
+    return { from: fmtLocalDay(new Date(now.getFullYear(), 0, 1)), to: fmtLocalDay(now) };
+  }
+  return defaultReportRange();
+}
+
+function bucketLabel(key: string, granularity: "day" | "month", locale: string): string {
+  if (granularity === "month") {
+    const [y, m] = key.split("-").map(Number);
+    return new Date(y, m - 1, 1).toLocaleDateString(locale, { month: "short" });
+  }
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(locale, { day: "2-digit", month: "short" });
 }
 
 function csvCell(value: string | number): string {
@@ -95,68 +126,47 @@ export default function Reports() {
     void load();
   }, [load]);
 
-  const now = Date.now();
-  const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
-  const cutoff30 = now - thirtyDaysMs;
+  const [range, setRange] = useState(defaultReportRange);
+  const rangeValid = isValidRange(range.from, range.to);
+  const applyPreset = useCallback((preset: RangePreset) => setRange(presetReportRange(preset)), []);
 
+  // Revenue = SUCCEEDED payments in range (formula unchanged, only windowed).
+  // Delivered = DELIVERED orders created in range. Active users = live snapshot (no date dimension).
   const { revenue30d, deliveredCount, activeUsersCount } = useMemo(() => {
-    let rev = 0;
-    for (const p of payments) {
-      if ((p.status || "").toUpperCase() !== "SUCCEEDED") continue;
-      const ts = paymentTimestamp(p);
-      if (ts == null || ts < cutoff30) continue;
-      rev += parsePaymentAmount(p);
-    }
-    const delivered = orders.filter((o) => o.status === "DELIVERED").length;
     const activeUsers = users.filter((u) => u.active).length;
-    return { revenue30d: rev, deliveredCount: delivered, activeUsersCount: activeUsers };
-  }, [payments, orders, users, cutoff30]);
+    if (!rangeValid) {
+      return { revenue30d: 0, deliveredCount: 0, activeUsersCount: activeUsers };
+    }
+    return {
+      revenue30d: sumRevenueInRange(payments, range.from, range.to),
+      deliveredCount: countDeliveredInRange(orders, range.from, range.to),
+      activeUsersCount: activeUsers,
+    };
+  }, [payments, orders, users, range, rangeValid]);
 
   const revenueByMonth = useMemo(() => {
-    const buckets: { key: string; month: string; revenue: number }[] = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(1);
-      d.setMonth(d.getMonth() - i);
-      const y = d.getFullYear();
-      const m = d.getMonth();
-      const key = `${y}-${String(m + 1).padStart(2, "0")}`;
-      const month = d.toLocaleDateString(chartLocale, { month: "short" });
-      buckets.push({ key, month, revenue: 0 });
-    }
-    const keyToIdx = new Map(buckets.map((b, i) => [b.key, i]));
-    for (const p of payments) {
-      if ((p.status || "").toUpperCase() !== "SUCCEEDED") continue;
-      const ts = paymentTimestamp(p);
-      if (ts == null) continue;
-      const d = new Date(ts);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const idx = keyToIdx.get(key);
-      if (idx == null) continue;
-      buckets[idx].revenue += parsePaymentAmount(p);
-    }
-    return buckets;
-  }, [payments, chartLocale]);
+    if (!rangeValid) return [] as { key: string; month: string; revenue: number }[];
+    const { granularity, buckets } = revenueBuckets(payments, range.from, range.to);
+    return buckets.map((b) => ({
+      key: b.key,
+      month: bucketLabel(b.key, granularity, chartLocale),
+      revenue: b.revenue,
+    }));
+  }, [payments, range, rangeValid, chartLocale]);
 
   const popularServices = useMemo(() => {
     const other = t("backoffice.reportsPage.otherService");
-    const counts = new Map<string, number>();
-    for (const o of orders) {
-      for (const it of o.items) {
-        const name = it.resolvedServiceName || it.serviceName || other;
-        counts.set(name, (counts.get(name) ?? 0) + (it.quantity || 0));
-      }
-    }
-    const total = [...counts.values()].reduce((a, b) => a + b, 0);
+    if (!rangeValid) return [] as { rawName: string; name: string; value: number; color: string }[];
+    const entries = popularServicesInRange(orders, range.from, range.to, other);
+    const total = entries.reduce((a, b) => a + b.qty, 0);
     if (total === 0) return [] as { rawName: string; name: string; value: number; color: string }[];
-    const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-    return entries.map(([rawName, qty], idx) => ({
-      rawName,
-      name: rawName,
-      value: Math.round((qty / total) * 1000) / 10,
+    return entries.map((e, idx) => ({
+      rawName: e.rawName,
+      name: e.rawName,
+      value: Math.round((e.qty / total) * 1000) / 10,
       color: PIE_PALETTE[idx % PIE_PALETTE.length],
     }));
-  }, [orders, t]);
+  }, [orders, range, rangeValid, t]);
 
   const hasAnyData = orders.length > 0 || payments.length > 0 || users.length > 0;
 
@@ -173,6 +183,8 @@ export default function Reports() {
     const lines: string[] = [];
     const pushRow = (cells: (string | number)[]) => lines.push(cells.map(csvCell).join(","));
 
+    lines.push(csvCell(`${t("backoffice.reportsPage.periodCsv")}: ${range.from} — ${range.to}`));
+    lines.push("");
     lines.push(csvCell(t("backoffice.reportsPage.sectionKpi")));
     pushRow([t("backoffice.reportsPage.colMetric"), t("backoffice.reportsPage.colValue")]);
     pushRow([t("backoffice.reportsPage.kpiRevenue"), revenueFormatted]);
@@ -204,6 +216,7 @@ export default function Reports() {
     URL.revokeObjectURL(url);
   }, [
     t,
+    range,
     revenueFormatted,
     deliveredCount,
     activeUsersCount,
@@ -215,7 +228,7 @@ export default function Reports() {
     window.print();
   }, []);
 
-  const exportDisabled = loading || !!error || !hasAnyData;
+  const exportDisabled = loading || !!error || !hasAnyData || !rangeValid;
   const tooltipRevenueLabel = t("backoffice.reportsPage.csvCa");
   const tooltipShareLabel = t("backoffice.reportsPage.csvShare");
 
@@ -250,6 +263,54 @@ export default function Reports() {
             emptyMessage={t("backoffice.reportsPage.noData")}
           >
             <div className="flex flex-col gap-6 print:gap-4">
+              <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-card print:hidden">
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="report-from" className="text-xs text-muted-foreground">
+                      {t("backoffice.reportsPage.rangeFrom")}
+                    </Label>
+                    <Input
+                      id="report-from"
+                      type="date"
+                      className="w-[150px]"
+                      value={range.from}
+                      max={range.to || undefined}
+                      onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))}
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="report-to" className="text-xs text-muted-foreground">
+                      {t("backoffice.reportsPage.rangeTo")}
+                    </Label>
+                    <Input
+                      id="report-to"
+                      type="date"
+                      className="w-[150px]"
+                      value={range.to}
+                      min={range.from || undefined}
+                      onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" variant="outline" onClick={() => applyPreset("last30")}>
+                      {t("backoffice.reportsPage.presetLast30")}
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => applyPreset("thisMonth")}>
+                      {t("backoffice.reportsPage.presetThisMonth")}
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => applyPreset("lastMonth")}>
+                      {t("backoffice.reportsPage.presetLastMonth")}
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => applyPreset("thisYear")}>
+                      {t("backoffice.reportsPage.presetThisYear")}
+                    </Button>
+                  </div>
+                </div>
+                {!rangeValid && (
+                  <p className="text-sm text-destructive">{t("backoffice.reportsPage.rangeInvalid")}</p>
+                )}
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 print:mb-8 print:grid print:grid-cols-3 print:gap-4">
                 <div className="rounded-xl border border-border bg-card p-5 shadow-card print:break-inside-avoid print:p-3 print:shadow-none">
                   <div className="flex items-center justify-between">
