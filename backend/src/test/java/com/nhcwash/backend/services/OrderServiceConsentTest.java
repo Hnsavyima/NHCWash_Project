@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.nhcwash.backend.models.dtos.ItemRequestDTO;
 import com.nhcwash.backend.models.dtos.OrderRequestDTO;
+import com.nhcwash.backend.models.entities.GlobalSettings;
 import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.models.enumerations.CheckoutPaymentMode;
@@ -39,6 +40,7 @@ class OrderServiceConsentTest {
     @Mock private PaymentService paymentService;
     @Mock private NotificationService notificationService;
     @Mock private MailService mailService;
+    @Mock private GlobalSettingsService globalSettingsService;
 
     @InjectMocks private OrderService orderService;
 
@@ -54,6 +56,8 @@ class OrderServiceConsentTest {
         svc.setBasePrice(new BigDecimal("5.00"));
         when(serviceRepository.findById(10L)).thenReturn(Optional.of(svc));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        // Empty settings → no minimum-order / delivery-fee rule interferes with the consent assertion.
+        when(globalSettingsService.getSettingsEntity()).thenReturn(new GlobalSettings());
 
         ItemRequestDTO item = new ItemRequestDTO();
         item.setServiceId(10L);
