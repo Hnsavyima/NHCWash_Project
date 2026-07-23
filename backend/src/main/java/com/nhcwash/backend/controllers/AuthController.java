@@ -184,6 +184,10 @@ public class AuthController {
 
         user.setPasswordHash(encoder.encode(signUpRequest.getPassword()));
         user.setPreferredLanguage(LanguagePreference.normalize(signUpRequest.getPreferredLanguage()));
+        // Mandatory consent (validated as true above) — record when it was given.
+        java.time.LocalDateTime consentAt = java.time.LocalDateTime.now();
+        user.setTermsAcceptedAt(consentAt);
+        user.setPrivacyPolicyAcceptedAt(consentAt);
 
         Role role = roleRepository.findByName(RoleNames.CLIENT).orElseGet(() -> {
             Role r = new Role();

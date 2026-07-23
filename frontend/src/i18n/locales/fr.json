@@ -304,7 +304,11 @@
     "and": "et notre",
     "privacyLink": "politique de confidentialité",
     "joinTitle": "Rejoignez NHCWash",
-    "joinSub": "Des milliers de clients nous font confiance pour leur linge au quotidien."
+    "joinSub": "Des milliers de clients nous font confiance pour leur linge au quotidien.",
+    "acceptTermsPrefix": "J'accepte les",
+    "acceptPrivacyPrefix": "J'accepte la",
+    "termsRequired": "Vous devez accepter les CGU pour continuer.",
+    "privacyRequired": "Vous devez accepter la politique de confidentialité pour continuer."
   },
   "suspension": {
     "title": "Accès suspendu",
@@ -1029,7 +1033,8 @@
       "presetLastMonth": "Mois dernier",
       "presetThisYear": "Cette année",
       "rangeInvalid": "La date de début doit précéder la date de fin.",
-      "periodCsv": "Période"
+      "periodCsv": "Période",
+      "othersSlice": "Autres"
     },
     "agoMin": "Il y a {{count}} min",
     "agoHour": "Il y a {{count}}h",

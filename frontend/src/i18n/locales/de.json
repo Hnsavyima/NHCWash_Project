@@ -304,7 +304,11 @@
     "and": "und unsere",
     "privacyLink": "Datenschutzerklärung",
     "joinTitle": "Werden Sie Teil von NHCWash",
-    "joinSub": "Tausende Kunden vertrauen uns täglich ihre Wäsche an."
+    "joinSub": "Tausende Kunden vertrauen uns täglich ihre Wäsche an.",
+    "acceptTermsPrefix": "Ich akzeptiere die",
+    "acceptPrivacyPrefix": "Ich akzeptiere die",
+    "termsRequired": "Sie müssen die AGB akzeptieren, um fortzufahren.",
+    "privacyRequired": "Sie müssen die Datenschutzerklärung akzeptieren, um fortzufahren."
   },
   "suspension": {
     "title": "Zugang gesperrt",
@@ -1029,7 +1033,8 @@
       "presetLastMonth": "Letzter Monat",
       "presetThisYear": "Dieses Jahr",
       "rangeInvalid": "Das Startdatum muss vor dem Enddatum liegen.",
-      "periodCsv": "Zeitraum"
+      "periodCsv": "Zeitraum",
+      "othersSlice": "Sonstige"
     },
     "agoMin": "vor {{count}} Min.",
     "agoHour": "vor {{count}} Std.",

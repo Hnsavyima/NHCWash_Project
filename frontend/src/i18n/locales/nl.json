@@ -304,7 +304,11 @@
     "and": "en ons",
     "privacyLink": "privacybeleid",
     "joinTitle": "Word lid van NHCWash",
-    "joinSub": "Duizenden klanten vertrouwen ons dagelijks met hun wasgoed."
+    "joinSub": "Duizenden klanten vertrouwen ons dagelijks met hun wasgoed.",
+    "acceptTermsPrefix": "Ik aanvaard de",
+    "acceptPrivacyPrefix": "Ik aanvaard het",
+    "termsRequired": "U moet de algemene voorwaarden accepteren om door te gaan.",
+    "privacyRequired": "U moet het privacybeleid accepteren om door te gaan."
   },
   "suspension": {
     "title": "Toegang opgeschort",
@@ -1029,7 +1033,8 @@
       "presetLastMonth": "Vorige maand",
       "presetThisYear": "Dit jaar",
       "rangeInvalid": "De begindatum moet vóór de einddatum liggen.",
-      "periodCsv": "Periode"
+      "periodCsv": "Periode",
+      "othersSlice": "Overige"
     },
     "agoMin": "{{count}} min geleden",
     "agoHour": "{{count}}u geleden",

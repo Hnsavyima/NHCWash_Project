@@ -10,7 +10,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -31,6 +30,7 @@ import {
   sumRevenueInRange,
   countDeliveredInRange,
   popularServicesInRange,
+  groupTopServices,
   revenueBuckets,
 } from "@/lib/reportsAggregation";
 
@@ -48,6 +48,9 @@ const PIE_PALETTE = [
   "hsl(14, 80%, 52%)",
   "hsl(214, 20%, 55%)",
 ];
+
+/** Neutral color for the grouped "Autres" slice. */
+const OTHERS_SLICE_COLOR = "hsl(214, 12%, 72%)";
 
 /** Range presets. All bounds are inclusive local `yyyy-mm-dd`. */
 type RangePreset = "last30" | "thisMonth" | "lastMonth" | "thisYear";
@@ -165,6 +168,28 @@ export default function Reports() {
       name: e.rawName,
       value: Math.round((e.qty / total) * 1000) / 10,
       color: PIE_PALETTE[idx % PIE_PALETTE.length],
+    }));
+  }, [orders, range, rangeValid, t]);
+
+  // Chart-only view of popular services: excludes synthetic system lines (delivery fee) and groups the
+  // long tail into "Autres". Deliberately separate from `popularServices` so CSV/print stay unchanged.
+  const popularServicesChart = useMemo(() => {
+    if (!rangeValid) {
+      return [] as { rawName: string; name: string; value: number; color: string; isOthers: boolean }[];
+    }
+    const fallback = t("backoffice.reportsPage.otherService");
+    const othersLabel = t("backoffice.reportsPage.othersSlice");
+    const entries = popularServicesInRange(orders, range.from, range.to, fallback, { excludeSystem: true });
+    const grouped = groupTopServices(entries, othersLabel);
+    const total = grouped.reduce((a, b) => a + b.qty, 0);
+    if (total === 0) return [];
+    let colorIdx = 0;
+    return grouped.map((e) => ({
+      rawName: e.rawName,
+      name: e.rawName,
+      value: Math.round((e.qty / total) * 1000) / 10,
+      color: e.isOthers ? OTHERS_SLICE_COLOR : PIE_PALETTE[colorIdx++ % PIE_PALETTE.length],
+      isOthers: Boolean(e.isOthers),
     }));
   }, [orders, range, rangeValid, t]);
 
@@ -404,32 +429,52 @@ export default function Reports() {
                   <p className="text-sm text-muted-foreground print:text-xs">
                     {t("backoffice.reportsPage.chartServicesSubtitle")}
                   </p>
-                  <div className="mt-4 h-64 w-full print:mt-3 print:h-52 print:break-inside-avoid">
-                    {popularServices.length === 0 ? (
-                      <p className="flex h-full items-center justify-center text-sm text-muted-foreground print:text-xs">
+                  <div className="mt-4 print:mt-3 print:break-inside-avoid">
+                    {popularServicesChart.length === 0 ? (
+                      <p className="flex h-52 items-center justify-center text-sm text-muted-foreground print:text-xs">
                         {t("backoffice.reportsPage.noOrderLines")}
                       </p>
                     ) : (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={popularServices}
-                            dataKey="value"
-                            nameKey="name"
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={50}
-                            outerRadius={80}
-                            paddingAngle={2}
-                          >
-                            {popularServices.map((entry) => (
-                              <Cell key={entry.rawName} fill={entry.color} />
-                            ))}
-                          </Pie>
-                          <Tooltip formatter={(value: number) => [`${value} %`, tooltipShareLabel]} />
-                          <Legend wrapperStyle={{ fontSize: 12 }} />
-                        </PieChart>
-                      </ResponsiveContainer>
+                      <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+                        {/* Donut: fixed box so the legend never overlaps it */}
+                        <div className="h-52 w-full shrink-0 lg:w-1/2 print:h-48">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                              <Pie
+                                data={popularServicesChart}
+                                dataKey="value"
+                                nameKey="name"
+                                cx="50%"
+                                cy="50%"
+                                innerRadius={50}
+                                outerRadius={80}
+                                paddingAngle={2}
+                              >
+                                {popularServicesChart.map((entry) => (
+                                  <Cell key={entry.rawName} fill={entry.color} />
+                                ))}
+                              </Pie>
+                              <Tooltip formatter={(value: number) => [`${value} %`, tooltipShareLabel]} />
+                            </PieChart>
+                          </ResponsiveContainer>
+                        </div>
+                        {/* Legend: outside the donut — right on desktop, below on narrow; one entry per line */}
+                        <ul className="w-full min-w-0 space-y-1.5 lg:w-1/2">
+                          {popularServicesChart.map((entry) => (
+                            <li key={entry.rawName} className="flex items-center gap-2 text-sm">
+                              <span
+                                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: entry.color }}
+                                aria-hidden
+                              />
+                              <span className="min-w-0 flex-1 truncate text-foreground" title={entry.name}>
+                                {entry.name}
+                              </span>
+                              <span className="shrink-0 tabular-nums text-muted-foreground">{entry.value} %</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
                   </div>
                 </div>

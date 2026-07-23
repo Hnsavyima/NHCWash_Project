@@ -404,6 +404,8 @@ public class BackupExportService {
         m.put("deletedAt", u.getDeletedAt());
         m.put("preferredLanguage", u.getPreferredLanguage());
         m.put("avatarUrl", u.getAvatarUrl());
+        m.put("termsAcceptedAt", u.getTermsAcceptedAt());
+        m.put("privacyPolicyAcceptedAt", u.getPrivacyPolicyAcceptedAt());
         m.put("createdAt", u.getCreatedAt());
         m.put("updatedAt", u.getUpdatedAt());
         return m;

@@ -22,6 +22,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useTranslation } from "react-i18next";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { CompanyBrandName } from "@/components/CompanyBrandName";
@@ -47,6 +48,8 @@ type RegisterFormValues = {
   preferredLangUi: UiLangCode;
   password: string;
   confirmPassword: string;
+  termsAccepted: boolean;
+  privacyAccepted: boolean;
 };
 
 function buildRegisterSchema(t: (key: string) => string) {
@@ -67,6 +70,8 @@ function buildRegisterSchema(t: (key: string) => string) {
       preferredLangUi: z.enum(["fr", "en", "nl", "de"]),
       password: z.string().min(1, { message: t("auth.required") }),
       confirmPassword: z.string().min(1, { message: t("auth.required") }),
+      termsAccepted: z.boolean().refine((v) => v === true, { message: t("auth.termsRequired") }),
+      privacyAccepted: z.boolean().refine((v) => v === true, { message: t("auth.privacyRequired") }),
     })
     .refine((data) => data.password === data.confirmPassword, {
       message: t("auth.passwordMismatch"),
@@ -102,6 +107,8 @@ const RegisterPage = () => {
       preferredLangUi: parsePreferredToUi(i18n.language),
       password: "",
       confirmPassword: "",
+      termsAccepted: false,
+      privacyAccepted: false,
     },
   });
 
@@ -132,6 +139,8 @@ const RegisterPage = () => {
           lastName: values.lastName,
           phone: values.phone,
           preferredLanguage,
+          acceptedTerms: values.termsAccepted,
+          acceptedPrivacyPolicy: values.privacyAccepted,
         },
         avatarFile
       );
@@ -373,6 +382,70 @@ const RegisterPage = () => {
                 )}
               />
 
+              <FormField
+                control={form.control}
+                name="termsAccepted"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <div className="flex items-start gap-2">
+                      <FormControl>
+                        <Checkbox
+                          id="register-terms"
+                          checked={field.value}
+                          onCheckedChange={(v) => field.onChange(v === true)}
+                          className="mt-0.5"
+                        />
+                      </FormControl>
+                      <FormLabel htmlFor="register-terms" className="text-sm font-normal leading-snug">
+                        {t("auth.acceptTermsPrefix")}{" "}
+                        <Link
+                          to="/conditions-generales"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-primary underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {t("auth.termsLink")}
+                        </Link>
+                      </FormLabel>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="privacyAccepted"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <div className="flex items-start gap-2">
+                      <FormControl>
+                        <Checkbox
+                          id="register-privacy"
+                          checked={field.value}
+                          onCheckedChange={(v) => field.onChange(v === true)}
+                          className="mt-0.5"
+                        />
+                      </FormControl>
+                      <FormLabel htmlFor="register-privacy" className="text-sm font-normal leading-snug">
+                        {t("auth.acceptPrivacyPrefix")}{" "}
+                        <Link
+                          to="/politique-confidentialite"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-primary underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {t("auth.privacyLink")}
+                        </Link>
+                      </FormLabel>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <Button
                 type="submit"
                 disabled={submitting || registered}
@@ -391,17 +464,6 @@ const RegisterPage = () => {
             </Link>
           </p>
 
-          <p className="mt-4 text-center text-xs text-muted-foreground">
-            {t("auth.terms")}{" "}
-            <a href="#" className="underline">
-              {t("auth.termsLink")}
-            </a>{" "}
-            {t("auth.and")}{" "}
-            <a href="#" className="underline">
-              {t("auth.privacyLink")}
-            </a>
-            .
-          </p>
         </div>
       </div>
 

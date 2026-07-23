@@ -304,7 +304,11 @@
     "and": "and our",
     "privacyLink": "privacy policy",
     "joinTitle": "Join NHCWash",
-    "joinSub": "Thousands of customers trust us with their laundry every day."
+    "joinSub": "Thousands of customers trust us with their laundry every day.",
+    "acceptTermsPrefix": "I accept the",
+    "acceptPrivacyPrefix": "I accept the",
+    "termsRequired": "You must accept the Terms to continue.",
+    "privacyRequired": "You must accept the privacy policy to continue."
   },
   "suspension": {
     "title": "Access suspended",
@@ -1029,7 +1033,8 @@
       "presetLastMonth": "Last month",
       "presetThisYear": "This year",
       "rangeInvalid": "The start date must be before the end date.",
-      "periodCsv": "Period"
+      "periodCsv": "Period",
+      "othersSlice": "Others"
     },
     "agoMin": "{{count}} min ago",
     "agoHour": "{{count}}h ago",

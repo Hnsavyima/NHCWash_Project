@@ -64,6 +64,14 @@ public class User {
     @Column(name = "preferred_language", length = 8)
     private String preferredLanguage = "FR";
 
+    /** When the user accepted the Terms (CGU) at registration; null for accounts created before the consent feature. */
+    @Column(name = "terms_accepted_at")
+    private LocalDateTime termsAcceptedAt;
+
+    /** When the user accepted the privacy policy at registration; null for pre-consent-feature accounts. */
+    @Column(name = "privacy_policy_accepted_at")
+    private LocalDateTime privacyPolicyAcceptedAt;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

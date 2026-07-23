@@ -2,6 +2,7 @@ package com.nhcwash.backend.models.dtos;
 
 import com.nhcwash.backend.models.constants.PasswordRules;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -32,4 +33,11 @@ public class MultipartSignupRequest {
     /** Optional: FR, EN, NL (case-insensitive). Defaults to FR when absent. */
     @Size(max = 8)
     private String preferredLanguage;
+
+    /** Mandatory consent: must be true or registration is rejected (400) and no account is created. */
+    @AssertTrue(message = "Vous devez accepter les conditions générales.")
+    private boolean acceptedTerms;
+
+    @AssertTrue(message = "Vous devez accepter la politique de confidentialité.")
+    private boolean acceptedPrivacyPolicy;
 }

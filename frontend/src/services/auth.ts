@@ -16,6 +16,9 @@ export interface RegisterPayload {
   phone: string;
   /** FR, EN, or NL — sent to backend on registration */
   preferredLanguage?: string;
+  /** Mandatory consent — backend rejects registration (400) unless both are true. */
+  acceptedTerms: boolean;
+  acceptedPrivacyPolicy: boolean;
 }
 
 export async function login(email: string, password: string): Promise<LoginResponse> {
@@ -65,6 +68,8 @@ export async function registerWithAvatar(payload: RegisterPayload, avatar?: File
   if (payload.preferredLanguage != null && payload.preferredLanguage.trim() !== "") {
     fd.append("preferredLanguage", payload.preferredLanguage.trim().toUpperCase());
   }
+  fd.append("acceptedTerms", String(payload.acceptedTerms));
+  fd.append("acceptedPrivacyPolicy", String(payload.acceptedPrivacyPolicy));
   return apiRequest<string>("/auth/register", {
     method: "POST",
     body: fd,

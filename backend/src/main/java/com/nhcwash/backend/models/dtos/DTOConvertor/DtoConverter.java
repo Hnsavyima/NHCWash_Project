@@ -63,6 +63,9 @@ public class DtoConverter {
                 : Set.of();
         dto.setRoles(roleNames);
         dto.setSubRole(user.getSubRole() != null ? user.getSubRole().name() : null);
+        dto.setTermsAcceptedAt(user.getTermsAcceptedAt() != null ? user.getTermsAcceptedAt().toString() : null);
+        dto.setPrivacyPolicyAcceptedAt(
+                user.getPrivacyPolicyAcceptedAt() != null ? user.getPrivacyPolicyAcceptedAt().toString() : null);
 
         return dto;
     }

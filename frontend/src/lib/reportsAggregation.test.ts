@@ -5,6 +5,8 @@ import {
   sumRevenueInRange,
   countDeliveredInRange,
   popularServicesInRange,
+  isSystemServiceLine,
+  groupTopServices,
   chooseGranularity,
   daysInclusive,
   revenueBuckets,
@@ -96,6 +98,59 @@ describe("popularServicesInRange", () => {
   });
   it("empty range yields an empty list", () => {
     expect(popularServicesInRange(orders, "2026-01-01", "2026-01-31", "Autre")).toEqual([]);
+  });
+});
+
+describe("system-line exclusion (delivery fee)", () => {
+  const withFee = [
+    order({
+      id: 1,
+      createdAt: "2026-05-05T09:00:00",
+      items: [item("Lavage", 3), item("Frais de livraison", 1)],
+    }),
+  ];
+  it("isSystemServiceLine detects the delivery-fee snapshot (case/space-insensitive)", () => {
+    expect(isSystemServiceLine(item("Frais de livraison", 1))).toBe(true);
+    expect(isSystemServiceLine(item("  frais de livraison ", 1))).toBe(true);
+    expect(isSystemServiceLine(item("Lavage", 1))).toBe(false);
+  });
+  it("keeps the fee line by default but drops it with excludeSystem", () => {
+    expect(popularServicesInRange(withFee, "2026-05-01", "2026-05-31", "Autre").map((e) => e.rawName)).toEqual([
+      "Lavage",
+      "Frais de livraison",
+    ]);
+    expect(
+      popularServicesInRange(withFee, "2026-05-01", "2026-05-31", "Autre", { excludeSystem: true }).map(
+        (e) => e.rawName,
+      ),
+    ).toEqual(["Lavage"]);
+  });
+});
+
+describe("groupTopServices (top 6 + Autres)", () => {
+  const make = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ rawName: `S${i + 1}`, qty: n - i })); // qty desc: S1 highest
+
+  it("does NOT group at exactly 7 services", () => {
+    const res = groupTopServices(make(7), "Autres");
+    expect(res).toHaveLength(7);
+    expect(res.some((r) => r.isOthers)).toBe(false);
+  });
+
+  it("groups at 8 services into top 6 + Autres (last)", () => {
+    const res = groupTopServices(make(8), "Autres");
+    expect(res).toHaveLength(7);
+    expect(res.slice(0, 6).map((r) => r.rawName)).toEqual(["S1", "S2", "S3", "S4", "S5", "S6"]);
+    const others = res[6];
+    expect(others.isOthers).toBe(true);
+    expect(others.rawName).toBe("Autres");
+    // make(8): qty S7=2, S8=1 → Others = 3
+    expect(others.qty).toBe(3);
+  });
+
+  it("passes short lists through unchanged", () => {
+    expect(groupTopServices([{ rawName: "A", qty: 5 }], "Autres")).toEqual([{ rawName: "A", qty: 5 }]);
+    expect(groupTopServices([], "Autres")).toEqual([]);
   });
 });
 

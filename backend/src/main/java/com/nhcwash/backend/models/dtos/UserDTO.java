@@ -33,4 +33,8 @@ public class UserDTO {
 
     /** EMPLOYEE sub-role (RECEPTION / LIVRAISON); null for clients and admins. */
     private String subRole;
+
+    /** Consent timestamps (ISO-8601); null for accounts created before the consent feature. */
+    private String termsAcceptedAt;
+    private String privacyPolicyAcceptedAt;
 }

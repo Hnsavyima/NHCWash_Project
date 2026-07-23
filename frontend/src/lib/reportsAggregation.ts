@@ -57,17 +57,34 @@ export function countDeliveredInRange(orders: OrderDto[], from: string, to: stri
   return orders.filter((o) => o.status === "DELIVERED" && isInRange(o.createdAt, from, to)).length;
 }
 
-/** Quantity totals per resolved service name, over orders created within the range, sorted desc. */
+/**
+ * Immutable French snapshot names of synthetic/system order lines (not purchased services).
+ * The order-item DTO carries no systemCode, but its {@code serviceName} snapshot is a stable French name.
+ */
+const SYSTEM_SERVICE_SNAPSHOT_NAMES = new Set(["frais de livraison"]);
+
+/** True when an order line is a synthetic system line (e.g. the DELIVERY_FEE line), not a real service. */
+export function isSystemServiceLine(item: OrderItemDto): boolean {
+  return SYSTEM_SERVICE_SNAPSHOT_NAMES.has((item.serviceName ?? "").trim().toLowerCase());
+}
+
+/**
+ * Quantity totals per resolved service name, over orders created within the range, sorted desc.
+ * Pass {excludeSystem:true} to drop synthetic system lines (delivery fee) — used by the services chart only.
+ */
 export function popularServicesInRange(
   orders: OrderDto[],
   from: string,
   to: string,
   fallbackName: string,
+  opts: { excludeSystem?: boolean } = {},
 ): { rawName: string; qty: number }[] {
+  const excludeSystem = opts.excludeSystem ?? false;
   const counts = new Map<string, number>();
   for (const o of orders) {
     if (!isInRange(o.createdAt, from, to)) continue;
     for (const it of o.items) {
+      if (excludeSystem && isSystemServiceLine(it)) continue;
       const name = it.resolvedServiceName || it.serviceName || fallbackName;
       counts.set(name, (counts.get(name) ?? 0) + (it.quantity || 0));
     }
@@ -75,6 +92,31 @@ export function popularServicesInRange(
   return [...counts.entries()]
     .map(([rawName, qty]) => ({ rawName, qty }))
     .sort((a, b) => b.qty - a.qty);
+}
+
+export interface RankedService {
+  rawName: string;
+  qty: number;
+  isOthers?: boolean;
+}
+
+/**
+ * Keeps the top {@code topN} services by quantity and groups the remainder into a single "Others" entry,
+ * but only when there are MORE than {@code groupWhenMoreThan} services (boundary: exactly 7 → unchanged;
+ * 8 → grouped). Input is assumed sorted by qty desc. The "Others" entry is flagged and placed last.
+ */
+export function groupTopServices(
+  entries: { rawName: string; qty: number }[],
+  othersLabel: string,
+  topN = 6,
+  groupWhenMoreThan = 7,
+): RankedService[] {
+  if (entries.length <= groupWhenMoreThan) {
+    return entries.map((e) => ({ rawName: e.rawName, qty: e.qty }));
+  }
+  const top = entries.slice(0, topN).map((e) => ({ rawName: e.rawName, qty: e.qty }));
+  const othersQty = entries.slice(topN).reduce((a, b) => a + b.qty, 0);
+  return [...top, { rawName: othersLabel, qty: othersQty, isOthers: true }];
 }
 
 export type Granularity = "day" | "month";
