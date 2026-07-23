@@ -52,4 +52,29 @@ class RateLimitFilterTest {
             assertThat(fire(filter, "GET", "/api/services", "10.0.0.3").getStatus()).isNotEqualTo(429);
         }
     }
+
+    @Test
+    void throttlesContactFormAfterTenSubmissionsPerMinute() throws Exception {
+        RateLimitFilter filter = new RateLimitFilter();
+        int allowed = 0;
+        int blocked = 0;
+        for (int i = 0; i < 15; i++) {
+            int status = fire(filter, "POST", "/api/contact", "10.0.0.4").getStatus();
+            if (status == 429) {
+                blocked++;
+            } else {
+                allowed++;
+            }
+        }
+        assertThat(allowed).isEqualTo(10);
+        assertThat(blocked).isEqualTo(5);
+    }
+
+    @Test
+    void doesNotThrottleContactFormOnGet() throws Exception {
+        RateLimitFilter filter = new RateLimitFilter();
+        for (int i = 0; i < 20; i++) {
+            assertThat(fire(filter, "GET", "/api/contact", "10.0.0.5").getStatus()).isNotEqualTo(429);
+        }
+    }
 }

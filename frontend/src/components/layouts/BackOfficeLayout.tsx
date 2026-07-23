@@ -16,6 +16,7 @@ import {
   Globe,
   Key,
   Camera,
+  Mail,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import UserAccountMenu from "@/components/UserAccountMenu";
@@ -94,6 +95,13 @@ export const backOfficeNavItemDefs: BackOfficeNavItemDef[] = [
     icon: Star,
     labelKey: "sidebar.reviews",
     to: "/backoffice/reviews",
+    roles: ["ADMIN"],
+    section: "administration",
+  },
+  {
+    icon: Mail,
+    labelKey: "sidebar.messages",
+    to: "/backoffice/contacts",
     roles: ["ADMIN"],
     section: "administration",
   },

@@ -12,9 +12,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Lightweight in-memory rate limiter for the brute-force-sensitive auth endpoints (login, register,
- * password reset). Fixed window of {@link #MAX_REQUESTS} requests per {@link #WINDOW_MS} per (IP + path).
- * Self-contained (no external dependency) so it works in offline builds; suitable for a single instance.
+ * Lightweight in-memory rate limiter for the brute-force / abuse-sensitive public POST endpoints
+ * (auth: login, register, password reset; plus the public contact form). Fixed window of
+ * {@link #MAX_REQUESTS} requests per {@link #WINDOW_MS} per (IP + path). Self-contained (no external
+ * dependency) so it works in offline builds; suitable for a single instance.
  */
 public class RateLimitFilter extends OncePerRequestFilter {
 
@@ -38,7 +39,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static boolean isRateLimitedPath(String uri) {
         return uri.equals("/api/auth/login")
                 || uri.equals("/api/auth/register")
-                || uri.startsWith("/api/auth/password-reset/");
+                || uri.startsWith("/api/auth/password-reset/")
+                || uri.equals("/api/contact");
     }
 
     @Override

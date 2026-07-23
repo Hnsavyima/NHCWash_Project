@@ -10,9 +10,10 @@ import { PageSeo } from "@/components/seo/PageSeo";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { CompanyBrandName } from "@/components/CompanyBrandName";
 import { submitContactForm } from "@/services/contact";
+import { ApiError } from "@/lib/api";
 import { toast } from "@/components/ui/sonner";
 
-const initial = { name: "", email: "", subject: "", message: "" };
+const initial = { name: "", email: "", phone: "", subject: "", message: "" };
 
 export default function ContactPage() {
   const { t } = useTranslation();
@@ -21,13 +22,22 @@ export default function ContactPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Mirror the backend rule: at least one of email/phone is required.
+    if (!form.email.trim() && !form.phone.trim()) {
+      toast.error(t("contactPage.emailOrPhoneRequired"), { position: "bottom-right" });
+      return;
+    }
     setIsSubmitting(true);
     try {
       await submitContactForm(form);
       toast.success(t("contact.successMessage"), { position: "bottom-right" });
       setForm(initial);
-    } catch {
-      toast.error(t("contact.errorMessage"), { position: "bottom-right" });
+    } catch (err) {
+      const msg =
+        err instanceof ApiError && err.status === 429
+          ? t("contactPage.rateLimited")
+          : t("contact.errorMessage");
+      toast.error(msg, { position: "bottom-right" });
     } finally {
       setIsSubmitting(false);
     }
@@ -76,10 +86,22 @@ export default function ContactPage() {
               name="email"
               type="email"
               autoComplete="email"
-              required
               maxLength={254}
               value={form.email}
               onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+              className="bg-card"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="contact-phone">{t("contactPage.phone")}</Label>
+            <Input
+              id="contact-phone"
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              maxLength={40}
+              value={form.phone}
+              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
               className="bg-card"
             />
           </div>

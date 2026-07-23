@@ -37,6 +37,7 @@ const OrdersManagement = lazy(() => import("./pages/backoffice/OrdersManagement"
 const StaffOrderDetailPage = lazy(() => import("./pages/backoffice/StaffOrderDetailPage"));
 const ReviewPage = lazy(() => import("./pages/ReviewPage"));
 const ReviewsModeration = lazy(() => import("./pages/backoffice/ReviewsModeration"));
+const ContactMessages = lazy(() => import("./pages/backoffice/ContactMessages"));
 const AdminLegacyRedirect = lazy(() => import("./pages/AdminLegacyRedirect"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
@@ -149,6 +150,14 @@ const App = () => (
                   element={
                     <ProtectedRoute allowRoles={["ADMIN"]} forbiddenRedirect="/backoffice">
                       <ReviewsModeration />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/backoffice/contacts"
+                  element={
+                    <ProtectedRoute allowRoles={["ADMIN"]} forbiddenRedirect="/backoffice">
+                      <ContactMessages />
                     </ProtectedRoute>
                   }
                 />

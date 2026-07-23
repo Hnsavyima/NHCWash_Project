@@ -26,6 +26,7 @@ class BackupExportServiceTest {
 
     private ServiceRepository serviceRepository;
     private ServiceCategoryRepository serviceCategoryRepository;
+    private com.nhcwash.backend.repositories.ContactMessageRepository contactMessageRepository;
     private GlobalSettingsService globalSettingsService;
     private BackupExportService service;
 
@@ -33,6 +34,7 @@ class BackupExportServiceTest {
     void setUp() {
         serviceRepository = mock(ServiceRepository.class);
         serviceCategoryRepository = mock(ServiceCategoryRepository.class);
+        contactMessageRepository = mock(com.nhcwash.backend.repositories.ContactMessageRepository.class);
         globalSettingsService = mock(GlobalSettingsService.class);
         service = new BackupExportService(
                 mock(UserRepository.class),
@@ -40,6 +42,7 @@ class BackupExportServiceTest {
                 serviceRepository,
                 serviceCategoryRepository,
                 mock(com.nhcwash.backend.repositories.ReviewRepository.class),
+                contactMessageRepository,
                 globalSettingsService,
                 new ObjectMapper());
     }
@@ -78,5 +81,23 @@ class BackupExportServiceTest {
         assertThat(summary.get("categoriesCreated")).isEqualTo(1);
         assertThat(summary.get("usersSkipped")).isEqualTo(1);
         assertThat(summary.get("ordersSkipped")).isEqualTo(2);
+    }
+
+    @Test
+    void restoresContactMessagesUnlessAlreadyPresent() throws Exception {
+        when(contactMessageRepository.existsByCreatedAtAndEmailAndSubject(any(), any(), any()))
+                .thenReturn(false, true);
+
+        String backup = "{"
+                + "\"schema\":\"nhcwash-backup-v1\","
+                + "\"contactMessages\":["
+                + "{\"name\":\"Jean\",\"email\":\"jean@example.com\",\"subject\":\"Délais\",\"message\":\"Bonjour\",\"createdAt\":\"2026-05-07T10:00:00\"},"
+                + "{\"name\":\"Alice\",\"phone\":\"+32470\",\"subject\":\"Devis\",\"message\":\"Question\",\"createdAt\":\"2026-05-08T11:00:00\"}"
+                + "]}";
+
+        Map<String, Object> summary = service.importPortableJson(backup.getBytes(StandardCharsets.UTF_8));
+
+        // First row imported (exists=false), second skipped as a duplicate (exists=true).
+        assertThat(summary.get("contactMessagesImported")).isEqualTo(1);
     }
 }

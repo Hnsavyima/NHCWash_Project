@@ -410,21 +410,33 @@ public class MailService {
             }
             String mailSubject = "[" + brand + "] Nouveau message de contact : " + request.getSubject().trim();
             String name = request.getName().trim();
-            String email = request.getEmail().trim();
+            String email = request.getEmail() != null ? request.getEmail().trim() : "";
+            String phone = request.getPhone() != null ? request.getPhone().trim() : "";
             String subjectLine = request.getSubject().trim();
             String bodyText = request.getMessage().trim();
 
+            String contactLine = escapeHtml(name);
+            if (!email.isBlank()) {
+                contactLine += " &lt;" + escapeHtml(email) + "&gt;";
+            }
+            if (!phone.isBlank()) {
+                contactLine += " — " + escapeHtml(phone);
+            }
+
             String innerFragment = "<h1 style=\"margin:0 0 16px;font-size:22px;font-weight:700;color:#111827;\">Message de contact</h1>"
-                    + "<p style=\"margin:0 0 8px;\"><strong>De :</strong> " + escapeHtml(name) + " &lt;" + escapeHtml(email) + "&gt;</p>"
+                    + "<p style=\"margin:0 0 8px;\"><strong>De :</strong> " + contactLine + "</p>"
                     + "<p style=\"margin:0 0 16px;\"><strong>Sujet :</strong> " + escapeHtml(subjectLine) + "</p>"
                     + "<div style=\"margin:0;padding:16px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;"
                     + "white-space:pre-wrap;font-size:15px;color:#334155;\">" + escapeHtml(bodyText) + "</div>";
 
             String title = extractFirstH1PlainText(innerFragment);
             String inner = stripFirstH1(innerFragment);
-            mailDispatchService.sendHtml(adminEmail.trim(), mailSubject, toHtmlDocument(wrapInMasterTemplate(title, inner)), email);
+            mailDispatchService.sendHtml(adminEmail.trim(), mailSubject, toHtmlDocument(wrapInMasterTemplate(title, inner)),
+                    email.isBlank() ? null : email);
 
-            sendContactVisitorAcknowledgement(email, name, brand);
+            if (!email.isBlank()) {
+                sendContactVisitorAcknowledgement(email, name, brand);
+            }
         } catch (Exception e) {
             log.warn("Contact inquiry could not be queued: {}", e.getMessage());
         }

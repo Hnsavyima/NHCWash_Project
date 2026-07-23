@@ -15,11 +15,14 @@ public class ContactRequest {
     @Schema(description = "Nom de l'expéditeur.", example = "Jean Dupont")
     private String name;
 
-    @NotBlank
     @Email
     @Size(max = 254)
-    @Schema(description = "Email de l'expéditeur.", example = "jean.dupont@example.com")
+    @Schema(description = "Email de l'expéditeur (optionnel si un téléphone est fourni).", example = "jean.dupont@example.com")
     private String email;
+
+    @Size(max = 40)
+    @Schema(description = "Téléphone de l'expéditeur (optionnel si un email est fourni).", example = "+32 470 12 34 56")
+    private String phone;
 
     @NotBlank
     @Size(max = 200)
