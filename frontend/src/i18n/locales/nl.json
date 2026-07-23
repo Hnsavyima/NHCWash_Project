@@ -5,7 +5,8 @@
     "kg": "kg",
     "minKg": "min. {{count}} kg",
     "minItem_one": "min. {{count}} stuk",
-    "minItem_other": "min. {{count}} stuks"
+    "minItem_other": "min. {{count}} stuks",
+    "delay": "Doorlooptijd: {{hours}} u"
   },
   "fulfillment": {
     "homeShort": "Thuis",
@@ -249,7 +250,16 @@
     "noResults": "Geen resultaten",
     "noResultsSub": "Probeer een andere zoekterm",
     "order": "Bestellen",
-    "perPiece": "/ stuk"
+    "perPiece": "/ stuk",
+    "filterType": "Type",
+    "filterAll": "Alle",
+    "filterPerKg": "Per kilo",
+    "filterPerItem": "Per stuk",
+    "filterFlat": "Opties",
+    "priceLabel": "Prijs",
+    "priceAny": "Alle prijzen",
+    "priceUpTo": "≤ {{max}} €",
+    "clearFilters": "Filters wissen"
   },
   "auth": {
     "loginTitle": "Inloggen",
@@ -379,7 +389,8 @@
     "logout": "Uitloggen",
     "backOffice": "Backoffice",
     "roleAdmin": "Admin",
-    "roleStaff": "Medewerker"
+    "roleStaff": "Medewerker",
+    "messages": "Berichten"
   },
   "orders": {
     "title": "Mijn bestellingen",
@@ -938,7 +949,12 @@
       "markPaidMethodSection": "Ontvangstmethode",
       "markPaidMethodCash": "Contant",
       "markPaidMethodTerminal": "Kaartterminal (ter plaatse)",
-      "markPaidConfirm": "Betaling bevestigen"
+      "markPaidConfirm": "Betaling bevestigen",
+      "filterDateFrom": "Van",
+      "filterDateTo": "Tot",
+      "filterServicePlaceholder": "Alle diensten",
+      "filterPaymentPlaceholder": "Alle betalingen",
+      "resetFilters": "Herstellen"
     },
     "staffOrderDetail": {
       "title": "Bestelgegevens",
@@ -956,7 +972,8 @@
       "refundModalManualHint": "Beschrijf hoe de terugbetaling gebeurde (bijv. contant aan de balie).",
       "refundNotePlaceholder": "Opmerking (optioneel)",
       "refundConfirm": "Terugbetaling bevestigen",
-      "refundSuccess": "Terugbetaling geregistreerd."
+      "refundSuccess": "Terugbetaling geregistreerd.",
+      "onsiteReceptionOnly": "Alleen medewerkers Receptie (of een beheerder) kunnen een betaling ter plaatse registreren."
     },
     "rescheduleModal": {
       "title": "Afspraak verplaatsen",
@@ -979,14 +996,14 @@
       "csvFilename": "activiteitenrapport.csv",
       "loadError": "Rapporten konden niet worden geladen.",
       "noData": "Geen gegevens gevonden.",
-      "kpiRevenue": "Omzet (30 dgn.)",
-      "kpiRevenueHint": "Geslaagde betalingen (aangemaakt of betaald in de laatste 30 dagen)",
+      "kpiRevenue": "Omzet",
+      "kpiRevenueHint": "Geslaagde betalingen in de geselecteerde periode",
       "kpiDelivered": "Geleverde bestellingen",
-      "kpiDeliveredHint": "Bestellingen gemarkeerd als geleverd (alle periodes)",
+      "kpiDeliveredHint": "Geleverde bestellingen in de geselecteerde periode",
       "kpiActiveUsers": "Actieve accounts",
-      "kpiActiveUsersHint": "Gebruikers met een ingeschakeld account",
-      "chartRevenueTitle": "Omzet per maand",
-      "chartRevenueSubtitle": "Geslaagde betalingen — laatste 6 maanden",
+      "kpiActiveUsersHint": "Gebruikers van wie het account momenteel actief is",
+      "chartRevenueTitle": "Omzet",
+      "chartRevenueSubtitle": "Geslaagde betalingen in de periode",
       "chartServicesTitle": "Diensten (orderregels)",
       "chartServicesSubtitle": "Benaderende verdeling op hoeveelheid (%)",
       "noPaymentsPeriod": "Geen geslaagde betalingen in deze periode.",
@@ -1004,7 +1021,15 @@
       "csvShare": "Aandeel",
       "otherService": "Overig",
       "printDocumentTitle": "Activiteitenrapport — NHCWash",
-      "printGeneratedOn": "Gegenereerd op {{date}}"
+      "printGeneratedOn": "Gegenereerd op {{date}}",
+      "rangeFrom": "Van",
+      "rangeTo": "Tot",
+      "presetLast30": "Laatste 30 dagen",
+      "presetThisMonth": "Deze maand",
+      "presetLastMonth": "Vorige maand",
+      "presetThisYear": "Dit jaar",
+      "rangeInvalid": "De begindatum moet vóór de einddatum liggen.",
+      "periodCsv": "Periode"
     },
     "agoMin": "{{count}} min geleden",
     "agoHour": "{{count}}u geleden",
@@ -1014,7 +1039,61 @@
       "statusDeleted": "Verwijderd",
       "restoreAria": "Gebruiker herstellen",
       "archiveAria": "Gebruiker archiveren (zachte verwijdering)",
-      "toggleActiveAria": "Aanmelden toestaan of blokkeren"
+      "toggleActiveAria": "Aanmelden toestaan of blokkeren",
+      "createButton": "Account aanmaken",
+      "createTitle": "Een klantaccount aanmaken",
+      "createDescription": "De klant ontvangt een e-mail om zijn wachtwoord in te stellen. Er wordt hier geen wachtwoord ingevoerd.",
+      "createConfirm": "Account aanmaken",
+      "createSuccess": "Account aangemaakt. Er is een e-mail voor het instellen van het wachtwoord verzonden.",
+      "createError": "Kan het account niet aanmaken.",
+      "editAria": "Account bewerken",
+      "editTitle": "Account bewerken",
+      "editDescription": "Naam, telefoon en taal bijwerken.",
+      "editConfirm": "Opslaan",
+      "editSuccess": "Account bijgewerkt.",
+      "editError": "Kan het account niet bijwerken.",
+      "resetAria": "Wachtwoord opnieuw instellen",
+      "resetTitle": "Wachtwoord opnieuw instellen",
+      "resetDescription": "Een reset-e-mail sturen naar {{name}} ({{email}})? De gebruiker kiest een nieuw wachtwoord.",
+      "resetConfirm": "E-mail verzenden",
+      "resetSuccess": "Reset-e-mail verzonden.",
+      "resetError": "Kan de reset-e-mail niet verzenden.",
+      "firstName": "Voornaam",
+      "lastName": "Achternaam",
+      "email": "E-mail",
+      "phoneOptional": "Telefoon (optioneel)",
+      "language": "Taal",
+      "emailReadonly": "E-mail kan niet worden gewijzigd (aanmeldingsidentificatie).",
+      "passwordEmailHint": "De beheerder stelt geen wachtwoord in: de klant kiest er een via een beveiligde e-mail.",
+      "cancel": "Annuleren",
+      "errRequired": "Dit veld is verplicht.",
+      "errEmail": "Ongeldig e-mailadres.",
+      "phone": "Telefoon",
+      "errPhone": "Ongeldig telefoonnummer.",
+      "roleLabel": "Accounttype",
+      "roleClient": "Klant",
+      "roleEmployee": "Medewerker",
+      "subRoleLabel": "Subrol",
+      "subRolePlaceholder": "Kies een subrol",
+      "subRole_RECEPTION": "Receptie",
+      "subRole_LIVRAISON": "Levering"
+    },
+    "contacts": {
+      "title": "Contactberichten",
+      "subtitle": "Aanvragen ontvangen via het openbare contactformulier.",
+      "emptyTitle": "Geen berichten",
+      "emptySub": "Aanvragen die via het contactformulier zijn verzonden, verschijnen hier.",
+      "loadError": "Kan berichten niet laden.",
+      "markReadError": "Kan het bericht niet als gelezen markeren.",
+      "colState": "Status",
+      "colName": "Naam",
+      "colContact": "Contact",
+      "colSubject": "Onderwerp",
+      "colMessage": "Bericht",
+      "colDate": "Datum",
+      "stateRead": "Gelezen",
+      "stateUnread": "Ongelezen",
+      "replyByEmail": "Antwoorden per e-mail"
     }
   },
   "forgotPassword": {
@@ -1054,7 +1133,10 @@
     "message": "Bericht",
     "submit": "Bericht verzenden",
     "submitting": "Bezig met verzenden…",
-    "requiredHint": "Alle velden zijn verplicht."
+    "requiredHint": "Naam, onderwerp en bericht zijn verplicht; geef een e-mailadres of telefoonnummer op.",
+    "phone": "Telefoon (optioneel)",
+    "emailOrPhoneRequired": "Geef een e-mailadres of een telefoonnummer op.",
+    "rateLimited": "Te veel pogingen, probeer het over een moment opnieuw."
   },
   "placeholder": {
     "sub": "Deze pagina is binnenkort beschikbaar.",
@@ -1074,5 +1156,11 @@
   "Traitement spécial": "Speciale behandeling",
   "Taches tenaces et détachage professionnel.": "Hardnekkige vlekken en professionele vlekverwijdering.",
   "Retouches": "Kleine herstellingen",
-  "Ourlets, fermetures, petites réparations.": "Zomen, ritsen, kleine reparaties."
+  "Ourlets, fermetures, petites réparations.": "Zomen, ritsen, kleine reparaties.",
+  "paymentMode": {
+    "ONLINE": "Online kaart",
+    "CASH": "Contant (ter plaatse)",
+    "POS_TERMINAL": "Terminal (ter plaatse)",
+    "UNPAID": "Wacht op betaling"
+  }
 }

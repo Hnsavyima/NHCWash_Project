@@ -5,7 +5,8 @@
     "kg": "kg",
     "minKg": "min. {{count}} kg",
     "minItem_one": "min. {{count}} pièce",
-    "minItem_other": "min. {{count}} pièces"
+    "minItem_other": "min. {{count}} pièces",
+    "delay": "Délai : {{hours}} h"
   },
   "fulfillment": {
     "homeShort": "Domicile",
@@ -249,7 +250,16 @@
     "noResults": "Aucun résultat",
     "noResultsSub": "Essayez un autre terme de recherche",
     "order": "Commander",
-    "perPiece": "/ pièce"
+    "perPiece": "/ pièce",
+    "filterType": "Type",
+    "filterAll": "Tous",
+    "filterPerKg": "Au kilo",
+    "filterPerItem": "À la pièce",
+    "filterFlat": "Options",
+    "priceLabel": "Prix",
+    "priceAny": "Tous les prix",
+    "priceUpTo": "≤ {{max}} €",
+    "clearFilters": "Réinitialiser les filtres"
   },
   "auth": {
     "loginTitle": "Connexion",
@@ -379,7 +389,8 @@
     "logout": "Déconnexion",
     "backOffice": "Back-office",
     "roleAdmin": "Admin",
-    "roleStaff": "Personnel"
+    "roleStaff": "Personnel",
+    "messages": "Messages"
   },
   "orders": {
     "title": "Mes commandes",
@@ -938,7 +949,12 @@
       "markPaidMethodSection": "Mode d'encaissement",
       "markPaidMethodCash": "Espèces",
       "markPaidMethodTerminal": "Terminal (CB sur place)",
-      "markPaidConfirm": "Confirmer le paiement"
+      "markPaidConfirm": "Confirmer le paiement",
+      "filterDateFrom": "Du",
+      "filterDateTo": "Au",
+      "filterServicePlaceholder": "Tous les services",
+      "filterPaymentPlaceholder": "Tous les paiements",
+      "resetFilters": "Réinitialiser"
     },
     "staffOrderDetail": {
       "title": "Détail commande",
@@ -956,7 +972,8 @@
       "refundModalManualHint": "Indiquez comment le remboursement a été effectué (ex. remis en espèces au comptoir).",
       "refundNotePlaceholder": "Note (optionnelle)",
       "refundConfirm": "Confirmer le remboursement",
-      "refundSuccess": "Remboursement enregistré."
+      "refundSuccess": "Remboursement enregistré.",
+      "onsiteReceptionOnly": "Seuls les employés Réception (ou un administrateur) peuvent enregistrer un paiement sur place."
     },
     "rescheduleModal": {
       "title": "Reprogrammer le rendez-vous",
@@ -979,14 +996,14 @@
       "csvFilename": "rapport-activite.csv",
       "loadError": "Impossible de charger les rapports.",
       "noData": "Aucune donnée trouvée.",
-      "kpiRevenue": "Chiffre d'affaires (30 j.)",
-      "kpiRevenueHint": "Paiements au statut réussi (créés ou payés dans les 30 derniers jours)",
+      "kpiRevenue": "Chiffre d'affaires",
+      "kpiRevenueHint": "Paiements réussis sur la période sélectionnée",
       "kpiDelivered": "Commandes livrées",
-      "kpiDeliveredHint": "Commandes marquées comme livrées (toutes périodes)",
+      "kpiDeliveredHint": "Commandes livrées sur la période sélectionnée",
       "kpiActiveUsers": "Comptes actifs",
-      "kpiActiveUsersHint": "Utilisateurs dont le compte est activé",
-      "chartRevenueTitle": "Revenus par mois",
-      "chartRevenueSubtitle": "Paiements réussis — 6 derniers mois",
+      "kpiActiveUsersHint": "Utilisateurs dont le compte est actuellement activé",
+      "chartRevenueTitle": "Revenus",
+      "chartRevenueSubtitle": "Paiements réussis sur la période",
       "chartServicesTitle": "Services (lignes commande)",
       "chartServicesSubtitle": "Répartition approximative par quantité (%)",
       "noPaymentsPeriod": "Aucun paiement réussi sur cette période.",
@@ -1004,7 +1021,15 @@
       "csvShare": "Part",
       "otherService": "Autre",
       "printDocumentTitle": "Rapport d'activité — NHCWash",
-      "printGeneratedOn": "Généré le {{date}}"
+      "printGeneratedOn": "Généré le {{date}}",
+      "rangeFrom": "Du",
+      "rangeTo": "Au",
+      "presetLast30": "30 derniers jours",
+      "presetThisMonth": "Ce mois-ci",
+      "presetLastMonth": "Mois dernier",
+      "presetThisYear": "Cette année",
+      "rangeInvalid": "La date de début doit précéder la date de fin.",
+      "periodCsv": "Période"
     },
     "agoMin": "Il y a {{count}} min",
     "agoHour": "Il y a {{count}}h",
@@ -1014,7 +1039,61 @@
       "statusDeleted": "Supprimé",
       "restoreAria": "Restaurer l'utilisateur",
       "archiveAria": "Archiver l'utilisateur (suppression douce)",
-      "toggleActiveAria": "Autoriser ou suspendre la connexion"
+      "toggleActiveAria": "Autoriser ou suspendre la connexion",
+      "createButton": "Créer un compte",
+      "createTitle": "Créer un compte client",
+      "createDescription": "Le client recevra un email pour définir son mot de passe. Aucun mot de passe n'est saisi ici.",
+      "createConfirm": "Créer le compte",
+      "createSuccess": "Compte créé. Un email d'initialisation du mot de passe a été envoyé.",
+      "createError": "Impossible de créer le compte.",
+      "editAria": "Modifier le compte",
+      "editTitle": "Modifier le compte",
+      "editDescription": "Mettez à jour le nom, le téléphone et la langue.",
+      "editConfirm": "Enregistrer",
+      "editSuccess": "Compte mis à jour.",
+      "editError": "Impossible de mettre à jour le compte.",
+      "resetAria": "Réinitialiser le mot de passe",
+      "resetTitle": "Réinitialiser le mot de passe",
+      "resetDescription": "Envoyer un email de réinitialisation à {{name}} ({{email}}) ? L'utilisateur choisira un nouveau mot de passe.",
+      "resetConfirm": "Envoyer l'email",
+      "resetSuccess": "Email de réinitialisation envoyé.",
+      "resetError": "Impossible d'envoyer l'email de réinitialisation.",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "email": "Email",
+      "phoneOptional": "Téléphone (optionnel)",
+      "language": "Langue",
+      "emailReadonly": "L'email ne peut pas être modifié (identifiant de connexion).",
+      "passwordEmailHint": "Aucun mot de passe n'est défini par l'administrateur : le client le choisit via un email sécurisé.",
+      "cancel": "Annuler",
+      "errRequired": "Ce champ est requis.",
+      "errEmail": "Adresse e-mail invalide.",
+      "phone": "Téléphone",
+      "errPhone": "Numéro de téléphone invalide.",
+      "roleLabel": "Type de compte",
+      "roleClient": "Client",
+      "roleEmployee": "Employé",
+      "subRoleLabel": "Sous-rôle",
+      "subRolePlaceholder": "Choisir un sous-rôle",
+      "subRole_RECEPTION": "Réception",
+      "subRole_LIVRAISON": "Livraison"
+    },
+    "contacts": {
+      "title": "Messages de contact",
+      "subtitle": "Demandes reçues via le formulaire de contact public.",
+      "emptyTitle": "Aucun message",
+      "emptySub": "Les demandes envoyées via le formulaire de contact apparaîtront ici.",
+      "loadError": "Impossible de charger les messages.",
+      "markReadError": "Impossible de marquer le message comme lu.",
+      "colState": "État",
+      "colName": "Nom",
+      "colContact": "Coordonnées",
+      "colSubject": "Sujet",
+      "colMessage": "Message",
+      "colDate": "Date",
+      "stateRead": "Lu",
+      "stateUnread": "Non lu",
+      "replyByEmail": "Répondre par e-mail"
     }
   },
   "forgotPassword": {
@@ -1054,7 +1133,10 @@
     "message": "Message",
     "submit": "Envoyer le message",
     "submitting": "Envoi en cours…",
-    "requiredHint": "Tous les champs sont obligatoires."
+    "requiredHint": "Le nom, le sujet et le message sont obligatoires ; indiquez un e-mail ou un téléphone.",
+    "phone": "Téléphone (optionnel)",
+    "emailOrPhoneRequired": "Veuillez renseigner un e-mail ou un téléphone.",
+    "rateLimited": "Trop de tentatives, veuillez réessayer dans un instant."
   },
   "placeholder": {
     "sub": "Cette page sera bientôt disponible.",
@@ -1062,5 +1144,11 @@
     "contactTitle": "Contact",
     "forgotTitle": "Mot de passe oublié"
   },
-  "Autre": "Autre"
+  "Autre": "Autre",
+  "paymentMode": {
+    "ONLINE": "Carte en ligne",
+    "CASH": "Espèces (sur place)",
+    "POS_TERMINAL": "Terminal (sur place)",
+    "UNPAID": "En attente de paiement"
+  }
 }

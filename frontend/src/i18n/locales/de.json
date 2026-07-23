@@ -5,7 +5,8 @@
     "kg": "kg",
     "minKg": "min. {{count}} kg",
     "minItem_one": "min. {{count}} Stück",
-    "minItem_other": "min. {{count}} Stück"
+    "minItem_other": "min. {{count}} Stück",
+    "delay": "Bearbeitungszeit: {{hours}} h"
   },
   "fulfillment": {
     "homeShort": "Zuhause",
@@ -249,7 +250,16 @@
     "noResults": "Keine Treffer",
     "noResultsSub": "Versuchen Sie einen anderen Suchbegriff",
     "order": "Bestellen",
-    "perPiece": "/ Stück"
+    "perPiece": "/ Stück",
+    "filterType": "Art",
+    "filterAll": "Alle",
+    "filterPerKg": "Nach Gewicht",
+    "filterPerItem": "Pro Stück",
+    "filterFlat": "Optionen",
+    "priceLabel": "Preis",
+    "priceAny": "Alle Preise",
+    "priceUpTo": "≤ {{max}} €",
+    "clearFilters": "Filter zurücksetzen"
   },
   "auth": {
     "loginTitle": "Anmelden",
@@ -379,7 +389,8 @@
     "logout": "Abmelden",
     "backOffice": "Backoffice",
     "roleAdmin": "Admin",
-    "roleStaff": "Team"
+    "roleStaff": "Team",
+    "messages": "Nachrichten"
   },
   "orders": {
     "title": "Meine Bestellungen",
@@ -938,7 +949,12 @@
       "markPaidMethodSection": "Einnahmeart",
       "markPaidMethodCash": "Barzahlung",
       "markPaidMethodTerminal": "Kartenterminal (vor Ort)",
-      "markPaidConfirm": "Zahlung bestätigen"
+      "markPaidConfirm": "Zahlung bestätigen",
+      "filterDateFrom": "Von",
+      "filterDateTo": "Bis",
+      "filterServicePlaceholder": "Alle Dienste",
+      "filterPaymentPlaceholder": "Alle Zahlungen",
+      "resetFilters": "Zurücksetzen"
     },
     "staffOrderDetail": {
       "title": "Bestelldetails",
@@ -956,7 +972,8 @@
       "refundModalManualHint": "Beschreiben Sie, wie die Rückerstattung erfolgte (z. B. Barzahlung an der Theke).",
       "refundNotePlaceholder": "Hinweis (optional)",
       "refundConfirm": "Rückerstattung bestätigen",
-      "refundSuccess": "Rückerstattung erfasst."
+      "refundSuccess": "Rückerstattung erfasst.",
+      "onsiteReceptionOnly": "Nur Empfangsmitarbeiter (oder ein Administrator) können eine Zahlung vor Ort erfassen."
     },
     "rescheduleModal": {
       "title": "Termin verschieben",
@@ -979,14 +996,14 @@
       "csvFilename": "aktivitaetsbericht.csv",
       "loadError": "Berichte konnten nicht geladen werden.",
       "noData": "Keine Daten gefunden.",
-      "kpiRevenue": "Umsatz (30 Tage)",
-      "kpiRevenueHint": "Erfolgreiche Zahlungen (erstellt oder bezahlt in den letzten 30 Tagen)",
+      "kpiRevenue": "Umsatz",
+      "kpiRevenueHint": "Erfolgreiche Zahlungen im ausgewählten Zeitraum",
       "kpiDelivered": "Gelieferte Bestellungen",
-      "kpiDeliveredHint": "Als geliefert markierte Bestellungen (gesamt)",
+      "kpiDeliveredHint": "Im ausgewählten Zeitraum gelieferte Bestellungen",
       "kpiActiveUsers": "Aktive Konten",
-      "kpiActiveUsersHint": "Benutzer mit aktiviertem Konto",
-      "chartRevenueTitle": "Umsatz nach Monat",
-      "chartRevenueSubtitle": "Erfolgreiche Zahlungen – letzte 6 Monate",
+      "kpiActiveUsersHint": "Benutzer, deren Konto derzeit aktiviert ist",
+      "chartRevenueTitle": "Umsatz",
+      "chartRevenueSubtitle": "Erfolgreiche Zahlungen im Zeitraum",
       "chartServicesTitle": "Leistungen (Bestellpositionen)",
       "chartServicesSubtitle": "Ungefähre Verteilung nach Menge (%)",
       "noPaymentsPeriod": "In diesem Zeitraum keine erfolgreichen Zahlungen.",
@@ -1004,7 +1021,15 @@
       "csvShare": "Anteil",
       "otherService": "Sonstiges",
       "printDocumentTitle": "Aktivitätsbericht — NHCWash",
-      "printGeneratedOn": "Erstellt am {{date}}"
+      "printGeneratedOn": "Erstellt am {{date}}",
+      "rangeFrom": "Von",
+      "rangeTo": "Bis",
+      "presetLast30": "Letzte 30 Tage",
+      "presetThisMonth": "Dieser Monat",
+      "presetLastMonth": "Letzter Monat",
+      "presetThisYear": "Dieses Jahr",
+      "rangeInvalid": "Das Startdatum muss vor dem Enddatum liegen.",
+      "periodCsv": "Zeitraum"
     },
     "agoMin": "vor {{count}} Min.",
     "agoHour": "vor {{count}} Std.",
@@ -1014,7 +1039,61 @@
       "statusDeleted": "Gelöscht",
       "restoreAria": "Benutzer wiederherstellen",
       "archiveAria": "Benutzer archivieren (Soft Delete)",
-      "toggleActiveAria": "Anmeldung erlauben oder sperren"
+      "toggleActiveAria": "Anmeldung erlauben oder sperren",
+      "createButton": "Konto erstellen",
+      "createTitle": "Kundenkonto erstellen",
+      "createDescription": "Der Kunde erhält eine E-Mail zum Festlegen seines Passworts. Hier wird kein Passwort eingegeben.",
+      "createConfirm": "Konto erstellen",
+      "createSuccess": "Konto erstellt. Eine E-Mail zum Einrichten des Passworts wurde gesendet.",
+      "createError": "Konto konnte nicht erstellt werden.",
+      "editAria": "Konto bearbeiten",
+      "editTitle": "Konto bearbeiten",
+      "editDescription": "Name, Telefon und Sprache aktualisieren.",
+      "editConfirm": "Speichern",
+      "editSuccess": "Konto aktualisiert.",
+      "editError": "Konto konnte nicht aktualisiert werden.",
+      "resetAria": "Passwort zurücksetzen",
+      "resetTitle": "Passwort zurücksetzen",
+      "resetDescription": "Eine Zurücksetzungs-E-Mail an {{name}} ({{email}}) senden? Der Benutzer wählt ein neues Passwort.",
+      "resetConfirm": "E-Mail senden",
+      "resetSuccess": "Zurücksetzungs-E-Mail gesendet.",
+      "resetError": "Zurücksetzungs-E-Mail konnte nicht gesendet werden.",
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "email": "E-Mail",
+      "phoneOptional": "Telefon (optional)",
+      "language": "Sprache",
+      "emailReadonly": "E-Mail kann nicht geändert werden (Anmeldekennung).",
+      "passwordEmailHint": "Der Administrator legt kein Passwort fest: Der Kunde wählt eines über eine sichere E-Mail.",
+      "cancel": "Abbrechen",
+      "errRequired": "Dieses Feld ist erforderlich.",
+      "errEmail": "Ungültige E-Mail-Adresse.",
+      "phone": "Telefon",
+      "errPhone": "Ungültige Telefonnummer.",
+      "roleLabel": "Kontotyp",
+      "roleClient": "Kunde",
+      "roleEmployee": "Mitarbeiter",
+      "subRoleLabel": "Unterrolle",
+      "subRolePlaceholder": "Unterrolle wählen",
+      "subRole_RECEPTION": "Empfang",
+      "subRole_LIVRAISON": "Lieferung"
+    },
+    "contacts": {
+      "title": "Kontaktnachrichten",
+      "subtitle": "Über das öffentliche Kontaktformular eingegangene Anfragen.",
+      "emptyTitle": "Keine Nachrichten",
+      "emptySub": "Über das Kontaktformular gesendete Anfragen erscheinen hier.",
+      "loadError": "Nachrichten konnten nicht geladen werden.",
+      "markReadError": "Nachricht konnte nicht als gelesen markiert werden.",
+      "colState": "Status",
+      "colName": "Name",
+      "colContact": "Kontakt",
+      "colSubject": "Betreff",
+      "colMessage": "Nachricht",
+      "colDate": "Datum",
+      "stateRead": "Gelesen",
+      "stateUnread": "Ungelesen",
+      "replyByEmail": "Per E-Mail antworten"
     }
   },
   "forgotPassword": {
@@ -1054,7 +1133,10 @@
     "message": "Nachricht",
     "submit": "Nachricht senden",
     "submitting": "Wird gesendet…",
-    "requiredHint": "Alle Felder sind Pflichtfelder."
+    "requiredHint": "Name, Betreff und Nachricht sind erforderlich; geben Sie eine E-Mail oder Telefonnummer an.",
+    "phone": "Telefon (optional)",
+    "emailOrPhoneRequired": "Bitte geben Sie eine E-Mail oder eine Telefonnummer an.",
+    "rateLimited": "Zu viele Versuche, bitte versuchen Sie es gleich noch einmal."
   },
   "placeholder": {
     "sub": "Diese Seite ist bald verfügbar.",
@@ -1074,5 +1156,11 @@
   "Traitement spécial": "Spezialbehandlung",
   "Taches tenaces et détachage professionnel.": "Hartnäckige Flecken und professionelle Fleckenentfernung.",
   "Retouches": "Änderungen",
-  "Ourlets, fermetures, petites réparations.": "Säume, Reißverschlüsse, kleine Reparaturen."
+  "Ourlets, fermetures, petites réparations.": "Säume, Reißverschlüsse, kleine Reparaturen.",
+  "paymentMode": {
+    "ONLINE": "Online-Karte",
+    "CASH": "Bar (vor Ort)",
+    "POS_TERMINAL": "Terminal (vor Ort)",
+    "UNPAID": "Zahlung ausstehend"
+  }
 }

@@ -5,7 +5,8 @@
     "kg": "kg",
     "minKg": "min. {{count}} kg",
     "minItem_one": "min. {{count}} piece",
-    "minItem_other": "min. {{count}} pieces"
+    "minItem_other": "min. {{count}} pieces",
+    "delay": "Turnaround: {{hours}} h"
   },
   "fulfillment": {
     "homeShort": "Home",
@@ -249,7 +250,16 @@
     "noResults": "No results",
     "noResultsSub": "Try another search term",
     "order": "Order",
-    "perPiece": "/ piece"
+    "perPiece": "/ piece",
+    "filterType": "Type",
+    "filterAll": "All",
+    "filterPerKg": "By weight",
+    "filterPerItem": "Per item",
+    "filterFlat": "Options",
+    "priceLabel": "Price",
+    "priceAny": "Any price",
+    "priceUpTo": "≤ {{max}} €",
+    "clearFilters": "Clear filters"
   },
   "auth": {
     "loginTitle": "Log in",
@@ -379,7 +389,8 @@
     "logout": "Log out",
     "backOffice": "Back office",
     "roleAdmin": "Admin",
-    "roleStaff": "Staff"
+    "roleStaff": "Staff",
+    "messages": "Messages"
   },
   "orders": {
     "title": "My orders",
@@ -938,7 +949,12 @@
       "markPaidMethodSection": "Collection method",
       "markPaidMethodCash": "Cash",
       "markPaidMethodTerminal": "Card terminal (on-site)",
-      "markPaidConfirm": "Confirm payment"
+      "markPaidConfirm": "Confirm payment",
+      "filterDateFrom": "From",
+      "filterDateTo": "To",
+      "filterServicePlaceholder": "All services",
+      "filterPaymentPlaceholder": "All payments",
+      "resetFilters": "Reset"
     },
     "staffOrderDetail": {
       "title": "Order details",
@@ -956,7 +972,8 @@
       "refundModalManualHint": "Describe how the refund was given (e.g. cash handed back at the counter).",
       "refundNotePlaceholder": "Note (optional)",
       "refundConfirm": "Confirm refund",
-      "refundSuccess": "Refund recorded."
+      "refundSuccess": "Refund recorded.",
+      "onsiteReceptionOnly": "Only Reception employees (or an admin) can record an on-site payment."
     },
     "rescheduleModal": {
       "title": "Reschedule appointment",
@@ -979,14 +996,14 @@
       "csvFilename": "activity-report.csv",
       "loadError": "Could not load reports.",
       "noData": "No data found.",
-      "kpiRevenue": "Revenue (30 days)",
-      "kpiRevenueHint": "Succeeded payments (created or paid in the last 30 days)",
+      "kpiRevenue": "Revenue",
+      "kpiRevenueHint": "Successful payments over the selected period",
       "kpiDelivered": "Delivered orders",
-      "kpiDeliveredHint": "Orders marked as delivered (all time)",
+      "kpiDeliveredHint": "Orders delivered over the selected period",
       "kpiActiveUsers": "Active accounts",
-      "kpiActiveUsersHint": "Users with an enabled account",
-      "chartRevenueTitle": "Revenue by month",
-      "chartRevenueSubtitle": "Succeeded payments — last 6 months",
+      "kpiActiveUsersHint": "Users whose account is currently enabled",
+      "chartRevenueTitle": "Revenue",
+      "chartRevenueSubtitle": "Successful payments over the period",
       "chartServicesTitle": "Services (order lines)",
       "chartServicesSubtitle": "Approximate share by quantity (%)",
       "noPaymentsPeriod": "No succeeded payments in this period.",
@@ -1004,7 +1021,15 @@
       "csvShare": "Share",
       "otherService": "Other",
       "printDocumentTitle": "Activity report — NHCWash",
-      "printGeneratedOn": "Generated on {{date}}"
+      "printGeneratedOn": "Generated on {{date}}",
+      "rangeFrom": "From",
+      "rangeTo": "To",
+      "presetLast30": "Last 30 days",
+      "presetThisMonth": "This month",
+      "presetLastMonth": "Last month",
+      "presetThisYear": "This year",
+      "rangeInvalid": "The start date must be before the end date.",
+      "periodCsv": "Period"
     },
     "agoMin": "{{count}} min ago",
     "agoHour": "{{count}}h ago",
@@ -1014,7 +1039,61 @@
       "statusDeleted": "Deleted",
       "restoreAria": "Restore user",
       "archiveAria": "Archive user (soft delete)",
-      "toggleActiveAria": "Allow or suspend sign-in"
+      "toggleActiveAria": "Allow or suspend sign-in",
+      "createButton": "Create account",
+      "createTitle": "Create a client account",
+      "createDescription": "The client will receive an email to set their password. No password is entered here.",
+      "createConfirm": "Create account",
+      "createSuccess": "Account created. A password-setup email has been sent.",
+      "createError": "Could not create the account.",
+      "editAria": "Edit account",
+      "editTitle": "Edit account",
+      "editDescription": "Update name, phone and language.",
+      "editConfirm": "Save",
+      "editSuccess": "Account updated.",
+      "editError": "Could not update the account.",
+      "resetAria": "Reset password",
+      "resetTitle": "Reset password",
+      "resetDescription": "Send a reset email to {{name}} ({{email}})? The user will choose a new password.",
+      "resetConfirm": "Send email",
+      "resetSuccess": "Reset email sent.",
+      "resetError": "Could not send the reset email.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email",
+      "phoneOptional": "Phone (optional)",
+      "language": "Language",
+      "emailReadonly": "Email cannot be changed (login identifier).",
+      "passwordEmailHint": "No password is set by the admin: the client chooses one via a secure email.",
+      "cancel": "Cancel",
+      "errRequired": "This field is required.",
+      "errEmail": "Invalid email address.",
+      "phone": "Phone",
+      "errPhone": "Invalid phone number.",
+      "roleLabel": "Account type",
+      "roleClient": "Client",
+      "roleEmployee": "Employee",
+      "subRoleLabel": "Sub-role",
+      "subRolePlaceholder": "Choose a sub-role",
+      "subRole_RECEPTION": "Reception",
+      "subRole_LIVRAISON": "Delivery"
+    },
+    "contacts": {
+      "title": "Contact messages",
+      "subtitle": "Requests received via the public contact form.",
+      "emptyTitle": "No messages",
+      "emptySub": "Requests sent through the contact form will appear here.",
+      "loadError": "Could not load messages.",
+      "markReadError": "Could not mark the message as read.",
+      "colState": "State",
+      "colName": "Name",
+      "colContact": "Contact",
+      "colSubject": "Subject",
+      "colMessage": "Message",
+      "colDate": "Date",
+      "stateRead": "Read",
+      "stateUnread": "Unread",
+      "replyByEmail": "Reply by email"
     }
   },
   "forgotPassword": {
@@ -1054,7 +1133,10 @@
     "message": "Message",
     "submit": "Send message",
     "submitting": "Sending…",
-    "requiredHint": "All fields are required."
+    "requiredHint": "Name, subject and message are required; provide an email or a phone number.",
+    "phone": "Phone (optional)",
+    "emailOrPhoneRequired": "Please provide an email or a phone number.",
+    "rateLimited": "Too many attempts, please try again in a moment."
   },
   "placeholder": {
     "sub": "This page will be available soon.",
@@ -1074,5 +1156,11 @@
   "Traitement spécial": "Special treatment",
   "Taches tenaces et détachage professionnel.": "Stubborn stains and professional stain removal.",
   "Retouches": "Alterations",
-  "Ourlets, fermetures, petites réparations.": "Hems, zippers, minor repairs."
+  "Ourlets, fermetures, petites réparations.": "Hems, zippers, minor repairs.",
+  "paymentMode": {
+    "ONLINE": "Online card",
+    "CASH": "Cash (on-site)",
+    "POS_TERMINAL": "Terminal (on-site)",
+    "UNPAID": "Awaiting payment"
+  }
 }
