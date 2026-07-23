@@ -11,6 +11,8 @@ export interface User {
   /** Server path such as `/uploads/avatars/{uuid}.jpg` */
   avatarUrl?: string | null;
   roles: string[];
+  /** EMPLOYEE sub-role (RECEPTION / LIVRAISON); null for clients and admins. */
+  subRole?: string | null;
 }
 
 export interface UserUpdatePayload {
@@ -164,6 +166,18 @@ export interface OrderStatusHistoryDto {
   newStatus: string | null;
   changedBy: string | null;
   changedAt: string | null;
+}
+
+/** GET /api/admin/contacts — ContactMessageDTO */
+export interface ContactMessageDto {
+  id: number;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  subject: string;
+  message: string;
+  createdAt: string | null;
+  read: boolean;
 }
 
 export function orderLineSubtotal(item: OrderItemDto): number {

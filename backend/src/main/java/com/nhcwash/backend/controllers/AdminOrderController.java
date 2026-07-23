@@ -16,6 +16,7 @@ import com.nhcwash.backend.models.dtos.OrderDTO;
 import com.nhcwash.backend.models.dtos.OrderRefundRequestDto;
 import com.nhcwash.backend.models.enumerations.PaymentMethod;
 import com.nhcwash.backend.models.entities.Order;
+import com.nhcwash.backend.services.EmployeePermissionService;
 import com.nhcwash.backend.services.OrderService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,6 +46,7 @@ public class AdminOrderController {
     private static final String DEFAULT_LANG = "fr";
 
     private final OrderService orderService;
+    private final EmployeePermissionService employeePermissionService;
     private final DtoConverter dtoConverter;
 
     /**
@@ -69,6 +71,7 @@ public class AdminOrderController {
             @PathVariable(name = "id") Long id,
             @RequestBody(required = false) MarkAsPaidRequestDto body,
             Authentication authentication) {
+        employeePermissionService.assertCanRecordOnsitePayment(id);
         PaymentMethod method = body != null && body.getMethod() != null ? body.getMethod() : PaymentMethod.CASH;
         String actor = authentication != null ? authentication.getName() : null;
         Order order = orderService.markOrderAsPaidManually(id, method, actor);

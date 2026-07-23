@@ -24,6 +24,7 @@ import com.nhcwash.backend.models.dtos.OrderDTO;
 import com.nhcwash.backend.models.dtos.OrderRefundRequestDto;
 import com.nhcwash.backend.models.dtos.OrderStatusUpdateDTO;
 import com.nhcwash.backend.services.OrderService;
+import com.nhcwash.backend.services.EmployeePermissionService;
 import com.nhcwash.backend.services.PaymentService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -55,6 +56,7 @@ public class EmployeeOrderController {
 
     private final OrderService orderService;
     private final PaymentService paymentService;
+    private final EmployeePermissionService employeePermissionService;
     private final DtoConverter dtoConverter;
 
     @GetMapping
@@ -143,6 +145,7 @@ public class EmployeeOrderController {
             @Parameter(description = "Identifiant de la commande.", example = "1", required = true)
             @PathVariable(name = "id") Long id,
             @Valid @RequestBody ManualPaymentRequest body) {
+        employeePermissionService.assertCanRecordOnsitePayment(id);
         paymentService.recordOnsiteManualPayment(id, body.getMethod());
         var updated = orderService.getOrderForStaff(id);
         return ResponseEntity.ok(dtoConverter.toOrderDto(updated, DEFAULT_LANG));

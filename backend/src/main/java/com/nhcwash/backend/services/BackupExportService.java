@@ -18,12 +18,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.nhcwash.backend.models.dtos.GlobalSettingsDto;
+import com.nhcwash.backend.models.entities.ContactMessage;
 import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.models.entities.OrderItem;
 import com.nhcwash.backend.models.entities.Payment;
 import com.nhcwash.backend.models.entities.ServiceCategory;
 import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.models.enumerations.PricingUnit;
+import com.nhcwash.backend.repositories.ContactMessageRepository;
 import com.nhcwash.backend.repositories.OrderRepository;
 import com.nhcwash.backend.repositories.ServiceCategoryRepository;
 import com.nhcwash.backend.repositories.ServiceRepository;
@@ -45,6 +47,7 @@ public class BackupExportService {
     private final ServiceRepository serviceRepository;
     private final ServiceCategoryRepository serviceCategoryRepository;
     private final com.nhcwash.backend.repositories.ReviewRepository reviewRepository;
+    private final ContactMessageRepository contactMessageRepository;
     private final GlobalSettingsService globalSettingsService;
     private final ObjectMapper objectMapper;
 
@@ -76,6 +79,11 @@ public class BackupExportService {
                 .map(this::reviewToMap)
                 .collect(Collectors.toList());
         root.put("reviews", reviews);
+
+        List<Map<String, Object>> contactMessages = contactMessageRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(this::contactMessageToMap)
+                .collect(Collectors.toList());
+        root.put("contactMessages", contactMessages);
 
         GlobalSettingsDto settingsDto = globalSettingsService.getSettingsDto();
         Map<String, Object> settings = new LinkedHashMap<>();
@@ -232,6 +240,36 @@ public class BackupExportService {
                     orphanReviewEmails.size(), orphanReviewEmails);
         }
 
+        // Contact messages: standalone records (no FK), restored unless an identical row already exists
+        // (matched by createdAt + email + subject) so re-importing the same backup is idempotent.
+        int contactMessagesImported = 0;
+        JsonNode contactMessages = root.path("contactMessages");
+        if (contactMessages.isArray()) {
+            for (JsonNode node : contactMessages) {
+                String name = text(node, "name");
+                String message = text(node, "message");
+                String subject = text(node, "subject");
+                if (name == null || name.isBlank() || message == null || message.isBlank()) {
+                    continue;
+                }
+                String email = text(node, "email");
+                LocalDateTime createdAt = dateOr(node, "createdAt", LocalDateTime.now());
+                if (contactMessageRepository.existsByCreatedAtAndEmailAndSubject(createdAt, email, subject)) {
+                    continue;
+                }
+                ContactMessage cm = new ContactMessage();
+                cm.setName(name.trim());
+                cm.setEmail(email);
+                cm.setPhone(text(node, "phone"));
+                cm.setSubject(subject != null ? subject.trim() : "");
+                cm.setMessage(message.trim());
+                cm.setIsRead(node.path("isRead").asBoolean(false));
+                cm.setCreatedAt(createdAt);
+                contactMessageRepository.save(cm);
+                contactMessagesImported++;
+            }
+        }
+
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("schema", schema);
         summary.put("settingsUpdated", settingsUpdated);
@@ -239,6 +277,7 @@ public class BackupExportService {
         summary.put("servicesImported", servicesImported);
         summary.put("reviewsImported", reviewsImported);
         summary.put("reviewsSkippedOrphan", orphanReviewEmails.size());
+        summary.put("contactMessagesImported", contactMessagesImported);
         summary.put("usersSkipped", root.path("users").size());
         summary.put("ordersSkipped", root.path("orders").size());
         summary.put("note", "Utilisateurs et commandes ne sont pas restaurés (intégrité référentielle / RGPD). "
@@ -247,6 +286,19 @@ public class BackupExportService {
                 SecurityUtils.currentUserEmailOrNull(), settingsUpdated, categoriesCreated, servicesImported,
                 reviewsImported, orphanReviewEmails.size());
         return summary;
+    }
+
+    private Map<String, Object> contactMessageToMap(ContactMessage c) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", c.getId());
+        m.put("name", c.getName());
+        m.put("email", c.getEmail());
+        m.put("phone", c.getPhone());
+        m.put("subject", c.getSubject());
+        m.put("message", c.getMessage());
+        m.put("isRead", Boolean.TRUE.equals(c.getIsRead()));
+        m.put("createdAt", c.getCreatedAt());
+        return m;
     }
 
     private Map<String, Object> reviewToMap(com.nhcwash.backend.models.entities.Review r) {
@@ -346,6 +398,7 @@ public class BackupExportService {
         m.put("lastName", u.getLastName());
         m.put("phone", u.getPhone());
         m.put("role", u.getRole() != null ? u.getRole().getName() : null);
+        m.put("subRole", u.getSubRole() != null ? u.getSubRole().name() : null);
         m.put("isActive", u.getIsActive());
         m.put("isDeleted", u.getIsDeleted());
         m.put("deletedAt", u.getDeletedAt());

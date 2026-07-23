@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.nhcwash.backend.models.dtos.AdminCreateUserDTO;
+import com.nhcwash.backend.models.dtos.AdminUpdateUserDTO;
 import com.nhcwash.backend.models.dtos.AdminUserListDTO;
 import com.nhcwash.backend.models.dtos.DTOConvertor.DtoConverter;
 import com.nhcwash.backend.models.dtos.UserActivePatchDTO;
@@ -122,6 +124,66 @@ public class AdminUserController {
             @PathVariable(name = "id") Long id) {
         User updated = userService.restoreUser(id);
         return ResponseEntity.ok(dtoConverter.toAdminUserListDto(updated));
+    }
+
+    @PostMapping
+    @Operation(
+            summary = "Créer un compte (client ou employé)",
+            description = "Crée un compte CLIENT ou EMPLOYEE (sous-rôle requis pour un employé) et envoie un email "
+                    + "d'initialisation de mot de passe (admin). Aucun mot de passe n'est saisi ni renvoyé."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Compte créé"),
+            @ApiResponse(responseCode = "400", description = "Données invalides, rôle non autorisé ou sous-rôle manquant"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)"),
+            @ApiResponse(responseCode = "409", description = "Email ou téléphone déjà utilisé")
+    })
+    public ResponseEntity<AdminUserListDTO> createUser(@Valid @RequestBody AdminCreateUserDTO dto) {
+        User created = userService.createUserByAdmin(dto);
+        return ResponseEntity.ok(dtoConverter.toAdminUserListDto(created));
+    }
+
+    @PatchMapping("/{id}")
+    @Operation(
+            summary = "Modifier un compte",
+            description = "Met à jour le prénom, le nom, le téléphone et la langue (admin). "
+                    + "L'email et le rôle ne sont pas modifiables ici."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Compte mis à jour"),
+            @ApiResponse(responseCode = "400", description = "Données invalides"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)"),
+            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable"),
+            @ApiResponse(responseCode = "409", description = "Téléphone déjà utilisé")
+    })
+    public ResponseEntity<AdminUserListDTO> updateUser(
+            @Parameter(description = "Identifiant utilisateur.", example = "1", required = true)
+            @PathVariable(name = "id") Long id,
+            @Valid @RequestBody AdminUpdateUserDTO dto) {
+        User updated = userService.adminUpdateUser(id, dto);
+        return ResponseEntity.ok(dtoConverter.toAdminUserListDto(updated));
+    }
+
+    @PostMapping("/{id}/reset-password")
+    @Operation(
+            summary = "Réinitialiser le mot de passe d'un utilisateur",
+            description = "Envoie un email de réinitialisation à l'utilisateur (admin). "
+                    + "Aucun mot de passe n'est saisi ni renvoyé. Réutilise le mécanisme de jeton existant."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Email de réinitialisation déclenché"),
+            @ApiResponse(responseCode = "400", description = "Action non autorisée (compte propre)"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)"),
+            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable")
+    })
+    public ResponseEntity<Void> resetPassword(
+            @Parameter(description = "Identifiant utilisateur.", example = "1", required = true)
+            @PathVariable(name = "id") Long id) {
+        userService.adminResetPassword(id, currentUserId());
+        return ResponseEntity.noContent().build();
     }
 
     private Long currentUserId() {

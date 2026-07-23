@@ -33,6 +33,13 @@ import { toast } from "@/components/ui/sonner";
 import { Pagination } from "@/components/ui/pagination";
 import { formatOrderBackofficeDateTime, orderPaymentStatusCell } from "@/components/backoffice/OrderBackofficeDisplay";
 import { PAYMENT_STATUS_FILTER_REFUNDED } from "@/constants/staffOrderStatuses";
+import { filterStaffOrders, distinctServiceNames } from "@/lib/staffOrderFilter";
+import type { OrderPaymentMode } from "@/lib/orderPaymentMode";
+import { useAuth } from "@/auth/AuthContext";
+import { canRecordOnsitePayment } from "@/auth/roles";
+
+/** Payment-mode filter options (aligned with {@link OrderPaymentMode}). */
+const PAYMENT_MODE_OPTIONS: OrderPaymentMode[] = ["ONLINE", "CASH", "POS_TERMINAL", "UNPAID"];
 
 /** Strict fulfillment enums for staff row + filter (no PAID — duplicates PROCESSING label in FR). */
 const STATUS_OPTIONS = ["PENDING", "RECEIVED", "PROCESSING", "READY", "DELIVERED", "CANCELLED"] as const;
@@ -66,10 +73,16 @@ function canMarkManualPaid(o: OrderDto): boolean {
 
 export default function OrdersManagement() {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const canRecordOnsite = canRecordOnsitePayment(user?.roles, user?.subRole);
   const queryClient = useQueryClient();
   const orderScanner = useOrderScannerTrigger();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [serviceFilter, setServiceFilter] = useState<string>("ALL");
+  const [paymentModeFilter, setPaymentModeFilter] = useState<string>("ALL");
   const [currentPage, setCurrentPage] = useState(1);
   const [updatingOrderId, setUpdatingOrderId] = useState<number | null>(null);
   const [markPaidTarget, setMarkPaidTarget] = useState<OrderDto | null>(null);
@@ -97,29 +110,41 @@ export default function OrdersManagement() {
           : t("backoffice.ordersManagement.noOrders")
       : null;
 
-  const filteredOrders = useMemo(() => {
-    return orders.filter((o) => {
-      const cmd = `CMD-${String(o.id).padStart(3, "0")}`;
-      const matchSearch =
-        !search ||
-        cmd.toLowerCase().includes(search.toLowerCase()) ||
-        String(o.id).includes(search) ||
-        orderClientDisplayName(o).toLowerCase().includes(search.toLowerCase());
-      const matchStatus =
-        statusFilter === "ALL"
-          ? true
-          : statusFilter === PAYMENT_STATUS_FILTER_REFUNDED
-            ? (o.paymentStatus ?? "").toUpperCase() === PAYMENT_STATUS_FILTER_REFUNDED
-            : statusFilter === "PROCESSING"
-              ? (o.status === "PROCESSING" || o.status === "PAID")
-              : o.status === statusFilter;
-      return matchSearch && matchStatus;
-    });
-  }, [orders, search, statusFilter]);
+  const serviceOptions = useMemo(() => distinctServiceNames(orders), [orders]);
+
+  const filteredOrders = useMemo(
+    () =>
+      filterStaffOrders(orders, {
+        search,
+        status: statusFilter,
+        dateFrom: dateFrom || null,
+        dateTo: dateTo || null,
+        serviceName: serviceFilter,
+        paymentMode: paymentModeFilter as "ALL" | OrderPaymentMode,
+      }),
+    [orders, search, statusFilter, dateFrom, dateTo, serviceFilter, paymentModeFilter],
+  );
+
+  const filtersActive =
+    search !== "" ||
+    statusFilter !== "ALL" ||
+    dateFrom !== "" ||
+    dateTo !== "" ||
+    serviceFilter !== "ALL" ||
+    paymentModeFilter !== "ALL";
+
+  const resetFilters = () => {
+    setSearch("");
+    setStatusFilter("ALL");
+    setDateFrom("");
+    setDateTo("");
+    setServiceFilter("ALL");
+    setPaymentModeFilter("ALL");
+  };
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, statusFilter]);
+  }, [search, statusFilter, dateFrom, dateTo, serviceFilter, paymentModeFilter]);
 
   const ITEMS_PER_PAGE = 10;
   const totalPages = Math.ceil(filteredOrders.length / ITEMS_PER_PAGE);
@@ -188,31 +213,92 @@ export default function OrdersManagement() {
               <p className="py-14 text-center text-sm text-muted-foreground">{t("backoffice.ordersManagement.noOrders")}</p>
             ) : null}
             {!loading && !error && orders.length > 0 ? (
-              <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-card sm:flex-row sm:items-center">
-                <div className="relative max-w-md flex-1">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder={t("backoffice.ordersManagement.searchPlaceholder")}
-                    className="pl-10"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    disabled={loading}
-                  />
+              <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-card">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <div className="relative max-w-md flex-1">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder={t("backoffice.ordersManagement.searchPlaceholder")}
+                      className="pl-10"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      disabled={loading}
+                    />
+                  </div>
+                  <Select value={statusFilter} onValueChange={setStatusFilter} disabled={loading}>
+                    <SelectTrigger className="w-full sm:w-[220px]">
+                      <SelectValue placeholder={t("backoffice.status")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">{t("backoffice.ordersManagement.filterAll")}</SelectItem>
+                      {STATUS_OPTIONS.map((code) => (
+                        <SelectItem key={code} value={code}>
+                          {t(`status.${code}`, { defaultValue: code })}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value={PAYMENT_STATUS_FILTER_REFUNDED}>{t("paymentStatus.REFUNDED")}</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-                <Select value={statusFilter} onValueChange={setStatusFilter} disabled={loading}>
-                  <SelectTrigger className="w-full sm:w-[220px]">
-                    <SelectValue placeholder={t("backoffice.status")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ALL">{t("backoffice.ordersManagement.filterAll")}</SelectItem>
-                    {STATUS_OPTIONS.map((code) => (
-                      <SelectItem key={code} value={code}>
-                        {t(`status.${code}`, { defaultValue: code })}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value={PAYMENT_STATUS_FILTER_REFUNDED}>{t("paymentStatus.REFUNDED")}</SelectItem>
-                  </SelectContent>
-                </Select>
+                <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="orders-date-from" className="text-xs text-muted-foreground">
+                      {t("backoffice.ordersManagement.filterDateFrom")}
+                    </Label>
+                    <Input
+                      id="orders-date-from"
+                      type="date"
+                      className="w-[150px]"
+                      value={dateFrom}
+                      max={dateTo || undefined}
+                      onChange={(e) => setDateFrom(e.target.value)}
+                      disabled={loading}
+                    />
+                    <Label htmlFor="orders-date-to" className="text-xs text-muted-foreground">
+                      {t("backoffice.ordersManagement.filterDateTo")}
+                    </Label>
+                    <Input
+                      id="orders-date-to"
+                      type="date"
+                      className="w-[150px]"
+                      value={dateTo}
+                      min={dateFrom || undefined}
+                      onChange={(e) => setDateTo(e.target.value)}
+                      disabled={loading}
+                    />
+                  </div>
+                  <Select value={serviceFilter} onValueChange={setServiceFilter} disabled={loading}>
+                    <SelectTrigger className="w-full sm:w-[200px]">
+                      <SelectValue placeholder={t("backoffice.ordersManagement.filterServicePlaceholder")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">{t("backoffice.ordersManagement.filterServicePlaceholder")}</SelectItem>
+                      {serviceOptions.map((name) => (
+                        <SelectItem key={name} value={name}>
+                          {name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={paymentModeFilter} onValueChange={setPaymentModeFilter} disabled={loading}>
+                    <SelectTrigger className="w-full sm:w-[200px]">
+                      <SelectValue placeholder={t("backoffice.ordersManagement.filterPaymentPlaceholder")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">{t("backoffice.ordersManagement.filterPaymentPlaceholder")}</SelectItem>
+                      {PAYMENT_MODE_OPTIONS.map((mode) => (
+                        <SelectItem key={mode} value={mode}>
+                          {t(`paymentMode.${mode}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {filtersActive && (
+                    <Button type="button" variant="ghost" size="sm" onClick={resetFilters} disabled={loading}>
+                      {t("backoffice.ordersManagement.resetFilters")}
+                    </Button>
+                  )}
+                </div>
               </div>
             ) : null}
 
@@ -287,7 +373,8 @@ export default function OrdersManagement() {
                                     size="icon"
                                     className="h-8 w-8 shrink-0 border-emerald-600/40 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500/40 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
                                     aria-label={t("backoffice.ordersManagement.markPaidAria")}
-                                    disabled={markPaidSubmitting}
+                                    disabled={markPaidSubmitting || !canRecordOnsite}
+                                    title={!canRecordOnsite ? t("backoffice.staffOrderDetail.onsiteReceptionOnly") : undefined}
                                     onClick={() => {
                                       setMarkPaidMethod("CASH");
                                       setMarkPaidTarget(o);

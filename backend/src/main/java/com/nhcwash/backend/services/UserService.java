@@ -10,10 +10,18 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.security.SecureRandom;
+import java.util.Base64;
+
 import com.nhcwash.backend.models.constants.RoleNames;
+import com.nhcwash.backend.models.dtos.AdminCreateUserDTO;
+import com.nhcwash.backend.models.dtos.AdminUpdateUserDTO;
 import com.nhcwash.backend.models.dtos.UserPatchDTO;
 import com.nhcwash.backend.models.dtos.UserUpdateDTO;
+import com.nhcwash.backend.models.entities.Role;
 import com.nhcwash.backend.models.entities.User;
+import com.nhcwash.backend.models.enumerations.EmployeeSubRole;
+import com.nhcwash.backend.repositories.RoleRepository;
 import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.util.LanguagePreference;
 
@@ -28,6 +36,152 @@ public class UserService {
     private final UserRepository userRepository;
     private final MailService mailService;
     private final PasswordEncoder passwordEncoder;
+    private final RoleRepository roleRepository;
+    private final PasswordResetService passwordResetService;
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
+    /**
+     * A random, unusable bootstrap password (~43 chars, well under BCrypt's 72-byte input limit).
+     * The account holder never receives it — they set a real password via the reset-token email.
+     */
+    private static String randomBootstrapPassword() {
+        byte[] bytes = new byte[32];
+        SECURE_RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    /**
+     * Admin creates a CLIENT account. Bootstraps a random, unusable password and triggers the standard
+     * password-reset email so the user sets their own password; the admin never sees any password.
+     * A {@code role} other than CLIENT is rejected (extension point for A5).
+     */
+    @Transactional
+    public User createUserByAdmin(AdminCreateUserDTO dto) {
+        String email = dto.getEmail() == null ? "" : dto.getEmail().trim();
+        if (email.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "L'email est requis");
+        }
+        String roleName = normalizeCreatableRole(dto.getRole());
+        EmployeeSubRole subRole = resolveSubRoleForRole(roleName, dto.getSubRole());
+
+        if (Boolean.TRUE.equals(userRepository.existsByEmail(email))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "L'email est déjà utilisé");
+        }
+        String phone = dto.getPhone() == null || dto.getPhone().isBlank() ? null : dto.getPhone().trim();
+        if (phone != null && userRepository.existsByPhone(phone)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce numéro de téléphone est déjà utilisé");
+        }
+
+        User user = new User();
+        user.setEmail(email);
+        user.setFirstName(dto.getFirstName().trim());
+        user.setLastName(dto.getLastName().trim());
+        user.setPhone(phone);
+        user.setPreferredLanguage(LanguagePreference.normalize(dto.getPreferredLanguage()));
+        // Random, unusable password — the user sets a real one via the reset-token email below.
+        user.setPasswordHash(passwordEncoder.encode(randomBootstrapPassword()));
+        user.setIsActive(true);
+        user.setSubRole(subRole);
+        final String finalRoleName = roleName;
+        Role role = roleRepository.findByName(finalRoleName).orElseGet(() -> {
+            Role r = new Role();
+            r.setName(finalRoleName);
+            return roleRepository.save(r);
+        });
+        user.setRole(role);
+        User saved = userRepository.save(user);
+        log.info("AUDIT admin-user-create userId={} email={} role={} subRole={}",
+                saved.getUserId(), saved.getEmail(), finalRoleName, subRole);
+
+        // Reuse the existing reset-token flow to let the user choose their password (best-effort email).
+        passwordResetService.requestPasswordReset(saved.getEmail());
+        return saved;
+    }
+
+    /** CLIENT or EMPLOYEE only; ADMIN and unknown roles are rejected. Returns the canonical {@code ROLE_*}. */
+    private static String normalizeCreatableRole(String requested) {
+        String r = requested == null || requested.isBlank() ? RoleNames.CLIENT : requested.trim().toUpperCase();
+        r = r.startsWith("ROLE_") ? r : "ROLE_" + r;
+        if (RoleNames.CLIENT.equals(r)) {
+            return RoleNames.CLIENT;
+        }
+        if (RoleNames.EMPLOYEE.equals(r)) {
+            return RoleNames.EMPLOYEE;
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Rôle non autorisé : seuls CLIENT et EMPLOYEE peuvent être créés ici");
+    }
+
+    /** Sub-role is mandatory for EMPLOYEE and forbidden (nulled) for CLIENT. */
+    private static EmployeeSubRole resolveSubRoleForRole(String roleName, String rawSubRole) {
+        if (!RoleNames.EMPLOYEE.equals(roleName)) {
+            return null;
+        }
+        if (rawSubRole == null || rawSubRole.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Le sous-rôle (RECEPTION / LIVRAISON) est requis pour un employé");
+        }
+        try {
+            return EmployeeSubRole.valueOf(rawSubRole.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sous-rôle invalide");
+        }
+    }
+
+    /** Admin edits name / phone / language, and the sub-role of EMPLOYEE accounts. Email and role stay fixed. */
+    @Transactional
+    public User adminUpdateUser(Long userId, AdminUpdateUserDTO dto) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+
+        String phone = dto.getPhone() == null || dto.getPhone().isBlank() ? null : dto.getPhone().trim();
+        if (phone != null && userRepository.existsByPhoneAndUserIdNot(phone, userId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce numéro de téléphone est déjà utilisé");
+        }
+
+        user.setFirstName(dto.getFirstName().trim());
+        user.setLastName(dto.getLastName().trim());
+        user.setPhone(phone);
+        if (dto.getPreferredLanguage() != null && !dto.getPreferredLanguage().isBlank()) {
+            user.setPreferredLanguage(LanguagePreference.normalize(dto.getPreferredLanguage()));
+        }
+
+        boolean isEmployee = user.getRole() != null && RoleNames.EMPLOYEE.equals(user.getRole().getName());
+        if (isEmployee && dto.getSubRole() != null && !dto.getSubRole().isBlank()) {
+            EmployeeSubRole newSub;
+            try {
+                newSub = EmployeeSubRole.valueOf(dto.getSubRole().trim().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sous-rôle invalide");
+            }
+            if (newSub != user.getSubRole()) {
+                log.info("AUDIT admin-user-subrole-change userId={} from={} to={}",
+                        user.getUserId(), user.getSubRole(), newSub);
+                user.setSubRole(newSub);
+            }
+        }
+
+        User saved = userRepository.save(user);
+        log.info("AUDIT admin-user-update userId={}", saved.getUserId());
+        return saved;
+    }
+
+    /**
+     * Admin triggers a password reset for a user, reusing the same reset-token email as forgot-password.
+     * The admin never sees the value. Blocks self-targeting to prevent lockout.
+     */
+    @Transactional
+    public void adminResetPassword(Long userId, Long actorUserId) {
+        if (actorUserId != null && actorUserId.equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Utilisez votre propre écran de profil pour changer votre mot de passe");
+        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+        passwordResetService.requestPasswordReset(user.getEmail());
+        log.info("AUDIT admin-password-reset by={} target={}", actorUserId, user.getUserId());
+    }
 
     /**
      * Self-service password change for the authenticated user: verifies the current password before

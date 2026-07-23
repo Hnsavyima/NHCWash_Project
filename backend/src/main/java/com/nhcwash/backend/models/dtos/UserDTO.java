@@ -30,4 +30,7 @@ public class UserDTO {
 
     @Schema(description = "Rôles associés au compte.", example = "[\"ROLE_CLIENT\"]")
     private Set<String> roles; // On ne renvoie que les noms des rôles
+
+    /** EMPLOYEE sub-role (RECEPTION / LIVRAISON); null for clients and admins. */
+    private String subRole;
 }

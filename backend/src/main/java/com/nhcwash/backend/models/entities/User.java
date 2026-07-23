@@ -21,6 +21,11 @@ public class User {
     @JoinColumn(name = "role_id", nullable = false)
     private Role role;
 
+    /** Functional sub-role for EMPLOYEE accounts (RECEPTION / LIVRAISON); null for clients and admins. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sub_role", length = 20)
+    private com.nhcwash.backend.models.enumerations.EmployeeSubRole subRole;
+
     @Column(name = "first_name", nullable = false, length = 80)
     private String firstName;
 

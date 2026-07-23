@@ -32,3 +32,15 @@ export function isAdmin(userRoles: string[] | undefined | null): boolean {
 export function isStaff(userRoles: string[] | undefined | null): boolean {
   return hasAnyAppRole(userRoles, ["ADMIN", "EMPLOYEE"]);
 }
+
+/**
+ * On-site payment (E3) permission: admins always; employees only with sub-role RECEPTION.
+ * Mirrors the server-side rule in EmployeePermissionService (the backend remains the source of truth).
+ */
+export function canRecordOnsitePayment(
+  userRoles: string[] | undefined | null,
+  subRole: string | undefined | null,
+): boolean {
+  if (isAdmin(userRoles)) return true;
+  return (subRole ?? "").toUpperCase() === "RECEPTION";
+}

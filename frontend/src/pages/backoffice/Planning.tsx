@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useAuth } from "@/auth/AuthContext";
 import { ApiError } from "@/lib/api";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
 import { getStaffPlanningAppointments, type StaffPlanningAppointmentDto } from "@/services/staffPlanning";
@@ -58,6 +59,7 @@ function calendarClientLine(s: StaffPlanningAppointmentDto): string {
 
 export default function Planning() {
   const { t, i18n } = useTranslation();
+  const { user: planningUser } = useAuth();
   const dateLocale = dateLocaleFromI18n(i18n.language);
   const queryClient = useQueryClient();
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
@@ -122,7 +124,14 @@ export default function Planning() {
       <TooltipProvider delayDuration={200}>
         <div className="space-y-4">
           <div>
-            <h1 className="font-display text-2xl font-bold text-foreground">Planning des collectes</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-2xl font-bold text-foreground">Planning des collectes</h1>
+              {planningUser?.subRole && (
+                <Badge variant="outline">
+                  {t(`backoffice.userManagement.subRole_${planningUser.subRole}`, { defaultValue: planningUser.subRole })}
+                </Badge>
+              )}
+            </div>
             <p className="text-sm text-muted-foreground">Vue des créneaux de collecte et de livraison sur la semaine.</p>
           </div>
 

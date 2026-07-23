@@ -26,6 +26,8 @@ import { ApiError } from "@/lib/api";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
 import { toast } from "@/components/ui/sonner";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/auth/AuthContext";
+import { canRecordOnsitePayment } from "@/auth/roles";
 
 const staffOrderQueryKey = (id: number) => ["staff-order", id] as const;
 
@@ -61,6 +63,8 @@ export default function StaffOrderDetailPage() {
   const isRefunded = order?.paymentStatus?.toUpperCase() === "REFUNDED";
   const isManualPaid =
     order?.paymentMethod === "CASH" || order?.paymentMethod === "POS_TERMINAL";
+  const { user } = useAuth();
+  const canRecordOnsite = canRecordOnsitePayment(user?.roles, user?.subRole);
   const canCollect = Boolean(order && order.status !== "CANCELLED" && !paymentOk);
   const canRefund = Boolean(order && paymentOk && !isRefunded);
 
@@ -242,9 +246,23 @@ export default function StaffOrderDetailPage() {
             </div>
             <div className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:justify-end">
               {canCollect ? (
-                <Button type="button" size="lg" className="w-full shrink-0 sm:w-auto" onClick={() => setModalOpen(true)}>
-                  {t("backoffice.staffOrderDetail.collectPayment")}
-                </Button>
+                <div className="flex w-full flex-col gap-1 sm:w-auto">
+                  <Button
+                    type="button"
+                    size="lg"
+                    className="w-full shrink-0 sm:w-auto"
+                    disabled={!canRecordOnsite}
+                    title={!canRecordOnsite ? t("backoffice.staffOrderDetail.onsiteReceptionOnly") : undefined}
+                    onClick={() => setModalOpen(true)}
+                  >
+                    {t("backoffice.staffOrderDetail.collectPayment")}
+                  </Button>
+                  {!canRecordOnsite && (
+                    <p className="text-xs text-muted-foreground">
+                      {t("backoffice.staffOrderDetail.onsiteReceptionOnly")}
+                    </p>
+                  )}
+                </div>
               ) : null}
               {canRefund ? (
                 <Button

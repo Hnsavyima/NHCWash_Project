@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import com.nhcwash.backend.models.dtos.AdminUserListDTO;
 import com.nhcwash.backend.models.dtos.AppointmentDTO;
 import com.nhcwash.backend.models.dtos.ClosurePeriodDto;
+import com.nhcwash.backend.models.dtos.ContactMessageDTO;
 import com.nhcwash.backend.models.dtos.RecurringSlotTemplateDto;
 import com.nhcwash.backend.models.dtos.InvoiceDTO;
 import com.nhcwash.backend.models.dtos.StaffPlanningAppointmentDTO;
@@ -25,6 +26,7 @@ import com.nhcwash.backend.models.dtos.UserAddressDTO;
 import com.nhcwash.backend.models.dtos.UserDTO;
 import com.nhcwash.backend.models.entities.Appointment;
 import com.nhcwash.backend.models.entities.ClosurePeriod;
+import com.nhcwash.backend.models.entities.ContactMessage;
 import com.nhcwash.backend.models.entities.Invoice;
 import com.nhcwash.backend.models.entities.RecurringSlotTemplate;
 import com.nhcwash.backend.models.entities.InvoiceLine;
@@ -60,6 +62,7 @@ public class DtoConverter {
                 ? Set.of(user.getRole().getName())
                 : Set.of();
         dto.setRoles(roleNames);
+        dto.setSubRole(user.getSubRole() != null ? user.getSubRole().name() : null);
 
         return dto;
     }
@@ -304,7 +307,10 @@ public class DtoConverter {
         dto.setEmail(user.getEmail());
         dto.setFirstName(user.getFirstName());
         dto.setLastName(user.getLastName());
+        dto.setPhone(user.getPhone());
+        dto.setPreferredLanguage(user.getPreferredLanguage());
         dto.setRoles(user.getRole() != null ? Set.of(user.getRole().getName()) : Set.of());
+        dto.setSubRole(user.getSubRole() != null ? user.getSubRole().name() : null);
         dto.setActive(Boolean.TRUE.equals(user.getIsActive()));
         dto.setDeleted(Boolean.TRUE.equals(user.getIsDeleted()) || user.getDeletedAt() != null);
         dto.setDeletedAt(user.getDeletedAt());
@@ -405,6 +411,19 @@ public class DtoConverter {
         dto.setEdited(r.isEdited());
         dto.setCreatedAt(r.getCreatedAt() != null ? r.getCreatedAt().toString() : null);
         dto.setUpdatedAt(r.getUpdatedAt() != null ? r.getUpdatedAt().toString() : null);
+        return dto;
+    }
+
+    public ContactMessageDTO toContactMessageDto(ContactMessage c) {
+        ContactMessageDTO dto = new ContactMessageDTO();
+        dto.setId(c.getId());
+        dto.setName(c.getName());
+        dto.setEmail(c.getEmail());
+        dto.setPhone(c.getPhone());
+        dto.setSubject(c.getSubject());
+        dto.setMessage(c.getMessage());
+        dto.setCreatedAt(c.getCreatedAt() != null ? c.getCreatedAt().toString() : null);
+        dto.setRead(Boolean.TRUE.equals(c.getIsRead()));
         return dto;
     }
 }

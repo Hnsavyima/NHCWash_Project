@@ -13,7 +13,13 @@ public class AdminUserListDTO {
     private String email;
     private String firstName;
     private String lastName;
+    /** Optional; enables the admin edit form to prefill. */
+    private String phone;
+    /** UI/email locale (FR/EN/NL/DE). */
+    private String preferredLanguage;
     private Set<String> roles;
+    /** EMPLOYEE sub-role (RECEPTION / LIVRAISON); null for clients and admins. */
+    private String subRole;
     private boolean active;
 
     @JsonProperty("isDeleted")
