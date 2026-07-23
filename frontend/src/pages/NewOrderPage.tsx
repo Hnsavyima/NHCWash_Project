@@ -42,6 +42,7 @@ import {
   minQuantityLabel,
   effectiveMinQuantity,
   quantityUnitSuffix,
+  serviceDelayLabel,
 } from "@/lib/pricingUnit";
 import { computeOrderEconomics } from "@/lib/orderEconomics";
 import { ApiError } from "@/lib/api";
@@ -631,6 +632,7 @@ const NewOrderPage = () => {
                   const pu = serviceUnit(svc);
                   const suffix = priceUnitSuffix(t, pu);
                   const minLabel = minQuantityLabel(t, pu, svc.minQuantity);
+                  const delayLabel = serviceDelayLabel(t, svc.estimatedDelayHours);
                   // Express (add-on) is locked until a regular service is selected.
                   const expressLocked = isExpressService(svc) && !hasRegularSelected;
                   return (
@@ -656,6 +658,7 @@ const NewOrderPage = () => {
                           {unitPrice.toFixed(2)}€{suffix ? ` ${suffix}` : ""}
                           {minLabel ? ` — ${minLabel}` : ""}
                         </p>
+                        {delayLabel && <p className="text-xs text-muted-foreground">{delayLabel}</p>}
                         {expressLocked && (
                           expressRemovedNotice ? (
                             <p className="mt-1 flex items-center gap-1 text-xs text-info">

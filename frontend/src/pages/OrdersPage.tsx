@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import ClientLayout from "@/components/layouts/ClientLayout";
 import { orderDisplayTotal, orderServiceSummary, statusBadgeClass, type OrderDto } from "@/types";
 import { getOrders } from "@/services/orders";
+import { orderPaymentModeLabel } from "@/lib/orderPaymentMode";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
 import { Pagination } from "@/components/ui/pagination";
 
@@ -113,6 +114,7 @@ const OrdersPage = () => {
                           <p className="text-xs text-muted-foreground">
                             {orderServiceSummary(order)} • {formatDate(order.createdAt)}
                           </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">{orderPaymentModeLabel(t, order)}</p>
                         </div>
                       </div>
                       <div className="flex min-w-0 flex-1 items-center justify-end gap-6">

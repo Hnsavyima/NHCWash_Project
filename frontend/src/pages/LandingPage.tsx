@@ -11,7 +11,7 @@ import { CompanyBrandName } from "@/components/CompanyBrandName";
 import { Footer } from "@/components/Footer";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { serviceUnitPrice } from "@/types";
-import { serviceUnit, priceUnitSuffix, minQuantityLabel } from "@/lib/pricingUnit";
+import { serviceUnit, priceUnitSuffix, minQuantityLabel, serviceDelayLabel } from "@/lib/pricingUnit";
 
 const serviceIcons = [Shirt, Droplets, Clock];
 
@@ -163,6 +163,7 @@ const LandingPage = () => {
               const price = serviceUnitPrice(s);
               const unit = serviceUnit(s);
               const minLabel = minQuantityLabel(t, unit, s.minQuantity);
+              const delayLabel = serviceDelayLabel(t, s.estimatedDelayHours);
               return (
                 <Link
                   key={s.id}
@@ -177,11 +178,12 @@ const LandingPage = () => {
                   </div>
                   <h3 className="font-display text-lg font-semibold text-foreground">{s.name}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{s.description}</p>
-                  <div className="mt-4 flex items-center justify-between border-t border-border pt-4 text-sm">
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-4 text-sm">
                     <span className="font-semibold text-foreground">
                       {t("landing.priceFrom")} {price.toFixed(2)}€{priceUnitSuffix(t, unit) ? ` ${priceUnitSuffix(t, unit)}` : ""}
                       {minLabel ? ` — ${minLabel}` : ""}
                     </span>
+                    {delayLabel && <span className="shrink-0 text-xs text-muted-foreground">{delayLabel}</span>}
                   </div>
                 </Link>
               );

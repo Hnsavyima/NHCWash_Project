@@ -45,3 +45,15 @@ export function effectiveMinQuantity(s: Pick<ServiceDto, "pricingUnit" | "minQua
 export function quantityUnitSuffix(t: TFunction, unit: PricingUnit): string {
   return unit === "PER_KG" ? String(t("units.kg")) : "";
 }
+
+/**
+ * Estimated-turnaround label for a service card, e.g. "Délai : 48 h".
+ * Returns null when the service has no positive delay (so nothing is rendered).
+ */
+export function serviceDelayLabel(
+  t: TFunction,
+  estimatedDelayHours: number | null | undefined,
+): string | null {
+  if (estimatedDelayHours == null || estimatedDelayHours <= 0) return null;
+  return String(t("units.delay", { hours: estimatedDelayHours }));
+}

@@ -2,6 +2,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { Shirt, Droplets, Clock, Sparkles, Wind, Scissors, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useTranslation } from "react-i18next";
 import { PageSeo } from "@/components/seo/PageSeo";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -9,17 +16,31 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getServices } from "@/services/services";
 import { serviceUnitPrice } from "@/types";
-import { serviceUnit, priceUnitSuffix, minQuantityLabel } from "@/lib/pricingUnit";
+import { serviceUnit, priceUnitSuffix, minQuantityLabel, serviceDelayLabel } from "@/lib/pricingUnit";
+import { filterCatalogServices, type CatalogUnitFilter } from "@/lib/serviceCatalogFilter";
 import { useAuth } from "@/auth/AuthContext";
 import { CompanyBrandName } from "@/components/CompanyBrandName";
 
 const icons = [Shirt, Droplets, Clock, Sparkles, Wind, Scissors];
+
+/** "ALL" plus each concrete billing unit; FLAT groups the flat-rate options (e.g. Express). */
+const UNIT_FILTERS: CatalogUnitFilter[] = ["ALL", "PER_KG", "PER_ITEM", "FLAT"];
+const UNIT_FILTER_LABEL_KEY: Record<CatalogUnitFilter, string> = {
+  ALL: "services.filterAll",
+  PER_KG: "services.filterPerKg",
+  PER_ITEM: "services.filterPerItem",
+  FLAT: "services.filterFlat",
+};
+/** Inclusive max-price ceilings (€); "ANY" removes the ceiling. */
+const PRICE_CEILINGS = [5, 10, 20, 50] as const;
 
 const ServicesPage = () => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const [search, setSearch] = useState("");
+  const [unitFilter, setUnitFilter] = useState<CatalogUnitFilter>("ALL");
+  const [priceFilter, setPriceFilter] = useState<string>("ANY");
   const lang = (i18n.language || "fr").slice(0, 2);
 
   const { data: services = [], isLoading, error } = useQuery({
@@ -27,7 +48,6 @@ const ServicesPage = () => {
     queryFn: () => getServices(lang),
   });
 
-  const q = search.toLowerCase().trim();
   const goOrderService = (serviceId: number) => {
     if (authLoading) return;
     const target = `/dashboard/new-order?preselect=${serviceId}`;
@@ -38,13 +58,15 @@ const ServicesPage = () => {
     navigate(`/login?redirect=${encodeURIComponent(target)}`);
   };
 
-  const filtered = services.filter((s) => {
-    if (!q) return true;
-    // name/description are already resolved to the current language server-side (?lang).
-    const name = (s.name || "").toLowerCase();
-    const desc = (s.description || "").toLowerCase();
-    return name.includes(q) || desc.includes(q);
-  });
+  const maxPrice = priceFilter === "ANY" ? null : Number(priceFilter);
+  const filtersActive = search.trim() !== "" || unitFilter !== "ALL" || priceFilter !== "ANY";
+  const clearFilters = () => {
+    setSearch("");
+    setUnitFilter("ALL");
+    setPriceFilter("ANY");
+  };
+
+  const filtered = filterCatalogServices(services, { query: search, unit: unitFilter, maxPrice });
 
   return (
     <div className="min-h-screen bg-background">
@@ -77,15 +99,52 @@ const ServicesPage = () => {
           <p className="mt-2 text-muted-foreground">{t("services.subtitle")}</p>
         </div>
 
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="relative max-w-sm flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder={t("services.searchPlaceholder")}
-              className="pl-10"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+        <div className="mb-8 space-y-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="relative max-w-sm flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder={t("services.searchPlaceholder")}
+                className="pl-10"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">{t("services.priceLabel")}</span>
+              <Select value={priceFilter} onValueChange={setPriceFilter}>
+                <SelectTrigger className="w-[160px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ANY">{t("services.priceAny")}</SelectItem>
+                  {PRICE_CEILINGS.map((max) => (
+                    <SelectItem key={max} value={String(max)}>
+                      {t("services.priceUpTo", { max })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">{t("services.filterType")}</span>
+            {UNIT_FILTERS.map((u) => (
+              <Button
+                key={u}
+                type="button"
+                size="sm"
+                variant={unitFilter === u ? "default" : "outline"}
+                onClick={() => setUnitFilter(u)}
+              >
+                {t(UNIT_FILTER_LABEL_KEY[u])}
+              </Button>
+            ))}
+            {filtersActive && (
+              <Button type="button" size="sm" variant="ghost" onClick={clearFilters}>
+                {t("services.clearFilters")}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -105,6 +164,11 @@ const ServicesPage = () => {
             <Search className="h-12 w-12 text-muted-foreground/50" />
             <h3 className="mt-4 font-display text-lg font-semibold text-foreground">{t("services.noResults")}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{t("services.noResultsSub")}</p>
+            {filtersActive && (
+              <Button type="button" variant="outline" size="sm" className="mt-4" onClick={clearFilters}>
+                {t("services.clearFilters")}
+              </Button>
+            )}
           </div>
         ) : (
           !isLoading &&
@@ -115,6 +179,7 @@ const ServicesPage = () => {
                 const price = serviceUnitPrice(svc);
                 const unit = serviceUnit(svc);
                 const minLabel = minQuantityLabel(t, unit, svc.minQuantity);
+                const delayLabel = serviceDelayLabel(t, svc.estimatedDelayHours);
                 return (
                   <div
                     key={svc.id}
@@ -125,7 +190,7 @@ const ServicesPage = () => {
                     </div>
                     <h3 className="mt-4 font-display text-lg font-semibold text-foreground">{svc.name}</h3>
                     <p className="mt-2 text-sm text-muted-foreground">{svc.description}</p>
-                    <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-4">
                       <div>
                         <span className="text-lg font-bold text-foreground">{price.toFixed(2)}€</span>
                         {priceUnitSuffix(t, unit) && (
@@ -135,6 +200,12 @@ const ServicesPage = () => {
                           <span className="text-sm text-muted-foreground"> — {minLabel}</span>
                         )}
                       </div>
+                      {delayLabel && (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                          <Clock className="h-3.5 w-3.5" aria-hidden />
+                          {delayLabel}
+                        </span>
+                      )}
                     </div>
                     <Button
                       type="button"

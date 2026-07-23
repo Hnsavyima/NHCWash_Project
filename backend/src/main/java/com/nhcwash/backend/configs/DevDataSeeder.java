@@ -71,15 +71,15 @@ public class DevDataSeeder implements CommandLineRunner {
         addService(kilo, "Linge lavé, séché, plié", "Lavage, séchage et pliage de votre linge courant.", bd("5.00"), PricingUnit.PER_KG, 6, 48);
         addService(kilo, "Linge lavé, repassé, plié", "Lavage, repassage soigné puis pliage.", bd("8.00"), PricingUnit.PER_KG, 6, 48);
         addService(kilo, "Repassage seul", "Repassage de votre linge déjà propre.", bd("5.50"), PricingUnit.PER_KG, 4, 48);
-        addService(kilo, "Linge de maison (draps, housses)", "Draps, housses de couette et linge de lit.", bd("4.50"), PricingUnit.PER_KG, 6, 72);
+        addService(kilo, "Linge de maison (draps, housses)", "Draps, housses de couette et linge de lit.", bd("4.50"), PricingUnit.PER_KG, 6, 48);
 
         ServiceCategory piece = category("Pressing à la pièce", "Nettoyage et pressing facturés à la pièce.");
         addService(piece, "Chemise lavée et repassée", "Lavage et repassage à la pièce.", bd("3.50"), PricingUnit.PER_ITEM, null, 48);
-        addService(piece, "Nettoyage à sec — pantalon/jupe", "Nettoyage à sec des pantalons et jupes.", bd("7.00"), PricingUnit.PER_ITEM, null, 72);
-        addService(piece, "Nettoyage à sec — costume 2 pcs", "Nettoyage à sec veste + pantalon.", bd("14.00"), PricingUnit.PER_ITEM, null, 72);
-        addService(piece, "Nettoyage à sec — manteau/robe", "Nettoyage à sec des manteaux et robes.", bd("11.00"), PricingUnit.PER_ITEM, null, 72);
-        addService(piece, "Couette synthétique", "Nettoyage de couette en fibres synthétiques.", bd("18.00"), PricingUnit.PER_ITEM, null, 96);
-        addService(piece, "Couette plumes", "Nettoyage de couette en duvet / plumes.", bd("28.00"), PricingUnit.PER_ITEM, null, 96);
+        addService(piece, "Nettoyage à sec — pantalon/jupe", "Nettoyage à sec des pantalons et jupes.", bd("7.00"), PricingUnit.PER_ITEM, null, 48);
+        addService(piece, "Nettoyage à sec — costume 2 pcs", "Nettoyage à sec veste + pantalon.", bd("14.00"), PricingUnit.PER_ITEM, null, 48);
+        addService(piece, "Nettoyage à sec — manteau/robe", "Nettoyage à sec des manteaux et robes.", bd("11.00"), PricingUnit.PER_ITEM, null, 48);
+        addService(piece, "Couette synthétique", "Nettoyage de couette en fibres synthétiques.", bd("18.00"), PricingUnit.PER_ITEM, null, 48);
+        addService(piece, "Couette plumes", "Nettoyage de couette en duvet / plumes.", bd("28.00"), PricingUnit.PER_ITEM, null, 48);
     }
 
     private ServiceCategory category(String name, String description) {

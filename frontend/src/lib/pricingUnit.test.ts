@@ -6,6 +6,7 @@ import {
   minQuantityLabel,
   effectiveMinQuantity,
   quantityUnitSuffix,
+  serviceDelayLabel,
 } from "./pricingUnit";
 
 beforeAll(async () => {
@@ -62,5 +63,14 @@ describe("quantityUnitSuffix", () => {
     expect(quantityUnitSuffix(i18n.t, "PER_KG")).toBe("kg");
     expect(quantityUnitSuffix(i18n.t, "PER_ITEM")).toBe("");
     expect(quantityUnitSuffix(i18n.t, "FLAT")).toBe("");
+  });
+});
+
+describe("serviceDelayLabel (fr)", () => {
+  it("formats a positive delay and returns null otherwise", () => {
+    expect(serviceDelayLabel(i18n.t, 48)).toBe("Délai : 48 h");
+    expect(serviceDelayLabel(i18n.t, null)).toBeNull();
+    expect(serviceDelayLabel(i18n.t, undefined)).toBeNull();
+    expect(serviceDelayLabel(i18n.t, 0)).toBeNull();
   });
 });
