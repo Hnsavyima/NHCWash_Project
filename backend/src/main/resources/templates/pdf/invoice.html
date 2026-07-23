@@ -1,125 +1,140 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" lang="fr">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8"/>
-  <title th:text="'Facture ' + ${invoiceNumber}">Facture</title>
+  <title th:text="${documentTitle} + ' ' + ${invoiceNumber}">Invoice</title>
   <style type="text/css">
-    @page { size: A4; margin: 18mm 16mm; }
-    body { font-family: Helvetica, Arial, sans-serif; font-size: 10px; color: #1f2937; margin: 0; padding: 0; }
-    .outer { width: 100%; }
-    /* Simulated gradient header (Flying Saucer: avoid CSS linear-gradient) */
-    table.hero { width: 100%; border-collapse: collapse; margin: 0 0 14px 0; }
-    table.hero td { vertical-align: top; color: #ffffff; padding: 18px 20px; }
-    td.hero-left { background-color: #0b5394; width: 58%; }
-    td.hero-right { background-color: #117a65; width: 42%; text-align: right; }
-    .brand { font-size: 22px; font-weight: bold; letter-spacing: -0.02em; }
-    .tagline { margin-top: 6px; font-size: 11px; line-height: 1.35; color: #f8fafc; }
-    .doc-label { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.2em; color: #e2e8f0; }
-    .doc-num { margin-top: 8px; font-size: 15px; font-weight: bold; word-break: break-all; }
-    .company { margin: 0 0 16px 0; font-size: 10px; line-height: 1.5; color: #4b5563; white-space: pre-line; }
-    .vat-inline { font-weight: bold; color: #0b5394; }
-    table.grid { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-    table.grid td { vertical-align: top; width: 50%; padding: 0 8px 0 0; }
-    .lbl { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.08em; color: #0b5394; }
-    .bill-name { margin-top: 8px; font-size: 12px; font-weight: bold; color: #111827; word-wrap: break-word; }
-    .bill-email { margin-top: 4px; font-size: 10px; color: #4b5563; word-break: break-all; }
-    table.meta { width: 100%; border-collapse: collapse; font-size: 10px; }
-    table.meta td { padding: 3px 0; vertical-align: top; }
-    table.meta td.k { width: 42%; text-align: right; padding-right: 8px; color: #6b7280; }
-    table.meta td.v { font-weight: 600; color: #111827; word-wrap: break-word; }
-    table.lines { width: 100%; border-collapse: collapse; margin-top: 6px; }
-    table.lines th { text-align: left; background-color: #eff6ff; color: #0b5394; padding: 8px 6px; font-size: 9px; font-weight: bold;
-      border-bottom: 2px solid #0b5394; }
+    /* Flying Saucer (ITextRenderer): CSS 2.1, table layout only — no gradients/flex/grid/webfonts. */
+    @page { size: A4; margin: 15mm 15mm; }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 10px; color: #1f2933; margin: 0; padding: 0; line-height: 1.5; }
+
+    /* Single brand accent. accent #0f4c81 · ink #1f2933 · muted #6b7280 · hairline #e2e8f0 · soft #f4f7fb */
+
+    /* Header band */
+    table.head { width: 100%; border-collapse: collapse; }
+    table.head td { vertical-align: bottom; padding: 0 0 12px 0; border-bottom: 2px solid #0f4c81; }
+    .wordmark { font-size: 21px; font-weight: bold; color: #0f4c81; letter-spacing: -0.02em; }
+    .tagline { margin-top: 2px; font-size: 9px; color: #6b7280; letter-spacing: 0.02em; }
+    td.head-right { text-align: right; }
+    .doc-label { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.24em; color: #0f4c81; }
+    .doc-num { margin-top: 3px; font-size: 20px; font-weight: bold; color: #1f2933; word-break: break-all; }
+    .doc-date { margin-top: 2px; font-size: 9.5px; color: #6b7280; }
+
+    /* Parties grid */
+    table.parties { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    table.parties td { vertical-align: top; }
+    td.party-left { width: 58%; padding-right: 20px; }
+    td.party-right { width: 42%; }
+    .eyebrow { font-size: 8px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.14em; color: #0f4c81; }
+    .issuer { margin-bottom: 14px; }
+    .issuer .org { margin-top: 3px; font-size: 10px; font-weight: bold; color: #1f2933; }
+    .issuer .line { font-size: 9.5px; color: #6b7280; word-wrap: break-word; }
+    .bill .name { margin-top: 3px; font-size: 13px; font-weight: bold; color: #1f2933; word-wrap: break-word; }
+    .bill .email { margin-top: 2px; font-size: 10px; color: #6b7280; word-break: break-all; }
+
+    /* Summary card */
+    table.summary { width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; }
+    table.summary td { padding: 6px 10px; font-size: 9.5px; border-bottom: 1px solid #eef2f6; }
+    table.summary tr:last-child td { border-bottom: 0; }
+    table.summary td.k { color: #6b7280; width: 45%; }
+    table.summary td.v { text-align: right; font-weight: 600; color: #1f2933; word-wrap: break-word; }
+    .status-chip { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.06em; color: #0f4c81; }
+
+    /* Lines */
+    table.lines { width: 100%; border-collapse: collapse; margin-top: 26px; }
+    table.lines th { text-align: left; padding: 0 8px 7px 8px; font-size: 8px; font-weight: bold; text-transform: uppercase;
+      letter-spacing: 0.1em; color: #6b7280; border-bottom: 1.5px solid #0f4c81; }
     table.lines th.num { text-align: right; }
-    table.lines td { padding: 8px 6px; border-bottom: 1px solid #e5e7eb; }
+    table.lines th.mid { text-align: center; }
+    table.lines td { padding: 9px 8px; border-bottom: 1px solid #e2e8f0; color: #1f2933; }
     table.lines td.num { text-align: right; }
-    .tot-wrap { margin-top: 18px; border-top: 2px solid #e5e7eb; padding-top: 14px; }
-    table.totals { width: 300px; margin-left: auto; border-collapse: collapse; font-size: 10px; }
-    table.totals td { padding: 4px 0; }
-    table.totals td.tot-lbl { text-align: left; color: #6b7280; font-weight: normal; text-transform: none; letter-spacing: normal; }
-    table.totals td.val { text-align: right; font-weight: 600; }
-    .grand-box { margin-top: 10px; padding: 12px 14px; border: 1px solid #d1d5db; background-color: #f3f4f6; border-radius: 4px; }
-    .grand-box table { width: 100%; border-collapse: collapse; }
-    .grand-box td { font-size: 13px; font-weight: bold; color: #111827; }
-    .grand-box td.amt { text-align: right; font-size: 16px; }
-    .footer { margin-top: 20px; font-size: 9px; color: #9ca3af; text-align: center; line-height: 1.4; }
+    table.lines td.mid { text-align: center; color: #6b7280; }
+    table.lines tr.fee td { color: #6b7280; font-style: italic; }
+    .svc { font-weight: 600; color: #1f2933; }
+
+    /* Totals */
+    table.totals { width: 46%; margin-left: 54%; border-collapse: collapse; margin-top: 14px; }
+    table.totals td { padding: 4px 2px; font-size: 10px; }
+    table.totals td.k { text-align: left; color: #6b7280; font-weight: normal; }
+    table.totals td.v { text-align: right; color: #1f2933; }
+    table.totals tr.grand td { border-top: 2px solid #0f4c81; padding-top: 8px; font-size: 13px; font-weight: bold; color: #0f4c81; }
+
+    /* Footer */
+    .footer { margin-top: 26px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 8px; color: #98a2b3;
+      text-align: center; line-height: 1.5; word-break: break-word; }
   </style>
 </head>
 <body>
-<div class="outer">
-  <table class="hero">
+  <table class="head">
     <tr>
-      <td class="hero-left">
-        <div class="brand" th:text="${companyName}">NHCWash</div>
+      <td>
+        <div class="wordmark" th:text="${companyName}">NHCWash</div>
         <div class="tagline" th:text="${tagline}">Pressing &amp; blanchisserie</div>
       </td>
-      <td class="hero-right">
-        <div class="doc-label" th:text="${documentTitle}">FACTURE</div>
+      <td class="head-right">
+        <div class="doc-label" th:text="${documentTitle}">INVOICE</div>
         <div class="doc-num" th:text="${invoiceNumber}">INV-1</div>
+        <div class="doc-date"><span th:text="${metaIssuedLabel}">Issued on</span> <span th:text="${issuedAt}">—</span></div>
       </td>
     </tr>
   </table>
 
-  <div class="company">
-    <span th:utext="${companyAddressHtml}">Adresse</span><br/>
-    <span class="vat-inline" th:text="${companyVat}">N° TVA</span>
-  </div>
-
-  <table class="grid">
+  <table class="parties">
     <tr>
-      <td>
-        <div class="lbl" th:text="${billToLabel}">Facturé à</div>
-        <div class="bill-name" th:text="${customerName}">—</div>
-        <div class="bill-email" th:text="${customerEmail}">—</div>
+      <td class="party-left">
+        <div class="issuer">
+          <div class="eyebrow">NHCWash</div>
+          <div class="org" th:text="${companyName}">NHCWash</div>
+          <div class="line" th:utext="${companyAddressHtml}">Address</div>
+          <div class="line" th:text="${companyVat}">VAT</div>
+        </div>
+        <div class="bill">
+          <div class="eyebrow" th:text="${billToLabel}">Billed to</div>
+          <div class="name" th:text="${customerName}">—</div>
+          <div class="email" th:text="${customerEmail}">—</div>
+        </div>
       </td>
-      <td>
-        <table class="meta">
+      <td class="party-right">
+        <table class="summary">
           <tr>
-            <td class="k" th:text="${metaOrderRefLabel}">Commande</td>
+            <td class="k" th:text="${metaOrderRefLabel}">Order</td>
             <td class="v" th:text="${orderRef}">CMD-001</td>
           </tr>
           <tr>
             <td class="k" th:text="${metaDateLabel}">Date</td>
             <td class="v" th:text="${orderDateStr}">—</td>
           </tr>
-          <tr>
-            <td class="k" th:text="${metaStatusLabel}">Statut</td>
-            <td class="v" th:text="${orderStatusLabel}">—</td>
-          </tr>
-          <tr>
-            <td class="k" th:text="${metaPaymentLabel}">Paiement</td>
-            <td class="v" th:text="${paymentStatusLabel}">—</td>
-          </tr>
           <tr th:if="${paymentMeansVisible}">
-            <td class="k" th:text="${metaPaymentMeansLabel}">Moyen</td>
+            <td class="k" th:text="${metaPaymentMeansLabel}">Payment method</td>
             <td class="v" th:text="${paymentMeansText}">—</td>
           </tr>
-          <tr th:if="${paymentRefVisible}">
-            <td class="k" th:text="${metaPaymentRefLabel}">Réf.</td>
-            <td class="v" th:text="${paymentRefText}">—</td>
+          <tr>
+            <td class="k" th:text="${metaPaymentLabel}">Payment</td>
+            <td class="v" th:text="${paymentStatusLabel}">—</td>
           </tr>
           <tr>
-            <td class="k" th:text="${metaIssuedLabel}">Émis le</td>
-            <td class="v" th:text="${issuedAt}">—</td>
+            <td class="k" th:text="${metaStatusLabel}">Status</td>
+            <td class="v"><span class="status-chip" th:text="${orderStatusLabel}">—</span></td>
           </tr>
         </table>
       </td>
     </tr>
   </table>
 
-  <div class="lbl" th:text="${linesSectionLabel}">Détail</div>
   <table class="lines">
     <thead>
       <tr>
         <th th:text="${colService}">Service</th>
-        <th class="num" style="width:10%;" th:text="${colQty}">Qté</th>
-        <th class="num" style="width:18%;" th:text="${colUnit}">Prix unit.</th>
-        <th class="num" style="width:18%;" th:text="${colLineTotal}">Total ligne</th>
+        <th class="mid" style="width:12%;" th:text="${colUnitLabel}">Unit</th>
+        <th class="num" style="width:8%;" th:text="${colQty}">Qty</th>
+        <th class="num" style="width:18%;" th:text="${colUnit}">Unit price</th>
+        <th class="num" style="width:18%;" th:text="${colLineTotal}">Total</th>
       </tr>
     </thead>
     <tbody>
-      <tr th:each="line : ${lines}">
-        <td th:text="${line.label}">—</td>
+      <tr th:each="line : ${lines}" th:classappend="${line.fee} ? 'fee' : ''">
+        <td class="svc" th:text="${line.label}">—</td>
+        <td class="mid" th:text="${line.unitLabel}">—</td>
         <td class="num" th:text="${line.quantity}">1</td>
         <td class="num" th:text="${#numbers.formatDecimal(line.unitPrice, 1, 2)} + ' €'">0.00 €</td>
         <td class="num" th:text="${#numbers.formatDecimal(line.lineTotal, 1, 2)} + ' €'">0.00 €</td>
@@ -127,28 +142,24 @@
     </tbody>
   </table>
 
-  <div class="tot-wrap">
-    <table class="totals">
-      <tr>
-        <td class="tot-lbl" th:text="${subtotalExVatLabel}">Sous-total HT</td>
-        <td class="val" th:text="${#numbers.formatDecimal(subtotal, 1, 2)} + ' €'">0.00 €</td>
-      </tr>
-      <tr>
-        <td class="tot-lbl" th:text="${vatLineLabel}">TVA</td>
-        <td class="val" th:text="${#numbers.formatDecimal(vatAmount, 1, 2)} + ' €'">0.00 €</td>
-      </tr>
-    </table>
-    <div class="grand-box">
-      <table>
-        <tr>
-          <td th:text="${totalTtcLabel}">Total TTC</td>
-          <td class="amt" th:text="${#numbers.formatDecimal(total, 1, 2)} + ' €'">0.00 €</td>
-        </tr>
-      </table>
-    </div>
-  </div>
+  <table class="totals">
+    <tr>
+      <td class="k" th:text="${subtotalExVatLabel}">Subtotal excl. VAT</td>
+      <td class="v" th:text="${#numbers.formatDecimal(subtotal, 1, 2)} + ' €'">0.00 €</td>
+    </tr>
+    <tr>
+      <td class="k" th:text="${vatLineLabel}">VAT</td>
+      <td class="v" th:text="${#numbers.formatDecimal(vatAmount, 1, 2)} + ' €'">0.00 €</td>
+    </tr>
+    <tr class="grand">
+      <td class="k" style="color:#0f4c81;" th:text="${totalTtcLabel}">Total incl. VAT</td>
+      <td class="v" style="color:#0f4c81;" th:text="${#numbers.formatDecimal(total, 1, 2)} + ' €'">0.00 €</td>
+    </tr>
+  </table>
 
-  <div class="footer" th:text="${footerNote}">Merci</div>
-</div>
+  <div class="footer">
+    <span th:if="${paymentRefVisible}"><span th:text="${metaPaymentRefLabel}">Ref.</span> <span th:text="${paymentRefText}">—</span> · </span>
+    <span th:text="${footerNote}">Thank you</span>
+  </div>
 </body>
 </html>

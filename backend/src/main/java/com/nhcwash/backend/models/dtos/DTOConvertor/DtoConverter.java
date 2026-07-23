@@ -37,6 +37,8 @@ import com.nhcwash.backend.models.entities.TimeSlot;
 import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.models.entities.UserAddress;
 import com.nhcwash.backend.util.LanguagePreference;
+import com.nhcwash.backend.util.TranslationResolver;
+import com.nhcwash.backend.util.TurnaroundCalculator;
 
 @Component
 public class DtoConverter {
@@ -132,11 +134,17 @@ public class DtoConverter {
         ServiceDTO dto = new ServiceDTO();
         dto.setId(s.getServiceId());
         dto.setPrice(s.getBasePrice() != null ? s.getBasePrice().doubleValue() : null);
-        dto.setName(s.getName());
-        dto.setDescription(s.getDescription());
+        // Server-side i18n resolution: requested lang → translation if present, else French base (never blank/key).
+        dto.setName(TranslationResolver.resolve(s.getName(), s.getNameTranslations(), lang));
+        dto.setDescription(TranslationResolver.resolve(s.getDescription(), s.getDescriptionTranslations(), lang));
         dto.setActive(s.getIsActive());
         dto.setCategoryId(s.getCategory() != null ? s.getCategory().getCategoryId() : null);
         dto.setEstimatedDelayHours(s.getEstimatedDelayHours());
+        dto.setPricingUnit(s.getPricingUnit() != null ? s.getPricingUnit().name() : null);
+        dto.setMinQuantity(s.getMinQuantity());
+        dto.setSystemCode(s.getSystemCode());
+        dto.setNameTranslations(s.getNameTranslations());
+        dto.setDescriptionTranslations(s.getDescriptionTranslations());
         return dto;
     }
 
@@ -155,6 +163,8 @@ public class DtoConverter {
         dto.setInstructions(order.getInstructions());
         dto.setImmediateExecutionConsent(order.isImmediateExecutionConsent());
         dto.setCheckoutPaymentMode(order.getCheckoutPaymentMode() != null ? order.getCheckoutPaymentMode().name() : "ONLINE");
+        dto.setFulfillmentMode(order.getFulfillmentMode() != null ? order.getFulfillmentMode().name() : "HOME_DELIVERY");
+        dto.setTurnaroundHours(TurnaroundCalculator.computeTurnaroundHours(order));
         String paymentStatus = "PENDING";
         String paymentMethod = null;
         if (order.getPayments() != null && !order.getPayments().isEmpty()) {
@@ -201,7 +211,15 @@ public class DtoConverter {
 
         List<OrderItemDTO> itemDtos = order.getItems().stream().map(item -> {
             OrderItemDTO itemDto = new OrderItemDTO();
-            itemDto.setServiceName(item.getService() != null ? item.getService().getName() : null);
+            Service svc = item.getService();
+            // serviceName = the immutable French snapshot; resolvedServiceName = live per-language display.
+            // Deleted-service safety: fall back to the captured articleType when the relation is gone.
+            itemDto.setServiceName(item.getArticleType() != null ? item.getArticleType()
+                    : (svc != null ? svc.getName() : null));
+            String resolved = svc != null
+                    ? TranslationResolver.resolve(svc.getName(), svc.getNameTranslations(), lang)
+                    : item.getArticleType();
+            itemDto.setResolvedServiceName(resolved != null ? resolved : item.getArticleType());
             itemDto.setQuantity(item.getQuantity());
             itemDto.setUnitPrice(item.getUnitPriceEstimated() != null
                     ? item.getUnitPriceEstimated().doubleValue() : null);
@@ -301,6 +319,10 @@ public class DtoConverter {
         dto.setOrderId(a.getOrder() != null ? a.getOrder().getOrderId() : null);
         dto.setAppointmentType(a.getAppointmentType() != null ? a.getAppointmentType().name() : null);
         dto.setStatus(a.getStatus() != null ? a.getStatus().name() : null);
+        if (a.getOrder() != null) {
+            dto.setFulfillmentMode(a.getOrder().getFulfillmentMode() != null
+                    ? a.getOrder().getFulfillmentMode().name() : "HOME_DELIVERY");
+        }
         if (a.getSlot() != null) {
             dto.setSlotStartAt(a.getSlot().getStartAt() != null ? a.getSlot().getStartAt().toString() : null);
             dto.setSlotEndAt(a.getSlot().getEndAt() != null ? a.getSlot().getEndAt().toString() : null);
@@ -317,6 +339,72 @@ public class DtoConverter {
                             .filter(x -> x != null && !x.isBlank())
                             .collect(Collectors.joining(", ")));
         }
+        return dto;
+    }
+
+    // ===== Reviews =====
+
+    /** Public display name: first name + last-name initial, e.g. "Marie D." — never the email or full surname. */
+    public static String reviewDisplayName(User u) {
+        if (u == null) {
+            return "Client";
+        }
+        String first = u.getFirstName() != null ? u.getFirstName().trim() : "";
+        String last = u.getLastName() != null ? u.getLastName().trim() : "";
+        if (first.isEmpty() && last.isEmpty()) {
+            return "Client";
+        }
+        String initial = last.isEmpty() ? "" : (" " + Character.toUpperCase(last.charAt(0)) + ".");
+        return (first.isEmpty() ? last : first) + (first.isEmpty() ? "" : initial);
+    }
+
+    public com.nhcwash.backend.models.dtos.ReviewPublicDTO toReviewPublicDto(
+            com.nhcwash.backend.models.entities.Review r) {
+        if (r == null) return null;
+        com.nhcwash.backend.models.dtos.ReviewPublicDTO dto = new com.nhcwash.backend.models.dtos.ReviewPublicDTO();
+        dto.setId(r.getReviewId());
+        dto.setRating(r.getRating() != null ? r.getRating() : 0);
+        dto.setComment(r.getComment());
+        dto.setDisplayName(reviewDisplayName(r.getUser()));
+        dto.setCreatedAt(r.getCreatedAt() != null ? r.getCreatedAt().toString() : null);
+        dto.setEdited(r.isEdited());
+        dto.setVerified(true);
+        return dto;
+    }
+
+    public com.nhcwash.backend.models.dtos.ReviewOwnDTO toReviewOwnDto(
+            com.nhcwash.backend.models.entities.Review r) {
+        if (r == null) return null;
+        com.nhcwash.backend.models.dtos.ReviewOwnDTO dto = new com.nhcwash.backend.models.dtos.ReviewOwnDTO();
+        dto.setId(r.getReviewId());
+        dto.setRating(r.getRating() != null ? r.getRating() : 0);
+        dto.setComment(r.getComment());
+        dto.setStatus(r.getStatus() != null ? r.getStatus().name() : null);
+        dto.setEdited(r.isEdited());
+        dto.setCreatedAt(r.getCreatedAt() != null ? r.getCreatedAt().toString() : null);
+        dto.setUpdatedAt(r.getUpdatedAt() != null ? r.getUpdatedAt().toString() : null);
+        return dto;
+    }
+
+    public com.nhcwash.backend.models.dtos.ReviewAdminDTO toReviewAdminDto(
+            com.nhcwash.backend.models.entities.Review r) {
+        if (r == null) return null;
+        com.nhcwash.backend.models.dtos.ReviewAdminDTO dto = new com.nhcwash.backend.models.dtos.ReviewAdminDTO();
+        dto.setId(r.getReviewId());
+        dto.setRating(r.getRating() != null ? r.getRating() : 0);
+        dto.setComment(r.getComment());
+        dto.setStatus(r.getStatus() != null ? r.getStatus().name() : null);
+        dto.setHiddenReason(r.getHiddenReason());
+        dto.setHiddenAt(r.getHiddenAt() != null ? r.getHiddenAt().toString() : null);
+        if (r.getUser() != null) {
+            User u = r.getUser();
+            dto.setAuthorName(((u.getFirstName() != null ? u.getFirstName() : "") + " "
+                    + (u.getLastName() != null ? u.getLastName() : "")).trim());
+            dto.setAuthorEmail(u.getEmail());
+        }
+        dto.setEdited(r.isEdited());
+        dto.setCreatedAt(r.getCreatedAt() != null ? r.getCreatedAt().toString() : null);
+        dto.setUpdatedAt(r.getUpdatedAt() != null ? r.getUpdatedAt().toString() : null);
         return dto;
     }
 }

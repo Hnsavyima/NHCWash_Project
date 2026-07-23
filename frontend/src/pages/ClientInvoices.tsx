@@ -4,7 +4,6 @@ import { Download, FileText, Loader2 } from "lucide-react";
 import ClientLayout from "@/components/layouts/ClientLayout";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { tCatalog } from "@/i18n/catalog";
 import { orderDisplayTotal, orderServiceSummary, statusBadgeClass, type OrderDto } from "@/types";
 import { isClientInvoiceDownloadAllowed, isOrderInvoiceEligible } from "@/utils/orderStatus";
 import { getOrders, downloadOrderInvoicePdf } from "@/services/orders";
@@ -15,12 +14,13 @@ import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
 
 const ClientInvoices = () => {
   const { t, i18n } = useTranslation();
+  const lang = (i18n.language || "fr").slice(0, 2);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   const { data: orders = [], isLoading, error } = useQuery({
-    queryKey: ["orders"],
-    queryFn: getOrders,
+    queryKey: ["orders", lang],
+    queryFn: () => getOrders(lang),
     refetchOnWindowFocus: true,
   });
 
@@ -128,7 +128,7 @@ const ClientInvoices = () => {
                           CMD-{String(order.id).padStart(3, "0")}
                         </td>
                         <td className="max-w-[220px] truncate px-6 py-4 text-muted-foreground">
-                          {orderServiceSummary(order, (name) => tCatalog(t, name))}
+                          {orderServiceSummary(order)}
                         </td>
                         <td className="px-6 py-4 text-muted-foreground">{formatDate(order.createdAt)}</td>
                         <td className="px-6 py-4">

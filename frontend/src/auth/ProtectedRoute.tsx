@@ -28,7 +28,11 @@ export default function ProtectedRoute({
   }
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    // Preserve the full target (path + query) so the login flow can resume the deep link
+    // (e.g. an order/invoice link opened from an email with no active session).
+    const target = `${location.pathname}${location.search}`;
+    const search = target && target !== "/" ? `?redirect=${encodeURIComponent(target)}` : "";
+    return <Navigate to={`/login${search}`} replace />;
   }
 
   if (allowRoles?.length && !hasAnyAppRole(user.roles, allowRoles)) {

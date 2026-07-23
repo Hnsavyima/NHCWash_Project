@@ -1,13 +1,15 @@
 import { apiRequest, apiRequestBlob } from "@/lib/api";
 import type { CreateOrderPayload, OrderDto } from "@/types";
 
-export async function getOrders(): Promise<OrderDto[]> {
-  return apiRequest<OrderDto[]>("/orders");
+export async function getOrders(lang = "fr"): Promise<OrderDto[]> {
+  const q = new URLSearchParams({ lang });
+  return apiRequest<OrderDto[]>(`/orders?${q.toString()}`);
 }
 
 /** All orders — ADMIN / EMPLOYEE only (`GET /api/employee/orders`). */
-export async function getStaffOrders(): Promise<OrderDto[]> {
-  return apiRequest<OrderDto[]>("/employee/orders");
+export async function getStaffOrders(lang = "fr"): Promise<OrderDto[]> {
+  const q = new URLSearchParams({ lang });
+  return apiRequest<OrderDto[]>(`/employee/orders?${q.toString()}`);
 }
 
 /** Staff: PATCH order lifecycle status (`ROLE_ADMIN` / `ROLE_EMPLOYEE`). */
@@ -18,13 +20,15 @@ export async function updateEmployeeOrderStatus(orderId: number, status: string)
   });
 }
 
-export async function getOrderById(id: number): Promise<OrderDto> {
-  return apiRequest<OrderDto>(`/orders/${id}`);
+export async function getOrderById(id: number, lang = "fr"): Promise<OrderDto> {
+  const q = new URLSearchParams({ lang });
+  return apiRequest<OrderDto>(`/orders/${id}?${q.toString()}`);
 }
 
 /** Single order for staff (`GET /api/employee/orders/:id`). */
-export async function getStaffOrderById(id: number): Promise<OrderDto> {
-  return apiRequest<OrderDto>(`/employee/orders/${id}`);
+export async function getStaffOrderById(id: number, lang = "fr"): Promise<OrderDto> {
+  const q = new URLSearchParams({ lang });
+  return apiRequest<OrderDto>(`/employee/orders/${id}?${q.toString()}`);
 }
 
 /** Staff: resolve `CMD-018` or numeric id (`GET /api/employee/orders/by-reference/:ref`). */

@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { Package, Clock, CheckCircle, TrendingUp, Eye } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStaffOrders } from "@/hooks/useStaffOrders";
-import { tCatalog } from "@/i18n/catalog";
 import {
   formatOrderBackofficeDateTime,
   OrderFulfillmentBadge,
@@ -18,15 +17,15 @@ import { orderClientDisplayName, orderDisplayTotal, orderServiceSummary } from "
 import { isSameLocalCalendarDay } from "@/utils/orderMetrics";
 import { isPaidForRevenue, normalizeOrderStatus } from "@/utils/orderStatus";
 
-/** Dashboard tabs: `value` must match backend {@link OrderDto#status} (never a translated label). */
+/** Dashboard tabs: `value` must match backend {@link OrderDto#status}; `key` is the i18n label key. */
 const ORDER_TABS = [
-  { label: "Tous", value: "ALL" },
-  { label: "En attente", value: "PENDING" },
-  { label: "Reçue", value: "RECEIVED" },
-  { label: "En traitement", value: "PROCESSING" },
-  { label: "Prête", value: "READY" },
-  { label: "Livrée", value: "DELIVERED" },
-  { label: "Annulée", value: "CANCELLED" },
+  { key: "backoffice.filterAll", value: "ALL" },
+  { key: "status.PENDING", value: "PENDING" },
+  { key: "status.RECEIVED", value: "RECEIVED" },
+  { key: "status.PROCESSING", value: "PROCESSING" },
+  { key: "status.READY", value: "READY" },
+  { key: "status.DELIVERED", value: "DELIVERED" },
+  { key: "status.CANCELLED", value: "CANCELLED" },
 ] as const;
 
 function matchesDashboardFulfillmentFilter(order: OrderDto, activeFilter: string): boolean {
@@ -149,7 +148,7 @@ export default function AdminDashboard() {
                   tab.value === activeFilter ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted"
                 }`}
               >
-                {tab.label}
+                {t(tab.key)}
               </button>
             ))}
           </div>
@@ -188,7 +187,7 @@ export default function AdminDashboard() {
                     </td>
                     <td className="px-6 py-4 text-sm text-foreground">{orderClientDisplayName(order)}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">
-                      {orderServiceSummary(order, (name) => tCatalog(t, name))}
+                      {orderServiceSummary(order)}
                     </td>
                     <td className="px-6 py-4 text-sm font-medium text-foreground">
                       {orderDisplayTotal(order).toFixed(2)}€

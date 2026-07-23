@@ -20,12 +20,18 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     long countBySlot_SlotId(Long slotId);
 
+    // Display views exclude CANCELLED appointments (released slots / failed-booking leftovers): the rows stay
+    // in the DB but are display-filtered so they don't appear as ghost stops in the client or staff planning.
     @EntityGraph(attributePaths = {"slot", "order", "address"})
-    @Query("SELECT a FROM Appointment a WHERE a.order.client.userId = :userId ORDER BY a.createdAt DESC")
+    @Query("SELECT a FROM Appointment a WHERE a.order.client.userId = :userId "
+            + "AND a.status <> com.nhcwash.backend.models.enumerations.AppointmentStatus.CANCELLED "
+            + "ORDER BY a.createdAt DESC")
     List<Appointment> findWithDetailsByClientUserId(@Param("userId") Long userId);
 
     @EntityGraph(attributePaths = { "slot", "order", "order.client", "address" })
-    @Query("SELECT a FROM Appointment a ORDER BY a.slot.startAt ASC")
+    @Query("SELECT a FROM Appointment a "
+            + "WHERE a.status <> com.nhcwash.backend.models.enumerations.AppointmentStatus.CANCELLED "
+            + "ORDER BY a.slot.startAt ASC")
     List<Appointment> findAllForStaffPlanning();
 
     @EntityGraph(attributePaths = { "slot", "order", "order.client", "address" })

@@ -274,7 +274,11 @@ export default function Planning() {
                               </td>
                               <td className="py-3 pr-4 font-mono text-xs">CMD-{String(s.orderId).padStart(3, "0")}</td>
                               <td className="py-3 pr-4">{s.clientName ?? "—"}</td>
-                              <td className="py-3 pr-4 text-muted-foreground">{s.addressSummary ?? "—"}</td>
+                              <td className="py-3 pr-4 text-muted-foreground">
+                                {s.fulfillmentMode === "IN_STORE"
+                                  ? t("fulfillment.storeShort")
+                                  : s.addressSummary ?? "—"}
+                              </td>
                               <td className="py-3 pr-3 text-right">
                                 <Button
                                   type="button"

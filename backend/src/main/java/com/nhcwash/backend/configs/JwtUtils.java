@@ -2,6 +2,7 @@ package com.nhcwash.backend.configs;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -13,6 +14,7 @@ import com.nhcwash.backend.models.constants.RoleNames;
 
 import lombok.extern.slf4j.Slf4j;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.ArrayList;
 import java.util.Date;
@@ -28,6 +30,44 @@ public class JwtUtils {
 
     @Value("${nhcwash.app.jwt-expiration-ms}")
     private int jwtExpirationMs;
+
+    /** Longueur minimale du secret : HS256 exige une clé d'au moins 256 bits, soit 32 octets. */
+    private static final int MIN_SECRET_BYTES = 32;
+
+    /**
+     * Refuse le démarrage si le secret JWT est absent, vide ou trop court (fail-fast).
+     *
+     * <p>Auparavant, {@code application.properties} portait un secret par défaut en dur : une
+     * installation sans {@code JWT_SECRET} démarrait silencieusement avec une clé publiquement
+     * connue (versionnée dans git), permettant à quiconque de forger des tokens valides. Le défaut a
+     * été retiré ; cette validation transforme l'échec en message actionnable plutôt qu'en erreur
+     * obscure de résolution de placeholder ou en {@code WeakKeyException} tardive de jjwt.</p>
+     *
+     * <p>Le secret lui-même n'est JAMAIS journalisé ni inclus dans le message d'erreur — seule sa
+     * longueur est mentionnée.</p>
+     *
+     * @throws IllegalStateException si le secret est absent, vide ou fait moins de 256 bits.
+     */
+    @PostConstruct
+    void validateJwtSecret() {
+        if (jwtSecret == null || jwtSecret.isBlank()) {
+            throw new IllegalStateException("""
+                    JWT_SECRET est absent ou vide : l'application ne peut pas démarrer.
+                    Aucun secret par défaut n'est fourni (un défaut en dur serait public via git).
+                    Générer un secret :   openssl rand -base64 48
+                    Puis le renseigner dans backend/.env :   JWT_SECRET=<valeur générée>
+                    (ou via une vraie variable d'environnement, qui reste prioritaire).
+                    Attention : une valeur VIDE dans .env est ignorée et équivaut à un secret absent.""");
+        }
+
+        int lengthBytes = jwtSecret.getBytes(StandardCharsets.UTF_8).length;
+        if (lengthBytes < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "JWT_SECRET est trop court : %d octets fournis, %d minimum (256 bits requis par HS256). "
+                            .formatted(lengthBytes, MIN_SECRET_BYTES)
+                            + "Générer un secret robuste :   openssl rand -base64 48");
+        }
+    }
 
     // Crée une clé sécurisée à partir de la String jwtSecret
     private Key key() {

@@ -123,7 +123,7 @@ export default function UsersManagement() {
       setUsers((prev) => prev.map((u) => (u.id === id ? normalizeRow(updated) : u)));
       toast.success(t("toast.userStatusUpdated"));
     } catch (e) {
-      const msg = e instanceof ApiError ? e.message : "Mise à jour impossible.";
+      const msg = e instanceof ApiError ? e.message : t("toast.updateFailed", { defaultValue: "Mise à jour impossible." });
       setError(msg);
       toast.error(msg);
     } finally {

@@ -28,6 +28,9 @@ export interface UserProfilePatchPayload {
   preferredLanguage?: string;
 }
 
+/** Billing unit for a catalogue service (mirror of backend PricingUnit). */
+export type PricingUnit = "PER_KG" | "PER_ITEM" | "FLAT";
+
 /** GET /api/services — ServiceDTO */
 export interface ServiceDto {
   id: number;
@@ -39,6 +42,15 @@ export interface ServiceDto {
   /** Admin catalogue: category FK for forms. */
   categoryId?: number | null;
   estimatedDelayHours?: number | null;
+  /** Billing unit; defaults to PER_ITEM when absent. */
+  pricingUnit?: PricingUnit | null;
+  /** Minimum orderable quantity (kg or pieces); null = no minimum. */
+  minQuantity?: number | null;
+  /** Stable service identifier (e.g. EXPRESS_24H) — read-only; used to mirror backend scheduling rules. */
+  systemCode?: string | null;
+  /** Admin edit form: per-language name overrides. `name`/`description` are already resolved to `?lang`. */
+  nameTranslations?: Record<string, string> | null;
+  descriptionTranslations?: Record<string, string> | null;
 }
 
 /** GET /api/admin/services/meta/categories */
@@ -55,6 +67,13 @@ export interface ServiceUpsertPayload {
   categoryId: number;
   estimatedDelayHours?: number | null;
   active?: boolean | null;
+  /** Required by the backend (@NotNull). */
+  pricingUnit: PricingUnit;
+  /** Minimum orderable quantity; null/omitted = no minimum. */
+  minQuantity?: number | null;
+  /** Optional per-language overrides ({en,nl,de}); French-only save allowed. */
+  nameTranslations?: Record<string, string> | null;
+  descriptionTranslations?: Record<string, string> | null;
 }
 
 export function serviceUnitPrice(s: ServiceDto): number {
@@ -93,9 +112,17 @@ export interface UserAddressCreatePayload {
 
 /** GET /api/orders — OrderDTO */
 export interface OrderItemDto {
+  /** Immutable French snapshot captured at order creation (articleType). */
   serviceName: string;
+  /** Live per-language display name (falls back to serviceName / snapshot). */
+  resolvedServiceName?: string | null;
   quantity: number;
   unitPrice: number | null;
+}
+
+/** Display name for an order line: live-resolved translation, falling back to the French snapshot. */
+export function orderItemDisplayName(item: OrderItemDto): string {
+  return (item.resolvedServiceName ?? "").trim() || (item.serviceName ?? "").trim();
 }
 
 /** Public reference in emails / QR (matches backend `EmailTemplateService.formatOrderRef`). */
@@ -112,6 +139,8 @@ export interface OrderDto {
   items: OrderItemDto[];
   paymentStatus: string;
   checkoutPaymentMode?: string | null;
+  /** HOME_DELIVERY or IN_STORE (staff planning label). */
+  fulfillmentMode?: string | null;
   /** Succeeded payment method when known (e.g. CARD, CASH, POS_TERMINAL). */
   paymentMethod?: string | null;
   /** Staff listing from GET /api/employee/orders */
@@ -163,25 +192,28 @@ export function orderClientDisplayName(order: OrderDto): string {
 }
 
 /**
- * Builds a comma-separated list of service labels for an order.
- * Pass `translate` (e.g. `(n) => tCatalog(t, n)`) so each name is translated before joining;
- * otherwise raw API names are joined.
+ * Comma-separated list of an order's service labels, using the live per-language name resolved by the
+ * backend (`?lang`), falling back to the French snapshot. No client-side catalog mapping needed.
  */
-export function orderServiceSummary(
-  order: OrderDto,
-  translateServiceName: (raw: string) => string = (s) => s
-): string {
+export function orderServiceSummary(order: OrderDto): string {
   return order.items
-    .map((i) => translateServiceName(i.serviceName ?? ""))
-    .filter((s) => String(s).trim() !== "")
+    .map((i) => orderItemDisplayName(i))
+    .filter((s) => s !== "")
     .join(", ");
 }
 
 export type CheckoutPaymentMode = "ONLINE" | "CASH_ON_SITE";
 
+/** HOME_DELIVERY = collected/delivered at home; IN_STORE = drop-off/pick-up at the shop (no delivery fee). */
+export type FulfillmentMode = "HOME_DELIVERY" | "IN_STORE";
+
 export interface CreateOrderPayload {
   items: { serviceId: number; quantity: number }[];
   instructions?: string;
+  /** Client's current UI language, snapshotted onto the invoice at purchase. */
+  lang?: string;
+  /** Default when omitted: HOME_DELIVERY. */
+  fulfillmentMode?: FulfillmentMode;
   /** Default when omitted: ONLINE (Stripe). */
   checkoutPaymentMode?: CheckoutPaymentMode;
   /**
@@ -325,7 +357,8 @@ export interface AppointmentDto {
 export interface AppointmentBookingPayload {
   orderId: number;
   timeSlotId: number;
-  addressId: number;
+  /** Required for HOME_DELIVERY; omit/null for IN_STORE. */
+  addressId?: number | null;
   type: "PICKUP" | "DELIVERY";
 }
 
@@ -392,6 +425,10 @@ export interface GlobalSettingsDto {
   vatNumber: string;
   openingHoursDescription: string;
   supportEmail: string;
+  /** Order economics; null = rule disabled. Mirror for UX only — backend stays authoritative. */
+  minimumOrderAmount: number | null;
+  deliveryFee: number | null;
+  freeDeliveryThreshold: number | null;
 }
 
 export interface ApiKeyListItemDto {
@@ -407,4 +444,65 @@ export interface CreateApiKeyResponseDto {
   name: string;
   key: string;
   createdAt: string | null;
+}
+
+// ===== Reviews (Phase 5) =====
+export interface ReviewPublicDto {
+  id: number;
+  rating: number;
+  comment: string | null;
+  /** "Marie D." — derived server-side; never full identity/email. */
+  displayName: string;
+  createdAt: string | null;
+  edited: boolean;
+  verified: boolean;
+}
+
+export interface ReviewSummary {
+  average: number;
+  count: number;
+}
+
+export interface ReviewWallDto {
+  content: ReviewPublicDto[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  summary: ReviewSummary;
+}
+
+export interface ReviewOwnDto {
+  id: number;
+  rating: number;
+  comment: string | null;
+  status: string;
+  edited: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+/** GET /api/reviews/me — own review (null if none) + eligibility. */
+export interface MyReviewDto {
+  review: ReviewOwnDto | null;
+  canReview: boolean;
+}
+
+export interface ReviewAdminDto {
+  id: number;
+  rating: number;
+  comment: string | null;
+  status: string;
+  hiddenReason: string | null;
+  hiddenAt: string | null;
+  authorName: string;
+  authorEmail: string;
+  edited: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface ReviewRequestPayload {
+  rating: number;
+  comment?: string | null;
 }

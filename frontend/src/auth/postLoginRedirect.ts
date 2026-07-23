@@ -7,10 +7,16 @@ export function getPostLoginPath(roles: string[] | undefined | null): string {
 }
 
 /**
- * Client-only redirect target from query string. Rejects open redirects (external URLs, //, etc.).
- * Preserves a safe subset of query params on {@code /dashboard} paths: {@code preselect} and {@code service} (numeric ids only).
+ * Sanitize a post-login return destination. Accepts only INTERNAL app routes (relative paths starting
+ * with a single "/") and rejects open redirects (absolute/external URLs, protocol-relative `//`, schemes,
+ * backslash tricks, `..`). The destination page is responsible for its own role/permission handling.
+ *
+ * {@code /dashboard} paths keep a whitelisted subset of query params: {@code preselect} and {@code service}
+ * (numeric ids only), plus {@code download=invoice} (used by the "download invoice" email deep link). Any
+ * other internal route (e.g. the {@code /review} "leave a review" flow, or future flows) is honored
+ * path-only — query/hash are dropped for safety.
  */
-export function safeClientRedirectTarget(redirect: string | null | undefined): string | null {
+export function safeInternalRedirectTarget(redirect: string | null | undefined): string | null {
   if (redirect == null || redirect === "") return null;
   const t = redirect.trim();
   if (!t.startsWith("/") || t.startsWith("//")) return null;
@@ -21,7 +27,11 @@ export function safeClientRedirectTarget(redirect: string | null | undefined): s
   const qIndex = withoutHash.indexOf("?");
   const pathOnly = qIndex === -1 ? withoutHash : withoutHash.slice(0, qIndex);
   if (pathOnly.includes("..")) return null;
-  if (pathOnly !== "/dashboard" && !pathOnly.startsWith("/dashboard/")) return null;
+
+  // Non-/dashboard internal routes are honored path-only (unknown params dropped).
+  if (pathOnly !== "/dashboard" && !pathOnly.startsWith("/dashboard/")) {
+    return pathOnly;
+  }
 
   if (qIndex === -1) {
     return pathOnly;
@@ -37,6 +47,9 @@ export function safeClientRedirectTarget(redirect: string | null | undefined): s
   if (svc && /^\d+$/.test(svc)) {
     out.set("service", svc);
   }
+  if (incoming.get("download") === "invoice") {
+    out.set("download", "invoice");
+  }
   const qs = out.toString();
   return qs ? `${pathOnly}?${qs}` : pathOnly;
 }
@@ -50,22 +63,23 @@ export function sanitizeServiceIdParam(service: string | null | undefined): stri
 
 /**
  * Where to send the user after a successful login (or when already authenticated on /login).
- * Staff always go to the back-office; clients may use a whitelisted `redirect` + optional `service` id.
+ * A valid internal return destination (`redirect`) takes PRIORITY over the role-based default for ALL
+ * roles — the destination page enforces its own permissions. Without a return destination, staff go to
+ * the back-office and clients to their dashboard (unchanged behavior). The `service` id convenience
+ * (→ `preselect`) applies only to `/dashboard` order-flow destinations.
  */
 export function buildPostLoginDestination(
   roles: string[] | undefined | null,
   redirect: string | null | undefined,
   service: string | null | undefined
 ): string {
-  if (isStaff(roles)) {
-    return getPostLoginPath(roles);
-  }
-  const path = safeClientRedirectTarget(redirect);
+  const path = safeInternalRedirectTarget(redirect);
   if (!path) {
     return getPostLoginPath(roles);
   }
+  const isDashboardPath = path === "/dashboard" || path.startsWith("/dashboard");
   const sid = sanitizeServiceIdParam(service);
-  if (!sid) {
+  if (!sid || !isDashboardPath) {
     return path;
   }
   if (path.includes("preselect=") || path.includes("service=")) {

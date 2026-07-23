@@ -181,6 +181,7 @@ public class EmailTemplateService {
         ctx.setVariable("totalAmount", totalStr);
         ctx.setVariable("orderRef", formatOrderRef(order.getOrderId()));
         ctx.setVariable("invoicesUrl", clientInvoicesListUrl(frontendBaseUrl));
+        ctx.setVariable("invoiceUrl", clientOrderInvoiceUrl(frontendBaseUrl, order.getOrderId()));
         ctx.setVariable("ordersUrl", clientOrdersListUrl(frontendBaseUrl));
         ctx.setVariable("orderDetailUrl", clientOrderDetailUrl(frontendBaseUrl, order.getOrderId()));
         return emailTemplateEngine.process("payment_receipt_" + lang, ctx);
@@ -223,6 +224,18 @@ public class EmailTemplateService {
     /** Customer SPA — invoices list ({@code ClientInvoices}). */
     public static String clientInvoicesListUrl(String frontendBaseUrl) {
         return normalizeFrontendBase(frontendBaseUrl) + "/dashboard/invoices";
+    }
+
+    /**
+     * Customer SPA — a specific order's invoice. Points at {@code OrderDetailPage} with a
+     * {@code download=invoice} flag so the authenticated SPA fetches and opens that exact PDF
+     * (the PDF endpoint needs the Bearer token, so a raw API link from an email cannot work).
+     */
+    public static String clientOrderInvoiceUrl(String frontendBaseUrl, Long orderId) {
+        if (orderId == null) {
+            return clientInvoicesListUrl(frontendBaseUrl);
+        }
+        return normalizeFrontendBase(frontendBaseUrl) + "/dashboard/orders/" + orderId + "?download=invoice";
     }
 
     public String renderAccountDeleted(User user, boolean deletedByAdmin) {

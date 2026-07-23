@@ -35,6 +35,12 @@ public class OrderDTO {
     /** {@code ONLINE} or {@code CASH_ON_SITE}; omitted in JSON for legacy rows → treat as online. */
     @Schema(description = "Mode de paiement (ONLINE ou CASH_ON_SITE).", example = "ONLINE")
     private String checkoutPaymentMode;
+    /** {@code HOME_DELIVERY} or {@code IN_STORE}; lets staff distinguish a home round from an in-store drop-off. */
+    @Schema(description = "Mode de remise (HOME_DELIVERY ou IN_STORE).", example = "HOME_DELIVERY")
+    private String fulfillmentMode;
+    /** Minimum hours between pickup end and delivery start = max(estimatedDelayHours) of non-system items, fallback 48. */
+    @Schema(description = "Délai de traitement (heures) entre collecte et livraison.", example = "48")
+    private Integer turnaroundHours;
     /** Payment method of the succeeded payment, when any (e.g. CARD, CASH, POS_TERMINAL). */
     @Schema(description = "Méthode de paiement effective (si payé).", example = "CARD")
     private String paymentMethod;

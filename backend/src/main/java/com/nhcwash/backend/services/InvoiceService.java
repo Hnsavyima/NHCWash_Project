@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -15,8 +16,10 @@ import com.nhcwash.backend.models.entities.Invoice;
 import com.nhcwash.backend.models.entities.InvoiceLine;
 import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.models.entities.OrderItem;
+import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.repositories.InvoiceRepository;
 import com.nhcwash.backend.repositories.OrderRepository;
+import com.nhcwash.backend.util.TranslationResolver;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,7 +27,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class InvoiceService {
 
-    private static final BigDecimal DEFAULT_VAT_RATE_PERCENT = BigDecimal.ZERO;
+    private static final BigDecimal DEFAULT_VAT_RATE_PERCENT = new BigDecimal("21");
 
     private final InvoiceRepository invoiceRepository;
     private final OrderRepository orderRepository;
@@ -54,19 +57,26 @@ public class InvoiceService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Une facture existe déjà pour cette commande");
         }
 
-        BigDecimal subtotal = BigDecimal.ZERO;
+        // Language is snapshotted at creation and never changes on re-download.
+        String invoiceLang = resolveInvoiceLanguage(order);
+
+        // Catalogue prices are VAT-inclusive (TTC): the sum of the order lines IS the amount actually charged.
+        BigDecimal totalTtc = BigDecimal.ZERO;
         List<InvoiceLine> lines = new ArrayList<>();
 
         for (OrderItem item : order.getItems()) {
             InvoiceLine line = new InvoiceLine();
-            String label = item.getArticleType();
-            if (label == null && item.getService() != null) {
-                label = item.getService().getName();
-            }
-            if (label == null) {
-                label = "Article";
+            com.nhcwash.backend.models.entities.Service svc = item.getService();
+            // Snapshot the line label resolved into the invoice language (falls back to French base / articleType).
+            String label;
+            if (svc != null) {
+                label = TranslationResolver.resolve(svc.getName(), svc.getNameTranslations(), invoiceLang);
+            } else {
+                label = item.getArticleType() != null ? item.getArticleType() : "Article";
             }
             line.setLabel(label);
+            line.setPricingUnit(svc != null && svc.getPricingUnit() != null ? svc.getPricingUnit().name() : null);
+            line.setSystemCode(svc != null ? svc.getSystemCode() : null);
             line.setQuantity(item.getQuantity());
 
             BigDecimal unit = item.getUnitPriceEstimated() != null ? item.getUnitPriceEstimated() : BigDecimal.ZERO;
@@ -75,18 +85,23 @@ public class InvoiceService {
                     : unit.multiply(BigDecimal.valueOf(item.getQuantity()));
             line.setUnitPrice(unit);
             line.setLineTotal(lineTotal);
-            subtotal = subtotal.add(lineTotal);
+            totalTtc = totalTtc.add(lineTotal);
             lines.add(line);
         }
 
+        // Break the VAT-inclusive total out into HT + VAT. The charged total is never altered:
+        //   subtotal HT = total / (1 + rate/100), VAT = total - subtotal HT.
         BigDecimal vatRate = DEFAULT_VAT_RATE_PERCENT;
-        BigDecimal vatAmount = subtotal.multiply(vatRate).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        BigDecimal total = subtotal.add(vatAmount);
+        BigDecimal total = totalTtc;
+        BigDecimal divisor = BigDecimal.ONE.add(vatRate.divide(BigDecimal.valueOf(100)));
+        BigDecimal subtotal = total.divide(divisor, 2, RoundingMode.HALF_UP);
+        BigDecimal vatAmount = total.subtract(subtotal);
 
         Invoice invoice = new Invoice();
         invoice.setOrder(order);
         invoice.setInvoiceNumber("INV-" + order.getOrderId());
         invoice.setIssuedAt(LocalDateTime.now());
+        invoice.setLanguage(invoiceLang);
         invoice.setVatRate(vatRate);
         invoice.setSubtotal(subtotal);
         invoice.setVatAmount(vatAmount);
@@ -98,6 +113,19 @@ public class InvoiceService {
         invoice.setLines(lines);
 
         return invoiceRepository.save(invoice);
+    }
+
+    private static final Set<String> SUPPORTED_INVOICE_LANGS = Set.of("fr", "en", "nl", "de");
+
+    /** Invoice language snapshot: order checkout language → client preference → French. */
+    private static String resolveInvoiceLanguage(Order order) {
+        String lang = order.getCheckoutLanguage();
+        if (lang == null || lang.isBlank()) {
+            User client = order.getClient();
+            lang = client != null ? client.getPreferredLanguage() : null;
+        }
+        String normalized = TranslationResolver.normalizeLang(lang);
+        return SUPPORTED_INVOICE_LANGS.contains(normalized) ? normalized : "fr";
     }
 
     @Transactional(readOnly = true)

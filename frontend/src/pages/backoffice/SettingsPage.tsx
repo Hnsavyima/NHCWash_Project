@@ -15,10 +15,31 @@ import { ApiError } from "@/lib/api";
 
 const ADMIN_SETTINGS_QUERY_KEY = ["admin", "globalSettings"] as const;
 
+/** number → input string ("" for null). */
+function numToStr(v: number | null | undefined): string {
+  return v == null ? "" : String(v);
+}
+
+/** input string → number|null; empty or invalid/negative → null (rule disabled). */
+function strToNum(s: string): number | null {
+  const trimmed = s.trim().replace(",", ".");
+  if (trimmed === "") return null;
+  const n = Number(trimmed);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+type EconForm = { minimumOrderAmount: string; deliveryFee: string; freeDeliveryThreshold: string };
+
 export default function SettingsPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<GlobalSettingsDto | null>(null);
+  // Economics values are edited as strings so decimals (e.g. "4.50") type cleanly.
+  const [econ, setEcon] = useState<EconForm>({
+    minimumOrderAmount: "",
+    deliveryFee: "",
+    freeDeliveryThreshold: "",
+  });
 
   const { data, isLoading, error } = useQuery({
     queryKey: ADMIN_SETTINGS_QUERY_KEY,
@@ -28,6 +49,11 @@ export default function SettingsPage() {
   useEffect(() => {
     if (data) {
       setForm({ ...data });
+      setEcon({
+        minimumOrderAmount: numToStr(data.minimumOrderAmount),
+        deliveryFee: numToStr(data.deliveryFee),
+        freeDeliveryThreshold: numToStr(data.freeDeliveryThreshold),
+      });
     }
   }, [data]);
 
@@ -35,6 +61,11 @@ export default function SettingsPage() {
     mutationFn: updateAdminGlobalSettings,
     onSuccess: (saved) => {
       setForm({ ...saved });
+      setEcon({
+        minimumOrderAmount: numToStr(saved.minimumOrderAmount),
+        deliveryFee: numToStr(saved.deliveryFee),
+        freeDeliveryThreshold: numToStr(saved.freeDeliveryThreshold),
+      });
       void queryClient.invalidateQueries({ queryKey: ADMIN_SETTINGS_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: PUBLIC_GLOBAL_SETTINGS_QUERY_KEY });
       toast.success(t("backoffice.globalSettings.saveSuccess"));
@@ -51,7 +82,13 @@ export default function SettingsPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form || saveMutation.isPending) return;
-    saveMutation.mutate(form);
+    const body: GlobalSettingsDto = {
+      ...form,
+      minimumOrderAmount: strToNum(econ.minimumOrderAmount),
+      deliveryFee: strToNum(econ.deliveryFee),
+      freeDeliveryThreshold: strToNum(econ.freeDeliveryThreshold),
+    };
+    saveMutation.mutate(body);
   };
 
   if (error) {
@@ -162,6 +199,49 @@ export default function SettingsPage() {
                   required
                   maxLength={120}
                 />
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-border bg-card p-6 shadow-card">
+              <h2 className="font-display text-lg font-semibold text-foreground">{t("backoffice.settingsForm.economicsSection")}</h2>
+              <p className="mt-1 text-xs text-muted-foreground">{t("backoffice.settingsForm.economicsHint")}</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                <div className="space-y-2">
+                  <Label htmlFor="gs-min-order">{t("backoffice.settingsForm.minimumOrderAmount")}</Label>
+                  <Input
+                    id="gs-min-order"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step={0.01}
+                    value={econ.minimumOrderAmount}
+                    onChange={(e) => setEcon((p) => ({ ...p, minimumOrderAmount: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="gs-delivery-fee">{t("backoffice.settingsForm.deliveryFee")}</Label>
+                  <Input
+                    id="gs-delivery-fee"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step={0.01}
+                    value={econ.deliveryFee}
+                    onChange={(e) => setEcon((p) => ({ ...p, deliveryFee: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="gs-free-threshold">{t("backoffice.settingsForm.freeDeliveryThreshold")}</Label>
+                  <Input
+                    id="gs-free-threshold"
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step={0.01}
+                    value={econ.freeDeliveryThreshold}
+                    onChange={(e) => setEcon((p) => ({ ...p, freeDeliveryThreshold: e.target.value }))}
+                  />
+                </div>
               </div>
             </section>
 

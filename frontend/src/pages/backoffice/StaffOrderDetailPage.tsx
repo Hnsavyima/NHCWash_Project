@@ -18,10 +18,10 @@ import {
   orderClientDisplayName,
   orderComputedSubtotal,
   orderDisplayTotal,
+  orderItemDisplayName,
   orderLineSubtotal,
   statusBadgeClass,
 } from "@/types";
-import { tCatalog } from "@/i18n/catalog";
 import { ApiError } from "@/lib/api";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
 import { toast } from "@/components/ui/sonner";
@@ -50,9 +50,10 @@ export default function StaffOrderDetailPage() {
   const [refundNote, setRefundNote] = useState("");
   const [refundLoading, setRefundLoading] = useState(false);
 
+  const lang = (i18n.language || "fr").slice(0, 2);
   const { data: order, isLoading, error } = useQuery({
-    queryKey: staffOrderQueryKey(orderId),
-    queryFn: () => getStaffOrderById(orderId),
+    queryKey: [...staffOrderQueryKey(orderId), lang],
+    queryFn: () => getStaffOrderById(orderId, lang),
     enabled: Number.isFinite(orderId),
   });
 
@@ -69,7 +70,7 @@ export default function StaffOrderDetailPage() {
       setPayLoading(true);
       try {
         await markOrderAsPaidManually(orderId, method);
-        toast.success("Paiement enregistré avec succès");
+        toast.success(t("toast.paymentRecorded", { defaultValue: "Paiement enregistré avec succès" }));
         await queryClient.invalidateQueries({ queryKey: staffOrderQueryKey(orderId) });
         await queryClient.invalidateQueries({ queryKey: ["staff-orders"] });
         queryClient.invalidateQueries({ queryKey: ["order", orderId] });
@@ -171,9 +172,16 @@ export default function StaffOrderDetailPage() {
               ) : null}
             </div>
           </div>
-          <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${badgeClass}`}>
-            {t(`status.${order.status}`, { defaultValue: order.status })}
-          </span>
+          <div className="flex flex-col items-end gap-2">
+            <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${badgeClass}`}>
+              {t(`status.${order.status}`, { defaultValue: order.status })}
+            </span>
+            <span className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground">
+              {order.fulfillmentMode === "IN_STORE"
+                ? t("newOrder.fulfillmentStoreTitle")
+                : t("newOrder.fulfillmentHomeTitle")}
+            </span>
+          </div>
         </div>
 
         {isRefunded ? (
@@ -211,7 +219,7 @@ export default function StaffOrderDetailPage() {
               <div key={`${item.serviceName}-${idx}`} className="flex items-center justify-between rounded-lg border border-border p-3">
                 <div>
                   <p className="text-sm font-medium text-foreground">
-                    {item.serviceName != null && item.serviceName !== "" ? tCatalog(t, item.serviceName) : "—"}
+                    {orderItemDisplayName(item) || "—"}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {t("orders.quantity")} : {item.quantity}

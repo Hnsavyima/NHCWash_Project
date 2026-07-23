@@ -66,10 +66,28 @@ export function generateMockTimeSlots(
   return slots;
 }
 
-export function isDeliveryValidForPickup(pickup: TimeSlotDto, delivery: TimeSlotDto): boolean {
+export function isDeliveryValidForPickup(
+  pickup: TimeSlotDto,
+  delivery: TimeSlotDto,
+  turnaroundHours: number = DELIVERY_MIN_HOURS_AFTER_PICKUP_END,
+): boolean {
   const pickupEnd = new Date(pickup.endAt).getTime();
-  const minDeliveryStart = pickupEnd + DELIVERY_MIN_HOURS_AFTER_PICKUP_END * 60 * 60 * 1000;
+  const minDeliveryStart = pickupEnd + turnaroundHours * 60 * 60 * 1000;
   return new Date(delivery.startAt).getTime() >= minDeliveryStart;
+}
+
+/** Stable identifier of the Express service (mirrors backend TurnaroundCalculator.EXPRESS_SYSTEM_CODE). */
+export const EXPRESS_SYSTEM_CODE = "EXPRESS_24H";
+export const EXPRESS_TURNAROUND_HOURS = 24;
+
+/**
+ * Turnaround (Phase 3b, mirrors backend TurnaroundCalculator): a flat
+ * {@link DELIVERY_MIN_HOURS_AFTER_PICKUP_END} (48h), reduced to {@link EXPRESS_TURNAROUND_HOURS} (24h)
+ * whenever the cart contains the Express service — regardless of the other items.
+ */
+export function computeTurnaroundHours(selectedServices: Array<{ systemCode?: string | null }>): number {
+  const hasExpress = selectedServices.some((s) => s.systemCode === EXPRESS_SYSTEM_CODE);
+  return hasExpress ? EXPRESS_TURNAROUND_HOURS : DELIVERY_MIN_HOURS_AFTER_PICKUP_END;
 }
 
 /** Local `YYYY-MM-DD` key for a date (calendar-day identity, independent of time zone offset display). */

@@ -20,6 +20,7 @@ import { OrderTrackingStepper } from "@/components/orders/OrderTrackingStepper";
 import {
   orderComputedSubtotal,
   orderDisplayTotal,
+  orderItemDisplayName,
   orderLineSubtotal,
   orderPublicReference,
   statusBadgeClass,
@@ -27,7 +28,6 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { downloadOrderInvoicePdf, getOrderById } from "@/services/orders";
 import { confirmStripePayment, createCheckoutSession } from "@/services/payments";
-import { tCatalog } from "@/i18n/catalog";
 import { toast } from "@/components/ui/sonner";
 import { ApiError } from "@/lib/api";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
@@ -45,9 +45,10 @@ const OrderDetailPage = () => {
   const [paymentState, setPaymentState] = useState<PaymentBannerState>(null);
   const [retryCheckoutLoading, setRetryCheckoutLoading] = useState(false);
 
+  const lang = (i18n.language || "fr").slice(0, 2);
   const { data: order, isLoading, error } = useQuery({
-    queryKey: ["order", orderId],
-    queryFn: () => getOrderById(orderId),
+    queryKey: ["order", orderId, lang],
+    queryFn: () => getOrderById(orderId, lang),
     enabled: Number.isFinite(orderId),
     refetchOnWindowFocus: true,
   });
@@ -96,6 +97,7 @@ const OrderDetailPage = () => {
   const canInvoicePdf = Boolean(
     order && (isClientInvoiceDownloadAllowed(order) || paymentState === "success")
   );
+  const [autoDownloadDone, setAutoDownloadDone] = useState(false);
 
   const handleInvoiceDownload = useCallback(async () => {
     if (!order || !canInvoicePdf || isDownloading) return;
@@ -118,6 +120,21 @@ const OrderDetailPage = () => {
       setIsDownloading(false);
     }
   }, [order, canInvoicePdf, isDownloading, t]);
+
+  // Email deep link: "/dashboard/orders/:id?download=invoice" auto-opens that order's invoice PDF once loaded.
+  useEffect(() => {
+    if (searchParams.get("download") !== "invoice" || autoDownloadDone) return;
+    if (!order) return;
+    setAutoDownloadDone(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("download");
+    setSearchParams(next, { replace: true });
+    if (canInvoicePdf) {
+      void handleInvoiceDownload();
+    } else {
+      toast.error(t("orderDetail.invoicePaidOnly"));
+    }
+  }, [searchParams, autoDownloadDone, order, canInvoicePdf, handleInvoiceDownload, setSearchParams, t]);
 
   const handlePrintPaymentQr = useCallback(
     (imageSrc: string, reference: string) => {
@@ -459,7 +476,7 @@ const OrderDetailPage = () => {
               <div key={`${item.serviceName}-${idx}`} className="flex items-center justify-between rounded-lg border border-border p-3">
                 <div>
                   <p className="text-sm font-medium text-foreground">
-                    {item.serviceName != null && item.serviceName !== "" ? tCatalog(t, item.serviceName) : "—"}
+                    {orderItemDisplayName(item) || "—"}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {t("orders.quantity")} : {item.quantity}

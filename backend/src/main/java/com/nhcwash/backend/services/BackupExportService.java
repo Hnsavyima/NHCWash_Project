@@ -23,6 +23,7 @@ import com.nhcwash.backend.models.entities.OrderItem;
 import com.nhcwash.backend.models.entities.Payment;
 import com.nhcwash.backend.models.entities.ServiceCategory;
 import com.nhcwash.backend.models.entities.User;
+import com.nhcwash.backend.models.enumerations.PricingUnit;
 import com.nhcwash.backend.repositories.OrderRepository;
 import com.nhcwash.backend.repositories.ServiceCategoryRepository;
 import com.nhcwash.backend.repositories.ServiceRepository;
@@ -43,6 +44,7 @@ public class BackupExportService {
     private final OrderRepository orderRepository;
     private final ServiceRepository serviceRepository;
     private final ServiceCategoryRepository serviceCategoryRepository;
+    private final com.nhcwash.backend.repositories.ReviewRepository reviewRepository;
     private final GlobalSettingsService globalSettingsService;
     private final ObjectMapper objectMapper;
 
@@ -70,6 +72,11 @@ public class BackupExportService {
                 .collect(Collectors.toList());
         root.put("services", services);
 
+        List<Map<String, Object>> reviews = reviewRepository.findAllForExport().stream()
+                .map(this::reviewToMap)
+                .collect(Collectors.toList());
+        root.put("reviews", reviews);
+
         GlobalSettingsDto settingsDto = globalSettingsService.getSettingsDto();
         Map<String, Object> settings = new LinkedHashMap<>();
         settings.put("companyName", settingsDto.getCompanyName());
@@ -79,6 +86,9 @@ public class BackupExportService {
         settings.put("vatNumber", settingsDto.getVatNumber());
         settings.put("openingHoursDescription", settingsDto.getOpeningHoursDescription());
         settings.put("supportEmail", settingsDto.getSupportEmail());
+        settings.put("minimumOrderAmount", decimalToPlain(settingsDto.getMinimumOrderAmount()));
+        settings.put("deliveryFee", decimalToPlain(settingsDto.getDeliveryFee()));
+        settings.put("freeDeliveryThreshold", decimalToPlain(settingsDto.getFreeDeliveryThreshold()));
         root.put("globalSettings", settings);
 
         return mapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(root);
@@ -118,6 +128,9 @@ public class BackupExportService {
             dto.setVatNumber(text(settings, "vatNumber"));
             dto.setOpeningHoursDescription(text(settings, "openingHoursDescription"));
             dto.setSupportEmail(text(settings, "supportEmail"));
+            dto.setMinimumOrderAmount(decimal(settings, "minimumOrderAmount"));
+            dto.setDeliveryFee(decimal(settings, "deliveryFee"));
+            dto.setFreeDeliveryThreshold(decimal(settings, "freeDeliveryThreshold"));
             globalSettingsService.updateSettings(dto);
             settingsUpdated = true;
         }
@@ -147,6 +160,7 @@ public class BackupExportService {
                     if (category == null) {
                         category = new ServiceCategory();
                         category.setName(categoryName.trim());
+                        category.setNameTranslations(stringMap(node, "categoryNameTranslations"));
                         category = serviceCategoryRepository.save(category);
                         catByName.put(norm(categoryName), category);
                         categoriesCreated++;
@@ -162,6 +176,11 @@ public class BackupExportService {
                 svc.setBasePrice(decimal(node, "basePrice"));
                 svc.setEstimatedDelayHours(intOrNull(node, "estimatedDelayHours"));
                 svc.setIsActive(boolOrTrue(node, "isActive"));
+                svc.setPricingUnit(pricingUnitOrDefault(node, "pricingUnit"));
+                svc.setMinQuantity(intOrNull(node, "minQuantity"));
+                svc.setSystemCode(text(node, "systemCode"));
+                svc.setNameTranslations(stringMap(node, "nameTranslations"));
+                svc.setDescriptionTranslations(stringMap(node, "descriptionTranslations"));
                 if (category != null) {
                     svc.setCategory(category);
                 }
@@ -171,17 +190,91 @@ public class BackupExportService {
             }
         }
 
+        // Reviews: restore only when the author exists (matched by email) — one per client. Orphans whose
+        // author isn't present are never silently dropped: their count + emails are logged.
+        int reviewsImported = 0;
+        java.util.List<String> orphanReviewEmails = new ArrayList<>();
+        JsonNode reviews = root.path("reviews");
+        if (reviews.isArray()) {
+            for (JsonNode node : reviews) {
+                String email = text(node, "authorEmail");
+                if (email == null || email.isBlank()) {
+                    continue;
+                }
+                User author = userRepository.findByEmail(email.trim()).orElse(null);
+                if (author == null) {
+                    orphanReviewEmails.add(email.trim());
+                    continue;
+                }
+                if (reviewRepository.existsByUser_UserId(author.getUserId())) {
+                    continue; // one review per client already present
+                }
+                com.nhcwash.backend.models.entities.Review r = new com.nhcwash.backend.models.entities.Review();
+                r.setUser(author);
+                Integer rating = intOrNull(node, "rating");
+                r.setRating(rating != null ? rating : 5);
+                r.setComment(text(node, "comment"));
+                r.setStatus("HIDDEN".equalsIgnoreCase(text(node, "status"))
+                        ? com.nhcwash.backend.models.enumerations.ReviewStatus.HIDDEN
+                        : com.nhcwash.backend.models.enumerations.ReviewStatus.PUBLISHED);
+                r.setHiddenReason(text(node, "hiddenReason"));
+                r.setEdited(node.path("edited").asBoolean(false));
+                LocalDateTime now = LocalDateTime.now();
+                r.setCreatedAt(dateOr(node, "createdAt", now));
+                r.setUpdatedAt(dateOr(node, "updatedAt", now));
+                r.setHiddenAt(dateOr(node, "hiddenAt", null));
+                reviewRepository.save(r);
+                reviewsImported++;
+            }
+        }
+        if (!orphanReviewEmails.isEmpty()) {
+            log.warn("AUDIT backup-import reviews-skipped (author not found) count={} emails={}",
+                    orphanReviewEmails.size(), orphanReviewEmails);
+        }
+
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("schema", schema);
         summary.put("settingsUpdated", settingsUpdated);
         summary.put("categoriesCreated", categoriesCreated);
         summary.put("servicesImported", servicesImported);
+        summary.put("reviewsImported", reviewsImported);
+        summary.put("reviewsSkippedOrphan", orphanReviewEmails.size());
         summary.put("usersSkipped", root.path("users").size());
         summary.put("ordersSkipped", root.path("orders").size());
-        summary.put("note", "Utilisateurs et commandes ne sont pas restaurés (intégrité référentielle / RGPD).");
-        log.info("AUDIT backup-import by={} settingsUpdated={} categoriesCreated={} servicesImported={}",
-                SecurityUtils.currentUserEmailOrNull(), settingsUpdated, categoriesCreated, servicesImported);
+        summary.put("note", "Utilisateurs et commandes ne sont pas restaurés (intégrité référentielle / RGPD). "
+                + "Les avis sont restaurés uniquement si leur auteur existe (rapproché par e-mail).");
+        log.info("AUDIT backup-import by={} settingsUpdated={} categoriesCreated={} servicesImported={} reviewsImported={} reviewsSkipped={}",
+                SecurityUtils.currentUserEmailOrNull(), settingsUpdated, categoriesCreated, servicesImported,
+                reviewsImported, orphanReviewEmails.size());
         return summary;
+    }
+
+    private Map<String, Object> reviewToMap(com.nhcwash.backend.models.entities.Review r) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("reviewId", r.getReviewId());
+        m.put("authorEmail", r.getUser() != null ? r.getUser().getEmail() : null);
+        m.put("rating", r.getRating());
+        m.put("comment", r.getComment());
+        m.put("status", r.getStatus() != null ? r.getStatus().name() : null);
+        m.put("edited", r.isEdited());
+        m.put("hiddenReason", r.getHiddenReason());
+        m.put("hiddenAt", r.getHiddenAt());
+        m.put("createdAt", r.getCreatedAt());
+        m.put("updatedAt", r.getUpdatedAt());
+        return m;
+    }
+
+    /** Parses an ISO LocalDateTime from a field, falling back to {@code fallback} on absence/parse error. */
+    private static LocalDateTime dateOr(JsonNode node, String field, LocalDateTime fallback) {
+        String s = text(node, field);
+        if (s == null || s.isBlank()) {
+            return fallback;
+        }
+        try {
+            return LocalDateTime.parse(s);
+        } catch (RuntimeException e) {
+            return fallback;
+        }
     }
 
     private static String text(JsonNode node, String field) {
@@ -206,9 +299,39 @@ public class BackupExportService {
         return v == null || v.isNull() ? null : v.asInt();
     }
 
+    /** Reads a {@code {"en":..,"nl":..}} object node into a String map; null when absent/blank. */
+    private static java.util.Map<String, String> stringMap(JsonNode node, String field) {
+        JsonNode v = node.get(field);
+        if (v == null || v.isNull() || !v.isObject()) {
+            return null;
+        }
+        java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+        v.fields().forEachRemaining(e -> {
+            if (e.getValue() != null && !e.getValue().isNull()) {
+                String s = e.getValue().asText();
+                if (s != null && !s.isBlank()) {
+                    out.put(e.getKey(), s);
+                }
+            }
+        });
+        return out.isEmpty() ? null : out;
+    }
+
     private static boolean boolOrTrue(JsonNode node, String field) {
         JsonNode v = node.get(field);
         return v == null || v.isNull() || v.asBoolean(true);
+    }
+
+    private static PricingUnit pricingUnitOrDefault(JsonNode node, String field) {
+        String v = text(node, field);
+        if (v == null || v.isBlank()) {
+            return PricingUnit.PER_ITEM;
+        }
+        try {
+            return PricingUnit.valueOf(v.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return PricingUnit.PER_ITEM;
+        }
     }
 
     private static String norm(String s) {
@@ -244,6 +367,7 @@ public class BackupExportService {
         m.put("updatedAt", o.getUpdatedAt());
         m.put("status", o.getStatus() != null ? o.getStatus().name() : null);
         m.put("checkoutPaymentMode", o.getCheckoutPaymentMode() != null ? o.getCheckoutPaymentMode().name() : null);
+        m.put("fulfillmentMode", o.getFulfillmentMode() != null ? o.getFulfillmentMode().name() : null);
         m.put("estimatedTotal", decimalToPlain(o.getEstimatedTotal()));
         m.put("finalTotal", decimalToPlain(o.getFinalTotal()));
         m.put("instructions", o.getInstructions());
@@ -302,9 +426,15 @@ public class BackupExportService {
         m.put("basePrice", decimalToPlain(s.getBasePrice()));
         m.put("estimatedDelayHours", s.getEstimatedDelayHours());
         m.put("isActive", s.getIsActive());
+        m.put("pricingUnit", s.getPricingUnit() != null ? s.getPricingUnit().name() : null);
+        m.put("minQuantity", s.getMinQuantity());
+        m.put("systemCode", s.getSystemCode());
+        m.put("nameTranslations", s.getNameTranslations());
+        m.put("descriptionTranslations", s.getDescriptionTranslations());
         if (s.getCategory() != null) {
             m.put("categoryId", s.getCategory().getCategoryId());
             m.put("categoryName", s.getCategory().getName());
+            m.put("categoryNameTranslations", s.getCategory().getNameTranslations());
         }
         return m;
     }

@@ -1,6 +1,7 @@
 package com.nhcwash.backend.models.entities;
 
 import com.nhcwash.backend.models.enumerations.CheckoutPaymentMode;
+import com.nhcwash.backend.models.enumerations.FulfillmentMode;
 import com.nhcwash.backend.models.enumerations.OrderStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -42,6 +43,16 @@ public class Order {
     @Column(name = "checkout_payment_mode", length = 20)
     private CheckoutPaymentMode checkoutPaymentMode;
 
+    /**
+     * HOME_DELIVERY = collected/delivered at the client's address (delivery fee may apply);
+     * IN_STORE = client drops off / picks up at the shop (never charged a delivery fee).
+     * columnDefinition backfills legacy rows to HOME_DELIVERY when the column is added by ddl-auto.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "fulfillment_mode", nullable = false, length = 20,
+            columnDefinition = "varchar(20) not null default 'HOME_DELIVERY'")
+    private FulfillmentMode fulfillmentMode = FulfillmentMode.HOME_DELIVERY;
+
     @Column(name = "estimated_total", precision = 10, scale = 2)
     private BigDecimal estimatedTotal;
 
@@ -58,6 +69,14 @@ public class Order {
      */
     @Column(name = "immediate_execution_consent", nullable = false)
     private boolean immediateExecutionConsent;
+
+    /**
+     * Client's UI language captured at checkout (fr/en/nl/de). Persisted so the invoice — which may be
+     * finalized asynchronously by the Stripe webhook (no UI context) — can snapshot the purchase language.
+     * Nullable; resolution falls back to the client preference then French.
+     */
+    @Column(name = "checkout_language", length = 5)
+    private String checkoutLanguage;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<OrderItem> items = new LinkedHashSet<>();

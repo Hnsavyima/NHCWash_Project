@@ -3,6 +3,7 @@ package com.nhcwash.backend.models.dtos;
 import java.util.List;
 
 import com.nhcwash.backend.models.enumerations.CheckoutPaymentMode;
+import com.nhcwash.backend.models.enumerations.FulfillmentMode;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -21,9 +22,17 @@ public class OrderRequestDTO {
     @Schema(description = "Instructions optionnelles (ex. consignes particulières).", example = "Merci de traiter en urgence.")
     private String instructions;
 
+    /** Client's current UI language (fr/en/nl/de), captured at checkout for the invoice language snapshot. */
+    @Schema(description = "Langue d'interface du client au moment de la commande (fr/en/nl/de).", example = "fr")
+    private String lang;
+
     /** If omitted, {@link CheckoutPaymentMode#ONLINE} (Stripe). */
     @Schema(description = "Mode de paiement souhaité: ONLINE (Stripe) ou CASH_ON_SITE.", example = "ONLINE")
     private CheckoutPaymentMode checkoutPaymentMode;
+
+    /** Fulfillment: HOME_DELIVERY (default if absent) or IN_STORE (drop-off/pick-up at the shop; no delivery fee). */
+    @Schema(description = "Mode de remise: HOME_DELIVERY (défaut) ou IN_STORE.", example = "HOME_DELIVERY")
+    private FulfillmentMode fulfillmentMode;
 
     /**
      * Express request that service performance start before the end of the 14-day withdrawal period

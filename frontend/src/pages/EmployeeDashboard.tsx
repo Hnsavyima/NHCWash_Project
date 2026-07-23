@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { ClipboardList, Truck, PackageCheck, Store } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStaffOrders } from "@/hooks/useStaffOrders";
-import { tCatalog } from "@/i18n/catalog";
 import { ORDER_STATUS_CONFIG, orderClientDisplayName, orderDisplayTotal, orderServiceSummary } from "@/types";
 import { isSameLocalCalendarDay } from "@/utils/orderMetrics";
 import { isPriorityQueueOrder, needsStaffAction, normalizeOrderStatus } from "@/utils/orderStatus";
@@ -132,7 +131,7 @@ export default function EmployeeDashboard() {
                       </td>
                       <td className="px-6 py-4 text-sm text-foreground">{orderClientDisplayName(order)}</td>
                       <td className="px-6 py-4 text-sm text-muted-foreground">
-                        {orderServiceSummary(order, (name) => tCatalog(t, name))}
+                        {orderServiceSummary(order)}
                       </td>
                       <td className="px-6 py-4 text-sm font-medium text-foreground">
                         {orderDisplayTotal(order).toFixed(2)}€

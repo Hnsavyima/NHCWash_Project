@@ -1,5 +1,7 @@
 package com.nhcwash.backend.models.entities;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -54,4 +56,16 @@ public class GlobalSettings {
     /** Nombre de jours à l'avance pour lesquels les créneaux sont générés automatiquement. */
     @Column(name = "slot_generation_horizon_days", nullable = false)
     private Integer slotGenerationHorizonDays = 14;
+
+    /** Montant minimum de commande (articles hors livraison). {@code null} = règle désactivée. */
+    @Column(name = "minimum_order_amount", precision = 10, scale = 2)
+    private BigDecimal minimumOrderAmount;
+
+    /** Frais de livraison appliqués sous le seuil de gratuité. {@code null} = pas de frais. */
+    @Column(name = "delivery_fee", precision = 10, scale = 2)
+    private BigDecimal deliveryFee;
+
+    /** Seuil de sous-total à partir duquel la livraison est gratuite. {@code null} = règle désactivée (frais toujours appliqués). */
+    @Column(name = "free_delivery_threshold", precision = 10, scale = 2)
+    private BigDecimal freeDeliveryThreshold;
 }

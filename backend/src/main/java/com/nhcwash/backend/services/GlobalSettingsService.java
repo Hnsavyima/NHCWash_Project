@@ -84,12 +84,15 @@ public class GlobalSettingsService {
         g.setCompanyName("NHCWash");
         g.setContactEmail("hnsavyimana@gmail.com");
         g.setContactPhone("+32 465 13 41 83");
-        g.setAddress("Avenue Dailly 111, 1030 Schaerbeek, Belgique");
+        g.setAddress("Avenue Dailly 111, 1030 Schaerbeek, Bruxelles");
         g.setVatNumber("BE 0000.000.000");
         g.setOpeningHoursDescription("Lundi – vendredi : 9h – 18h\nSamedi : 9h – 13h");
         g.setSupportEmail("hnsavyimana@gmail.com");
         g.setAutoGenerationEnabled(DEFAULT_AUTO_GENERATION_ENABLED);
         g.setSlotGenerationHorizonDays(DEFAULT_HORIZON_DAYS);
+        g.setMinimumOrderAmount(new java.math.BigDecimal("25.00"));
+        g.setDeliveryFee(new java.math.BigDecimal("5.00"));
+        g.setFreeDeliveryThreshold(new java.math.BigDecimal("50.00"));
         return g;
     }
 
@@ -101,6 +104,10 @@ public class GlobalSettingsService {
         g.setVatNumber(trimToEmpty(dto.getVatNumber()));
         g.setOpeningHoursDescription(trimToEmpty(dto.getOpeningHoursDescription()));
         g.setSupportEmail(trimToEmpty(dto.getSupportEmail()));
+        // Economics rules: null = rule disabled (pass through, do not coerce to zero).
+        g.setMinimumOrderAmount(scale2OrNull(dto.getMinimumOrderAmount()));
+        g.setDeliveryFee(scale2OrNull(dto.getDeliveryFee()));
+        g.setFreeDeliveryThreshold(scale2OrNull(dto.getFreeDeliveryThreshold()));
     }
 
     private static String trimToEmpty(String s) {
@@ -108,6 +115,10 @@ public class GlobalSettingsService {
             return "";
         }
         return s.trim();
+    }
+
+    private static java.math.BigDecimal scale2OrNull(java.math.BigDecimal v) {
+        return v == null ? null : v.setScale(2, java.math.RoundingMode.HALF_UP);
     }
 
     private static GlobalSettingsDto toDto(GlobalSettings g) {
@@ -119,6 +130,9 @@ public class GlobalSettingsService {
         d.setVatNumber(g.getVatNumber());
         d.setOpeningHoursDescription(g.getOpeningHoursDescription());
         d.setSupportEmail(g.getSupportEmail());
+        d.setMinimumOrderAmount(g.getMinimumOrderAmount());
+        d.setDeliveryFee(g.getDeliveryFee());
+        d.setFreeDeliveryThreshold(g.getFreeDeliveryThreshold());
         return d;
     }
 }

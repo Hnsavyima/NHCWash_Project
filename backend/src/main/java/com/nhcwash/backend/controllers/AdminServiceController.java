@@ -25,13 +25,21 @@ import com.nhcwash.backend.repositories.ServiceRepository;
 import com.nhcwash.backend.services.AdminCatalogService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/admin/services")
-@Tag(name = "Admin — Catalogue services", description = "CRUD et activation des prestations")
+@Tag(
+        name = "Admin - Services",
+        description = "Administration du catalogue de services (CRUD, activation, catégories)."
+)
+@SecurityRequirement(name = "bearerAuth")
 @RequiredArgsConstructor
 public class AdminServiceController {
 
@@ -41,45 +49,105 @@ public class AdminServiceController {
     private final DtoConverter dtoConverter;
 
     @GetMapping("/meta/categories")
-    @Operation(summary = "Liste des catégories")
-    public ResponseEntity<List<ServiceCategorySummaryDTO>> listCategories() {
+    @Operation(
+            summary = "Lister les catégories",
+            description = "Retourne les catégories de services (back-office)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Liste retournée"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)")
+    })
+    public ResponseEntity<List<ServiceCategorySummaryDTO>> listCategories(
+            @Parameter(description = "Code de langue pour les libellés.", example = "fr")
+            @RequestParam(name = "lang", defaultValue = "fr") String lang) {
         List<ServiceCategorySummaryDTO> body = serviceCategoryRepository.findAll().stream()
-                .map(c -> new ServiceCategorySummaryDTO(c.getCategoryId(), c.getName()))
+                .map(c -> new ServiceCategorySummaryDTO(
+                        c.getCategoryId(),
+                        com.nhcwash.backend.util.TranslationResolver.resolve(c.getName(), c.getNameTranslations(), lang)))
                 .sorted((a, b) -> a.getName().compareToIgnoreCase(b.getName()))
                 .collect(Collectors.toList());
         return ResponseEntity.ok(body);
     }
 
     @GetMapping
-    @Operation(summary = "Liste de tous les services (admin)")
-    public ResponseEntity<List<ServiceDTO>> listAll(@RequestParam(name = "lang", defaultValue = "fr") String lang) {
+    @Operation(
+            summary = "Lister tous les services (admin)",
+            description = "Retourne tous les services (actifs et inactifs) pour l'administration."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Liste retournée"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)")
+    })
+    public ResponseEntity<List<ServiceDTO>> listAll(
+            @Parameter(description = "Code de langue pour les libellés.", example = "fr")
+            @RequestParam(name = "lang", defaultValue = "fr") String lang) {
         List<ServiceDTO> body = serviceRepository.findAll().stream()
+                .filter(s -> !s.isHiddenSystemService())
                 .map(s -> dtoConverter.toServiceDto(s, lang))
                 .collect(Collectors.toList());
         return ResponseEntity.ok(body);
     }
 
     @PostMapping
-    @Operation(summary = "Créer un service")
-    public ResponseEntity<ServiceDTO> create(@Valid @RequestBody ServiceUpsertRequest dto,
+    @Operation(
+            summary = "Créer un service",
+            description = "Crée une nouvelle prestation dans le catalogue (admin)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Service créé"),
+            @ApiResponse(responseCode = "400", description = "Données invalides"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)")
+    })
+    public ResponseEntity<ServiceDTO> create(
+            @Valid @RequestBody ServiceUpsertRequest dto,
+            @Parameter(description = "Code de langue pour les libellés.", example = "fr")
             @RequestParam(name = "lang", defaultValue = "fr") String lang) {
         var created = adminCatalogService.createService(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(dtoConverter.toServiceDto(created, lang));
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Mettre à jour un service")
-    public ResponseEntity<ServiceDTO> update(@PathVariable(name = "id") Long id,
+    @Operation(
+            summary = "Mettre à jour un service",
+            description = "Met à jour une prestation existante (admin)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Service mis à jour"),
+            @ApiResponse(responseCode = "400", description = "Données invalides"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)"),
+            @ApiResponse(responseCode = "404", description = "Service introuvable (à confirmer)")
+    })
+    public ResponseEntity<ServiceDTO> update(
+            @Parameter(description = "Identifiant du service.", example = "1", required = true)
+            @PathVariable(name = "id") Long id,
             @Valid @RequestBody ServiceUpsertRequest dto,
+            @Parameter(description = "Code de langue pour les libellés.", example = "fr")
             @RequestParam(name = "lang", defaultValue = "fr") String lang) {
         var updated = adminCatalogService.updateService(id, dto);
         return ResponseEntity.ok(dtoConverter.toServiceDto(updated, lang));
     }
 
     @PatchMapping("/{id}/active")
-    @Operation(summary = "Activer ou désactiver un service")
-    public ResponseEntity<ServiceDTO> patchActive(@PathVariable(name = "id") Long id,
+    @Operation(
+            summary = "Activer ou désactiver un service",
+            description = "Active/désactive une prestation du catalogue (admin)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Service mis à jour"),
+            @ApiResponse(responseCode = "400", description = "Données invalides"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)"),
+            @ApiResponse(responseCode = "404", description = "Service introuvable (à confirmer)")
+    })
+    public ResponseEntity<ServiceDTO> patchActive(
+            @Parameter(description = "Identifiant du service.", example = "1", required = true)
+            @PathVariable(name = "id") Long id,
             @Valid @RequestBody ServiceActivePatchDTO dto,
+            @Parameter(description = "Code de langue pour les libellés.", example = "fr")
             @RequestParam(name = "lang", defaultValue = "fr") String lang) {
         var updated = adminCatalogService.setServiceActive(id, Boolean.TRUE.equals(dto.getActive()));
         return ResponseEntity.ok(dtoConverter.toServiceDto(updated, lang));

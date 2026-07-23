@@ -22,7 +22,6 @@ import { getAdminUsers, type AdminUserRowDto } from "@/services/adminUsers";
 import { getStaffOrders } from "@/services/orders";
 import type { OrderDto, PaymentDto } from "@/types";
 import { useTranslation } from "react-i18next";
-import { tCatalog } from "@/i18n/catalog";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
 
 const KPI_COLORS = {
@@ -76,11 +75,12 @@ export default function Reports() {
 
   const chartLocale = useMemo(() => chartLocaleFromLang(i18n.language), [i18n.language]);
 
+  const lang = (i18n.language || "fr").slice(0, 2);
   const load = useCallback(async () => {
     setError(null);
     setLoading(true);
     try {
-      const [o, p, u] = await Promise.all([getStaffOrders(), getAdminPayments(), getAdminUsers()]);
+      const [o, p, u] = await Promise.all([getStaffOrders(lang), getAdminPayments(), getAdminUsers()]);
       setOrders(o);
       setPayments(p);
       setUsers(u);
@@ -89,7 +89,7 @@ export default function Reports() {
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, lang]);
 
   useEffect(() => {
     void load();
@@ -143,7 +143,7 @@ export default function Reports() {
     const counts = new Map<string, number>();
     for (const o of orders) {
       for (const it of o.items) {
-        const name = it.serviceName || other;
+        const name = it.resolvedServiceName || it.serviceName || other;
         counts.set(name, (counts.get(name) ?? 0) + (it.quantity || 0));
       }
     }
@@ -152,7 +152,7 @@ export default function Reports() {
     const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]);
     return entries.map(([rawName, qty], idx) => ({
       rawName,
-      name: tCatalog(t, rawName),
+      name: rawName,
       value: Math.round((qty / total) * 1000) / 10,
       color: PIE_PALETTE[idx % PIE_PALETTE.length],
     }));

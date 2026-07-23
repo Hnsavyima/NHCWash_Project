@@ -39,6 +39,7 @@ class BackupExportServiceTest {
                 mock(OrderRepository.class),
                 serviceRepository,
                 serviceCategoryRepository,
+                mock(com.nhcwash.backend.repositories.ReviewRepository.class),
                 globalSettingsService,
                 new ObjectMapper());
     }

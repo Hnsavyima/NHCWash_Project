@@ -25,8 +25,9 @@ public class Appointment {
     @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
+    /** Delivery/pickup address for HOME_DELIVERY orders; null for IN_STORE (shop drop-off/collection). */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "address_id", nullable = false)
+    @JoinColumn(name = "address_id")
     private UserAddress address;
 
     @Enumerated(EnumType.STRING)

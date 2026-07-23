@@ -13,13 +13,18 @@ import com.nhcwash.backend.models.dtos.ContactRequest;
 import com.nhcwash.backend.services.MailService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/contact")
-@Tag(name = "Contact", description = "Formulaire de contact public")
+@Tag(
+        name = "Contact",
+        description = "Endpoint public fonctionnel (pas Open Data) pour envoyer un message via le formulaire de contact."
+)
 @RequiredArgsConstructor
 public class ContactController {
 
@@ -33,7 +38,20 @@ public class ContactController {
     private String smtpUsername;
 
     @PostMapping
-    @Operation(summary = "Envoyer un message de contact")
+    @Operation(
+            summary = "Envoyer un message de contact (public)",
+            description = """
+                    Permet à un visiteur d'envoyer un message à la blanchisserie via un formulaire public.
+
+                    Cet endpoint est public (sans JWT). Il ne retourne pas de données, uniquement un statut HTTP.
+                    En cas de configuration SMTP/admin manquante, l'API peut répondre avec une erreur de service.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Message accepté/traité"),
+            @ApiResponse(responseCode = "400", description = "Données invalides"),
+            @ApiResponse(responseCode = "503", description = "Service indisponible (ex. email admin non configuré)")
+    })
     public ResponseEntity<Void> submit(@Valid @RequestBody ContactRequest body) {
         String admin = adminEmail != null ? adminEmail.trim() : "";
         if (admin.isBlank() && smtpUsername != null && !smtpUsername.isBlank()) {

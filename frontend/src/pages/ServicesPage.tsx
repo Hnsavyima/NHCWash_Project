@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getServices } from "@/services/services";
 import { serviceUnitPrice } from "@/types";
-import { tCatalog } from "@/i18n/catalog";
+import { serviceUnit, priceUnitSuffix, minQuantityLabel } from "@/lib/pricingUnit";
 import { useAuth } from "@/auth/AuthContext";
 import { CompanyBrandName } from "@/components/CompanyBrandName";
 
@@ -40,11 +40,10 @@ const ServicesPage = () => {
 
   const filtered = services.filter((s) => {
     if (!q) return true;
-    const nameFr = s.name.toLowerCase();
-    const descFr = (s.description || "").toLowerCase();
-    const nameT = tCatalog(t, s.name).toLowerCase();
-    const descT = tCatalog(t, s.description || "").toLowerCase();
-    return nameFr.includes(q) || descFr.includes(q) || nameT.includes(q) || descT.includes(q);
+    // name/description are already resolved to the current language server-side (?lang).
+    const name = (s.name || "").toLowerCase();
+    const desc = (s.description || "").toLowerCase();
+    return name.includes(q) || desc.includes(q);
   });
 
   return (
@@ -114,6 +113,8 @@ const ServicesPage = () => {
               {filtered.map((svc, idx) => {
                 const Icon = icons[idx % icons.length];
                 const price = serviceUnitPrice(svc);
+                const unit = serviceUnit(svc);
+                const minLabel = minQuantityLabel(t, unit, svc.minQuantity);
                 return (
                   <div
                     key={svc.id}
@@ -122,12 +123,17 @@ const ServicesPage = () => {
                     <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
                       <Icon className="h-6 w-6 text-primary" />
                     </div>
-                    <h3 className="mt-4 font-display text-lg font-semibold text-foreground">{tCatalog(t, svc.name)}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">{tCatalog(t, svc.description)}</p>
+                    <h3 className="mt-4 font-display text-lg font-semibold text-foreground">{svc.name}</h3>
+                    <p className="mt-2 text-sm text-muted-foreground">{svc.description}</p>
                     <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
                       <div>
                         <span className="text-lg font-bold text-foreground">{price.toFixed(2)}€</span>
-                        <span className="text-sm text-muted-foreground"> {t("services.perPiece")}</span>
+                        {priceUnitSuffix(t, unit) && (
+                          <span className="text-sm text-muted-foreground"> {priceUnitSuffix(t, unit)}</span>
+                        )}
+                        {minLabel && (
+                          <span className="text-sm text-muted-foreground"> — {minLabel}</span>
+                        )}
                       </div>
                     </div>
                     <Button

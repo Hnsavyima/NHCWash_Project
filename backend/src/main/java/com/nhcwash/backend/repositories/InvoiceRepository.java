@@ -12,7 +12,9 @@ import com.nhcwash.backend.models.entities.Invoice;
 public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     Optional<Invoice> findByOrder_OrderId(Long orderId);
 
-    @EntityGraph(attributePaths = {"order", "order.client", "order.payments", "lines"})
+    // Only the single `lines` collection is fetch-joined. Co-fetching order.payments (another collection)
+    // would Cartesian-multiply the lines bag; payments load lazily instead.
+    @EntityGraph(attributePaths = {"order", "order.client", "lines"})
     @Query("SELECT i FROM Invoice i WHERE i.invoiceId = :id")
     Optional<Invoice> findWithDetailsById(@Param("id") Long id);
 }

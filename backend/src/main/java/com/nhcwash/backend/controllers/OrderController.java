@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.nhcwash.backend.models.constants.RoleNames;
 import com.nhcwash.backend.models.dtos.DTOConvertor.DtoConverter;
@@ -26,13 +27,21 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/orders")
-@Tag(name = "Commandes (client)", description = "Liste, détail, facture PDF et création de commande")
+@Tag(
+        name = "Commandes client",
+        description = "Gestion des commandes côté client (liste, détail, création) et téléchargement de facture PDF."
+)
+@SecurityRequirement(name = "bearerAuth")
 @RequiredArgsConstructor
 public class OrderController {
 
@@ -44,8 +53,18 @@ public class OrderController {
     private final InvoicePdfService invoicePdfService;
 
     @GetMapping
-    @Operation(summary = "Liste des commandes du client connecté")
-    public ResponseEntity<List<OrderDTO>> listMyOrders() {
+    @Operation(
+            summary = "Lister mes commandes",
+            description = "Retourne la liste des commandes du client associé au JWT."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Liste retournée avec succès"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable")
+    })
+    public ResponseEntity<List<OrderDTO>> listMyOrders(
+            @Parameter(description = "Code de langue pour les libellés.", example = "fr")
+            @RequestParam(name = "lang", defaultValue = DEFAULT_LANG) String lang) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken) {
@@ -56,7 +75,7 @@ public class OrderController {
         return userRepository.findByEmail(email)
                 .map(user -> {
                     List<OrderDTO> body = orderService.findOrdersForClient(user.getUserId()).stream()
-                            .map(o -> dtoConverter.toOrderDto(o, DEFAULT_LANG))
+                            .map(o -> dtoConverter.toOrderDto(o, lang))
                             .collect(Collectors.toList());
                     return ResponseEntity.ok(body);
                 })
@@ -64,8 +83,21 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Détail d'une commande")
-    public ResponseEntity<OrderDTO> getOrder(@PathVariable(name = "id") Long id) {
+    @Operation(
+            summary = "Lire une commande",
+            description = "Retourne le détail d'une commande appartenant au client authentifié."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Commande retournée"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "404", description = "Commande ou utilisateur introuvable")
+    })
+    public ResponseEntity<OrderDTO> getOrder(
+            @Parameter(description = "Identifiant de la commande.", example = "1", required = true)
+            @PathVariable(name = "id") Long id,
+            @Parameter(description = "Code de langue pour les libellés.", example = "fr")
+            @RequestParam(name = "lang", defaultValue = DEFAULT_LANG) String lang
+    ) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken) {
@@ -76,7 +108,7 @@ public class OrderController {
         return userRepository.findByEmail(email)
                 .map(user -> {
                     var order = orderService.getOrderForClient(id, user.getUserId());
-                    return ResponseEntity.ok(dtoConverter.toOrderDto(order, DEFAULT_LANG));
+                    return ResponseEntity.ok(dtoConverter.toOrderDto(order, lang));
                 })
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
     }
@@ -87,8 +119,25 @@ public class OrderController {
      * rules are in {@link com.nhcwash.backend.configs.WebSecurityConfig}.
      */
     @GetMapping("/{id}/invoice")
-    @Operation(summary = "Téléchargement de la facture PDF")
-    public ResponseEntity<byte[]> downloadInvoicePdf(@PathVariable(name = "id") Long id) {
+    @Operation(
+            summary = "Télécharger la facture PDF d'une commande",
+            description = """
+                    Retourne le fichier PDF de la facture associée à la commande.
+
+                    Accès :
+                    - client : uniquement ses propres commandes ;
+                    - staff (employé/admin) : accès étendu (règles définies dans la configuration de sécurité).
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "PDF retourné"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "404", description = "Commande ou utilisateur introuvable")
+    })
+    public ResponseEntity<byte[]> downloadInvoicePdf(
+            @Parameter(description = "Identifiant de la commande.", example = "1", required = true)
+            @PathVariable(name = "id") Long id
+    ) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken) {
@@ -121,7 +170,19 @@ public class OrderController {
     }
 
     @PostMapping
-    @Operation(summary = "Passer une commande")
+    @Operation(
+            summary = "Créer une commande",
+            description = """
+                    Permet au client authentifié de créer une commande à partir d'une liste d'articles/services.
+                    Le contenu exact dépend du DTO de requête (articles, quantités, options, etc.).
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Commande créée/retournée"),
+            @ApiResponse(responseCode = "400", description = "Données invalides"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable")
+    })
     public ResponseEntity<OrderDTO> placeOrder(@Valid @RequestBody OrderRequestDTO dto) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()

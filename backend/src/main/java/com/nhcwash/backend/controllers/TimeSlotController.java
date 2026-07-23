@@ -21,12 +21,20 @@ import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.services.TimeSlotService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/timeslots")
-@Tag(name = "Créneaux", description = "Créneaux disponibles pour réservation")
+@Tag(
+        name = "Créneaux",
+        description = "Consultation des créneaux disponibles pour réservation (JWT requis dans l'implémentation actuelle)."
+)
+@SecurityRequirement(name = "bearerAuth")
 @RequiredArgsConstructor
 public class TimeSlotController {
 
@@ -34,9 +42,30 @@ public class TimeSlotController {
     private final UserRepository userRepository;
 
     @GetMapping
-    @Operation(summary = "Liste des créneaux actifs")
+    @Operation(
+            summary = "Lister les créneaux actifs",
+            description = """
+                    Retourne les créneaux actifs, optionnellement filtrés par type et/ou par date.
+
+                    Remarque: dans l'implémentation actuelle, cet endpoint vérifie la présence d'un utilisateur
+                    authentifié (JWT requis).
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Liste des créneaux retournée"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable")
+    })
     public ResponseEntity<List<TimeSlotDTO>> listSlots(
+            @Parameter(
+                    description = "Type de créneau (optionnel).",
+                    example = "PICKUP"
+            )
             @RequestParam(name = "type", required = false) SlotType type,
+            @Parameter(
+                    description = "Date au format ISO (YYYY-MM-DD) pour filtrer les créneaux d'une journée (optionnel).",
+                    example = "2026-05-07"
+            )
             @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()

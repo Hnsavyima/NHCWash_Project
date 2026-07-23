@@ -13,12 +13,18 @@ import com.nhcwash.backend.models.dtos.ServiceDTO;
 import com.nhcwash.backend.repositories.ServiceRepository;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/services")
-@Tag(name = "Services (catalogue)", description = "Liste publique des prestations actives")
+@Tag(
+        name = "Services publics",
+        description = "Catalogue public des prestations actives (Open Data / données publiques)."
+)
 @RequiredArgsConstructor
 public class ServiceController {
 
@@ -26,9 +32,28 @@ public class ServiceController {
     private final DtoConverter converter;
 
     @GetMapping
-    @Operation(summary = "Liste des services actifs")
-    public List<ServiceDTO> getAll(@RequestParam(name = "lang", defaultValue = "fr") String lang) {
+    @Operation(
+            summary = "Lister les services actifs (public)",
+            description = """
+                    Retourne le catalogue public des services/prestations actifs de la blanchisserie.
+
+                    Cet endpoint est public (sans JWT) et peut être consommé par le site vitrine
+                    ou une application externe. Le paramètre 'lang' permet de demander les libellés
+                    dans une langue donnée si des traductions existent.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Catalogue des services retourné avec succès")
+    })
+    public List<ServiceDTO> getAll(
+            @Parameter(
+                    description = "Code de langue utilisé pour traduire le contenu retourné (si disponible).",
+                    example = "fr"
+            )
+            @RequestParam(name = "lang", defaultValue = "fr") String lang
+    ) {
         return serviceRepository.findAll().stream()
+                .filter(s -> !s.isHiddenSystemService())
                 .filter(s -> Boolean.TRUE.equals(s.getIsActive()))
                 .map(s -> converter.toServiceDto(s, lang))
                 .collect(Collectors.toList());

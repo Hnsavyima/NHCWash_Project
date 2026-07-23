@@ -6,8 +6,9 @@ export async function getAdminServices(lang = "fr"): Promise<ServiceDto[]> {
   return apiRequest<ServiceDto[]>(`/admin/services?${q.toString()}`);
 }
 
-export async function getAdminServiceCategories(): Promise<ServiceCategoryDto[]> {
-  return apiRequest<ServiceCategoryDto[]>("/admin/services/meta/categories");
+export async function getAdminServiceCategories(lang = "fr"): Promise<ServiceCategoryDto[]> {
+  const q = new URLSearchParams({ lang });
+  return apiRequest<ServiceCategoryDto[]>(`/admin/services/meta/categories?${q.toString()}`);
 }
 
 export async function createAdminService(payload: ServiceUpsertPayload, lang = "fr"): Promise<ServiceDto> {

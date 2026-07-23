@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Journalisation NHCWash : console (inchangée) + fichier avec rotation.
+
+  Le fichier "logback-spring.xml" est repris automatiquement par Spring Boot (aucune propriété à
+  déclarer dans application.properties). Ce nom est préféré à "logback.xml" car il est chargé APRÈS
+  l'environnement Spring, ce qui donne accès à <springProfile> et <springProperty> si besoin plus tard.
+
+  L'include ci-dessous reprend TELLE QUELLE la configuration console par défaut de Spring Boot
+  (couleurs, format, niveaux). On ne la redéfinit pas à la main : l'appender CONSOLE existant reste
+  identique, on ne fait qu'AJOUTER un appender fichier à côté.
+
+  Limite connue : spring.jpa.show-sql=true écrit le SQL sur System.out directement, sans passer par
+  SLF4J. Ce flot n'apparaît donc PAS dans le fichier. Pour l'y voir, il faudrait passer par le logger
+  org.hibernate.SQL (hors périmètre ici).
+-->
+<configuration>
+
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <!-- Répertoire des logs. Surchargeable via la variable d'environnement LOG_DIR (chemin absolu
+         recommandé en production). Par défaut relatif au répertoire de travail du processus. -->
+    <property name="LOG_DIR" value="${LOG_DIR:-logs}"/>
+    <property name="LOG_FILE_NAME" value="nhcwash"/>
+
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/${LOG_FILE_NAME}.log</file>
+        <encoder>
+            <!-- FILE_LOG_PATTERN vient de defaults.xml : même format que la console, sans les codes couleur. -->
+            <pattern>${FILE_LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- Rotation quotidienne ET dès que le fichier courant atteint maxFileSize.
+                 %i est l'index intra-journée (nhcwash-2026-07-15.0.gz, .1.gz, …). -->
+            <fileNamePattern>${LOG_DIR}/${LOG_FILE_NAME}-%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <!-- Rétention : 30 jours d'archives, et 500 Mo cumulés maximum (garde-fou disque). -->
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>500MB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+
+</configuration>

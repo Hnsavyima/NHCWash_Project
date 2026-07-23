@@ -6,7 +6,6 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,12 +17,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.nhcwash.backend.models.dtos.OrderRequestDTO;
 import com.nhcwash.backend.models.entities.Appointment;
+import com.nhcwash.backend.models.entities.GlobalSettings;
 import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.models.entities.OrderItem;
 import com.nhcwash.backend.models.enumerations.AppointmentStatus;
 import com.nhcwash.backend.models.entities.Payment;
 import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.models.enumerations.CheckoutPaymentMode;
+import com.nhcwash.backend.models.enumerations.FulfillmentMode;
 import com.nhcwash.backend.models.enumerations.OrderStatus;
 import com.nhcwash.backend.models.enumerations.PaymentMethod;
 import com.nhcwash.backend.models.enumerations.PaymentProvider;
@@ -34,6 +35,7 @@ import com.nhcwash.backend.repositories.ServiceRepository;
 import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.util.OrderReferenceParser;
 import com.nhcwash.backend.util.SecurityUtils;
+import com.nhcwash.backend.util.TurnaroundCalculator;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +45,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class OrderService {
 
+    private static final String DELIVERY_FEE_CODE = "DELIVERY_FEE";
+
     private final OrderRepository orderRepository;
     private final ServiceRepository serviceRepository;
     private final UserRepository userRepository;
@@ -51,6 +55,7 @@ public class OrderService {
     private final PaymentService paymentService;
     private final NotificationService notificationService;
     private final MailService mailService;
+    private final GlobalSettingsService globalSettingsService;
 
     public Order createOrder(OrderRequestDTO dto, Long clientId) {
         User client = userRepository.findById(clientId).orElseThrow();
@@ -67,23 +72,90 @@ public class OrderService {
         order.changeStatus(initialStatus, client.getEmail());
         order.setInstructions(dto.getInstructions());
         order.setImmediateExecutionConsent(dto.isImmediateExecutionConsent());
+        // Capture the UI language at checkout for the invoice's immutable language snapshot.
+        if (dto.getLang() != null && !dto.getLang().isBlank()) {
+            order.setCheckoutLanguage(com.nhcwash.backend.util.TranslationResolver.normalizeLang(dto.getLang()));
+        }
+        FulfillmentMode fulfillmentMode = dto.getFulfillmentMode() != null
+                ? dto.getFulfillmentMode()
+                : FulfillmentMode.HOME_DELIVERY;
+        order.setFulfillmentMode(fulfillmentMode);
 
-        Set<OrderItem> items = dto.getItems().stream().map(i -> {
-            OrderItem item = new OrderItem();
-
+        Set<OrderItem> items = new LinkedHashSet<>();
+        BigDecimal itemsSubtotal = BigDecimal.ZERO;
+        for (var i : dto.getItems()) {
             com.nhcwash.backend.models.entities.Service s = serviceRepository.findById(i.getServiceId())
-                    .orElseThrow(() -> new RuntimeException("Service non trouvé"));
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Service introuvable"));
 
+            // A hidden system service (e.g. the delivery fee) is never orderable directly by the client.
+            // Express carries a systemCode but is a normal product, so it is NOT rejected here.
+            if (s.isHiddenSystemService()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Ce service n'est pas disponible à la commande : " + s.getName());
+            }
+
+            // Server-side minimum quantity enforcement (e.g. 6 kg).
+            if (s.getMinQuantity() != null && i.getQuantity() < s.getMinQuantity()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Quantité minimale pour « " + s.getName() + " » : " + s.getMinQuantity());
+            }
+
+            OrderItem item = new OrderItem();
             item.setService(s);
             item.setQuantity(i.getQuantity());
             item.setOrder(order);
             item.setArticleType(s.getName());
             item.setUnitPriceEstimated(s.getBasePrice());
-            if (s.getBasePrice() != null) {
-                item.setLineTotalEstimated(s.getBasePrice().multiply(BigDecimal.valueOf(i.getQuantity())));
+            BigDecimal lineTotal = s.getBasePrice() != null
+                    ? s.getBasePrice().multiply(BigDecimal.valueOf(i.getQuantity()))
+                    : BigDecimal.ZERO;
+            item.setLineTotalEstimated(lineTotal);
+            itemsSubtotal = itemsSubtotal.add(lineTotal);
+            items.add(item);
+        }
+
+        // Express is an add-on: an order whose only item is Express is invalid. Checked before the
+        // minimum-order rule so the specific message wins over the generic minimum one.
+        boolean hasExpress = items.stream().anyMatch(it -> it.getService() != null
+                && TurnaroundCalculator.EXPRESS_SYSTEM_CODE.equals(it.getService().getSystemCode()));
+        boolean hasRegularService = items.stream().anyMatch(it -> it.getService() != null
+                && !TurnaroundCalculator.EXPRESS_SYSTEM_CODE.equals(it.getService().getSystemCode()));
+        if (hasExpress && !hasRegularService) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "L'option Express doit accompagner au moins un service.");
+        }
+
+        // Order economics (minimum order + delivery fee). Each rule is disabled when its setting is null.
+        GlobalSettings settings = globalSettingsService.getSettingsEntity();
+
+        BigDecimal minimumOrder = settings.getMinimumOrderAmount();
+        if (minimumOrder != null && itemsSubtotal.compareTo(minimumOrder) < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Le montant minimum de commande est de " + minimumOrder.toPlainString() + " €.");
+        }
+
+        BigDecimal deliveryFee = settings.getDeliveryFee();
+        BigDecimal freeThreshold = settings.getFreeDeliveryThreshold();
+        // Delivery fee applies to HOME_DELIVERY only — IN_STORE (drop-off/pick-up at the shop) is never charged.
+        boolean feeApplies = fulfillmentMode == FulfillmentMode.HOME_DELIVERY
+                && deliveryFee != null && deliveryFee.signum() > 0
+                && (freeThreshold == null || itemsSubtotal.compareTo(freeThreshold) < 0);
+        if (feeApplies) {
+            com.nhcwash.backend.models.entities.Service feeService =
+                    serviceRepository.findBySystemCode(DELIVERY_FEE_CODE).orElse(null);
+            if (feeService == null) {
+                log.warn("AUDIT delivery-fee-skipped: system service {} missing (order not blocked)", DELIVERY_FEE_CODE);
+            } else {
+                OrderItem feeItem = new OrderItem();
+                feeItem.setService(feeService);
+                feeItem.setQuantity(1);
+                feeItem.setOrder(order);
+                feeItem.setArticleType(feeService.getName());
+                feeItem.setUnitPriceEstimated(deliveryFee);
+                feeItem.setLineTotalEstimated(deliveryFee);
+                items.add(feeItem);
             }
-            return item;
-        }).collect(Collectors.toCollection(LinkedHashSet::new));
+        }
 
         order.setItems(items);
 
@@ -169,6 +241,19 @@ public class OrderService {
         }
 
         validateStaffStatusTransition(current, newStatus);
+
+        // Cancelling an order releases its slots: mark every non-cancelled appointment CANCELLED in the same
+        // transaction. Occupancy is derived (SlotCapacityService counts status != CANCELLED), so this frees
+        // capacity with no counter to touch. Idempotent — already-cancelled appointments are skipped. An order
+        // can never leave CANCELLED (validateStaffStatusTransition forbids it), so no re-booking is needed;
+        // if it ever could, the appointments would simply stay cancelled and new slots must be booked.
+        if (newStatus == OrderStatus.CANCELLED) {
+            for (Appointment appointment : order.getAppointments()) {
+                if (appointment.getStatus() != AppointmentStatus.CANCELLED) {
+                    appointment.setStatus(AppointmentStatus.CANCELLED);
+                }
+            }
+        }
 
         order.getStatusHistory().size(); // initialise the lazy trail before appending (orphanRemoval safety)
         order.changeStatus(newStatus, SecurityUtils.currentUserEmailOrNull());

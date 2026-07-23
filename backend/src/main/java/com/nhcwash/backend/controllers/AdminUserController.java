@@ -24,13 +24,21 @@ import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.services.UserService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/admin/users")
-@Tag(name = "Admin — Utilisateurs", description = "Liste et modération des comptes")
+@Tag(
+        name = "Admin - Utilisateurs",
+        description = "Administration des comptes (liste, activation/désactivation, archivage, restauration)."
+)
+@SecurityRequirement(name = "bearerAuth")
 @RequiredArgsConstructor
 public class AdminUserController {
 
@@ -39,7 +47,15 @@ public class AdminUserController {
     private final DtoConverter dtoConverter;
 
     @GetMapping
-    @Operation(summary = "Liste des utilisateurs")
+    @Operation(
+            summary = "Lister les utilisateurs",
+            description = "Retourne la liste des comptes utilisateurs (admin)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Liste retournée"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)")
+    })
     public ResponseEntity<List<AdminUserListDTO>> listUsers() {
         Long actorId = currentUserId();
         List<AdminUserListDTO> body = userRepository.findAll().stream()
@@ -51,8 +67,20 @@ public class AdminUserController {
     }
 
     @PatchMapping("/{id}/active")
-    @Operation(summary = "Activer ou désactiver un utilisateur")
-    public ResponseEntity<AdminUserListDTO> patchActive(@PathVariable(name = "id") Long id,
+    @Operation(
+            summary = "Activer ou désactiver un utilisateur",
+            description = "Active/désactive un compte et peut enregistrer une raison (admin)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Utilisateur mis à jour"),
+            @ApiResponse(responseCode = "400", description = "Données invalides"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)"),
+            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable (à confirmer)")
+    })
+    public ResponseEntity<AdminUserListDTO> patchActive(
+            @Parameter(description = "Identifiant utilisateur.", example = "1", required = true)
+            @PathVariable(name = "id") Long id,
             @Valid @RequestBody UserActivePatchDTO dto) {
         User updated = userService.setUserActive(id, Boolean.TRUE.equals(dto.getActive()), currentUserId(),
                 dto.getReason());
@@ -60,16 +88,38 @@ public class AdminUserController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Archiver un utilisateur (soft delete)")
-    public ResponseEntity<AdminUserListDTO> softDelete(@PathVariable(name = "id") Long id) {
+    @Operation(
+            summary = "Archiver un utilisateur (soft delete)",
+            description = "Archive un compte utilisateur (suppression logique) (admin)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Utilisateur archivé"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)"),
+            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable (à confirmer)")
+    })
+    public ResponseEntity<AdminUserListDTO> softDelete(
+            @Parameter(description = "Identifiant utilisateur.", example = "1", required = true)
+            @PathVariable(name = "id") Long id) {
         Long actorId = currentUserId();
         User updated = userService.softDeleteUser(id, actorId);
         return ResponseEntity.ok(dtoConverter.toAdminUserListDto(updated));
     }
 
     @PostMapping("/{id}/restore")
-    @Operation(summary = "Restaurer un compte archivé")
-    public ResponseEntity<AdminUserListDTO> restore(@PathVariable(name = "id") Long id) {
+    @Operation(
+            summary = "Restaurer un compte archivé",
+            description = "Restaure un compte précédemment archivé (admin)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Utilisateur restauré"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)"),
+            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable (à confirmer)")
+    })
+    public ResponseEntity<AdminUserListDTO> restore(
+            @Parameter(description = "Identifiant utilisateur.", example = "1", required = true)
+            @PathVariable(name = "id") Long id) {
         User updated = userService.restoreUser(id);
         return ResponseEntity.ok(dtoConverter.toAdminUserListDto(updated));
     }

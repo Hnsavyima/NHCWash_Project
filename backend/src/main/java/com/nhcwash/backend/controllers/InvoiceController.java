@@ -19,12 +19,20 @@ import com.nhcwash.backend.services.InvoicePdfService;
 import com.nhcwash.backend.services.InvoiceService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/invoices")
-@Tag(name = "Factures", description = "Consultation des factures et PDF")
+@Tag(
+        name = "Factures",
+        description = "Consultation des factures liées aux commandes (détail + téléchargement PDF)."
+)
+@SecurityRequirement(name = "bearerAuth")
 @RequiredArgsConstructor
 public class InvoiceController {
 
@@ -34,8 +42,19 @@ public class InvoiceController {
     private final DtoConverter dtoConverter;
 
     @GetMapping("/{id}")
-    @Operation(summary = "Détail d'une facture")
-    public ResponseEntity<InvoiceDTO> getInvoice(@PathVariable(name = "id") Long invoiceId) {
+    @Operation(
+            summary = "Lire une facture",
+            description = "Retourne le détail d'une facture appartenant au client authentifié (JWT requis)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Facture retournée"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "404", description = "Facture ou utilisateur introuvable")
+    })
+    public ResponseEntity<InvoiceDTO> getInvoice(
+            @Parameter(description = "Identifiant de la facture.", example = "1", required = true)
+            @PathVariable(name = "id") Long invoiceId
+    ) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken) {
@@ -55,8 +74,19 @@ public class InvoiceController {
      * Same PDF bytes as {@code GET /api/orders/{orderId}/invoice} (single Thymeleaf template + {@link InvoicePdfService}).
      */
     @GetMapping("/{id}/pdf")
-    @Operation(summary = "Téléchargement du PDF de facture")
-    public ResponseEntity<byte[]> downloadInvoicePdf(@PathVariable(name = "id") Long invoiceId) {
+    @Operation(
+            summary = "Télécharger le PDF d'une facture",
+            description = "Retourne le fichier PDF de la facture (JWT requis)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "PDF retourné"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "404", description = "Facture/commande ou utilisateur introuvable")
+    })
+    public ResponseEntity<byte[]> downloadInvoicePdf(
+            @Parameter(description = "Identifiant de la facture.", example = "1", required = true)
+            @PathVariable(name = "id") Long invoiceId
+    ) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken) {

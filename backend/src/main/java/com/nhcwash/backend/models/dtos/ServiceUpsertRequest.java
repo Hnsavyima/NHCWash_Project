@@ -1,6 +1,9 @@
 package com.nhcwash.backend.models.dtos;
 
 import java.math.BigDecimal;
+import java.util.Map;
+
+import com.nhcwash.backend.models.enumerations.PricingUnit;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
@@ -29,4 +32,18 @@ public class ServiceUpsertRequest {
     private Integer estimatedDelayHours;
 
     private Boolean active;
+
+    /** Billing unit. Required from the admin API. */
+    @NotNull
+    private PricingUnit pricingUnit;
+
+    /** Minimum orderable quantity; null = no minimum. */
+    @Min(1)
+    private Integer minQuantity;
+
+    /** Optional per-language name overrides ({@code {"en":..,"nl":..,"de":..}}); French-only save is allowed. */
+    private Map<String, String> nameTranslations;
+
+    /** Optional per-language description overrides. */
+    private Map<String, String> descriptionTranslations;
 }

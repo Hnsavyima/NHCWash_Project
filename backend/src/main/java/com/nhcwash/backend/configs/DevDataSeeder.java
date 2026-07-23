@@ -21,6 +21,7 @@ import com.nhcwash.backend.models.entities.Service;
 import com.nhcwash.backend.models.entities.ServiceCategory;
 import com.nhcwash.backend.models.entities.TimeSlot;
 import com.nhcwash.backend.models.entities.User;
+import com.nhcwash.backend.models.enumerations.PricingUnit;
 import com.nhcwash.backend.models.enumerations.SlotType;
 import com.nhcwash.backend.repositories.RoleRepository;
 import com.nhcwash.backend.repositories.ServiceCategoryRepository;
@@ -66,31 +67,49 @@ public class DevDataSeeder implements CommandLineRunner {
     }
 
     private void seedServices() {
-        ServiceCategory category = new ServiceCategory();
-        category.setName("Catalogue");
-        category.setDescription("Services NHCWash (données de démonstration)");
-        category = serviceCategoryRepository.save(category);
+        ServiceCategory kilo = category("Linge au kilo", "Lavage au poids, rendu plié ou repassé.");
+        addService(kilo, "Linge lavé, séché, plié", "Lavage, séchage et pliage de votre linge courant.", bd("5.00"), PricingUnit.PER_KG, 6, 48);
+        addService(kilo, "Linge lavé, repassé, plié", "Lavage, repassage soigné puis pliage.", bd("8.00"), PricingUnit.PER_KG, 6, 48);
+        addService(kilo, "Repassage seul", "Repassage de votre linge déjà propre.", bd("5.50"), PricingUnit.PER_KG, 4, 48);
+        addService(kilo, "Linge de maison (draps, housses)", "Draps, housses de couette et linge de lit.", bd("4.50"), PricingUnit.PER_KG, 6, 72);
 
-        addService(category, "Lavage & Repassage", "Lavage et repassage au kilo ou à la pièce.", bd("3.00"), 48);
-        addService(category, "Nettoyage à sec", "Textiles délicats et costumes.", bd("8.00"), 72);
-        addService(category, "Service Express", "Traitement prioritaire sous 24h.", bd("6.00"), 24);
-        addService(category, "Couettes & Draps", "Grand linge de maison.", bd("15.00"), 96);
-        addService(category, "Traitement spécial", "Taches tenaces et détachage professionnel.", bd("12.00"), 72);
-        addService(category, "Retouches", "Ourlets, fermetures, petites réparations.", bd("5.00"), 48);
+        ServiceCategory piece = category("Pressing à la pièce", "Nettoyage et pressing facturés à la pièce.");
+        addService(piece, "Chemise lavée et repassée", "Lavage et repassage à la pièce.", bd("3.50"), PricingUnit.PER_ITEM, null, 48);
+        addService(piece, "Nettoyage à sec — pantalon/jupe", "Nettoyage à sec des pantalons et jupes.", bd("7.00"), PricingUnit.PER_ITEM, null, 72);
+        addService(piece, "Nettoyage à sec — costume 2 pcs", "Nettoyage à sec veste + pantalon.", bd("14.00"), PricingUnit.PER_ITEM, null, 72);
+        addService(piece, "Nettoyage à sec — manteau/robe", "Nettoyage à sec des manteaux et robes.", bd("11.00"), PricingUnit.PER_ITEM, null, 72);
+        addService(piece, "Couette synthétique", "Nettoyage de couette en fibres synthétiques.", bd("18.00"), PricingUnit.PER_ITEM, null, 96);
+        addService(piece, "Couette plumes", "Nettoyage de couette en duvet / plumes.", bd("28.00"), PricingUnit.PER_ITEM, null, 96);
+    }
+
+    private ServiceCategory category(String name, String description) {
+        ServiceCategory c = new ServiceCategory();
+        c.setName(name);
+        c.setDescription(description);
+        c.setNameTranslations(CatalogTranslations.categoryByFrenchName(name));
+        return serviceCategoryRepository.save(c);
     }
 
     private static BigDecimal bd(String v) {
         return new BigDecimal(v);
     }
 
-    private void addService(ServiceCategory category, String name, String description, BigDecimal price, int delayHours) {
+    private void addService(ServiceCategory category, String name, String description, BigDecimal price,
+                            PricingUnit pricingUnit, Integer minQuantity, int delayHours) {
         Service s = new Service();
         s.setCategory(category);
         s.setName(name);
         s.setDescription(description);
         s.setBasePrice(price);
+        s.setPricingUnit(pricingUnit);
+        s.setMinQuantity(minQuantity);
         s.setEstimatedDelayHours(delayHours);
         s.setIsActive(true);
+        CatalogTranslations.ServiceTr tr = CatalogTranslations.serviceByFrenchName(name);
+        if (tr != null) {
+            s.setNameTranslations(tr.name());
+            s.setDescriptionTranslations(tr.description());
+        }
         serviceRepository.save(s);
     }
 

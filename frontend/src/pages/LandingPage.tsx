@@ -9,8 +9,9 @@ import { getServices } from "@/services/services";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { CompanyBrandName } from "@/components/CompanyBrandName";
 import { Footer } from "@/components/Footer";
+import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { serviceUnitPrice } from "@/types";
-import { tCatalog } from "@/i18n/catalog";
+import { serviceUnit, priceUnitSuffix, minQuantityLabel } from "@/lib/pricingUnit";
 
 const serviceIcons = [Shirt, Droplets, Clock];
 
@@ -160,6 +161,8 @@ const LandingPage = () => {
             {popularServices.map((s, idx) => {
               const Icon = serviceIcons[idx % serviceIcons.length];
               const price = serviceUnitPrice(s);
+              const unit = serviceUnit(s);
+              const minLabel = minQuantityLabel(t, unit, s.minQuantity);
               return (
                 <Link
                   key={s.id}
@@ -167,16 +170,17 @@ const LandingPage = () => {
                     redirect: `/dashboard/new-order?preselect=${s.id}`,
                   }).toString()}`}
                   className="group block cursor-pointer select-none rounded-xl border border-border bg-card p-6 shadow-card outline-none transition-all duration-200 hover:-translate-y-1 hover:border-primary hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                  aria-label={`${t("nav.login")} — ${tCatalog(t, s.name)}`}
+                  aria-label={`${t("nav.login")} — ${s.name}`}
                 >
                   <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 transition-colors group-hover:bg-primary/15">
                     <Icon className="h-6 w-6 text-primary" aria-hidden />
                   </div>
-                  <h3 className="font-display text-lg font-semibold text-foreground">{tCatalog(t, s.name)}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{tCatalog(t, s.description)}</p>
+                  <h3 className="font-display text-lg font-semibold text-foreground">{s.name}</h3>
+                  <p className="mt-2 text-sm text-muted-foreground">{s.description}</p>
                   <div className="mt-4 flex items-center justify-between border-t border-border pt-4 text-sm">
                     <span className="font-semibold text-foreground">
-                      {t("landing.priceFrom")} {price.toFixed(2)}€{t("landing.perPiece")}
+                      {t("landing.priceFrom")} {price.toFixed(2)}€{priceUnitSuffix(t, unit) ? ` ${priceUnitSuffix(t, unit)}` : ""}
+                      {minLabel ? ` — ${minLabel}` : ""}
                     </span>
                   </div>
                 </Link>
@@ -212,6 +216,11 @@ const LandingPage = () => {
             </Link>
           </div>
         </div>
+      </section>
+
+      {/* Reviews */}
+      <section className="gradient-surface">
+        <ReviewsSection />
       </section>
 
       <Footer />

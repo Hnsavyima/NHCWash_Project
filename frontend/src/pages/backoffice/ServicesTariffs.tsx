@@ -14,13 +14,20 @@ import {
   getAdminServices,
   patchAdminServiceActive,
 } from "@/services/adminServices";
-import { serviceUnitPrice, type ServiceDto } from "@/types";
-import { tCatalog } from "@/i18n/catalog";
+import { serviceUnitPrice, type PricingUnit, type ServiceDto } from "@/types";
+import { serviceUnit } from "@/lib/pricingUnit";
+import type { TFunction } from "i18next";
 import { toast } from "@/components/ui/sonner";
 import { Pagination } from "@/components/ui/pagination";
 
 function isActive(s: ServiceDto): boolean {
   return s.active !== false;
+}
+
+function unitLabel(t: TFunction, unit: PricingUnit): string {
+  if (unit === "PER_KG") return String(t("backoffice.servicesTariffs.unitPerKg"));
+  if (unit === "FLAT") return String(t("backoffice.servicesTariffs.unitFlat"));
+  return String(t("backoffice.servicesTariffs.unitPerItem"));
 }
 
 export default function ServicesTariffs() {
@@ -43,8 +50,8 @@ export default function ServicesTariffs() {
   });
 
   const { data: categories = [] } = useQuery({
-    queryKey: ["adminServiceCategories"],
-    queryFn: getAdminServiceCategories,
+    queryKey: ["adminServiceCategories", lang],
+    queryFn: () => getAdminServiceCategories(lang),
   });
 
   const error =
@@ -126,6 +133,7 @@ export default function ServicesTariffs() {
                     <th className="px-6 py-3">{t("backoffice.servicesTariffs.colService")}</th>
                     <th className="px-6 py-3">{t("backoffice.servicesTariffs.colDescription")}</th>
                     <th className="px-6 py-3">{t("backoffice.servicesTariffs.colPrice")}</th>
+                    <th className="px-6 py-3">{t("backoffice.servicesTariffs.colUnit")}</th>
                     <th className="px-6 py-3">{t("backoffice.servicesTariffs.colStatus")}</th>
                     <th className="px-6 py-3 text-right">{t("backoffice.servicesTariffs.colActive")}</th>
                     <th className="px-6 py-3 text-right">{t("backoffice.servicesTariffs.colActions")}</th>
@@ -138,12 +146,15 @@ export default function ServicesTariffs() {
                     const price = serviceUnitPrice(s);
                     return (
                       <tr key={s.id} className="transition-colors hover:bg-muted/30">
-                        <td className="px-6 py-4 font-medium text-foreground">{tCatalog(t, s.name)}</td>
+                        <td className="px-6 py-4 font-medium text-foreground">{s.name}</td>
                         <td className="max-w-xs px-6 py-4 text-muted-foreground">
-                          {s.description != null && s.description !== "" ? tCatalog(t, s.description) : "—"}
+                          {s.description != null && s.description !== "" ? s.description : "—"}
                         </td>
                         <td className="whitespace-nowrap px-6 py-4 font-semibold tabular-nums text-foreground">
                           {price.toFixed(2)} €
+                        </td>
+                        <td className="whitespace-nowrap px-6 py-4 text-muted-foreground">
+                          {unitLabel(t, serviceUnit(s))}
                         </td>
                         <td className="px-6 py-4">
                           {active ? (

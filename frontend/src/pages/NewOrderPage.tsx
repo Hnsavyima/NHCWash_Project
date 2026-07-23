@@ -15,6 +15,7 @@ import {
   Home,
   Banknote,
   CheckCircle2,
+  Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,13 +35,21 @@ import { getTimeSlots } from "@/services/timeslots";
 import { createOrder } from "@/services/orders";
 import { createCheckoutSession } from "@/services/payments";
 import { bookAppointment } from "@/services/appointments";
-import { serviceUnitPrice, formatAddressLine, type CheckoutPaymentMode } from "@/types";
+import { serviceUnitPrice, formatAddressLine, type CheckoutPaymentMode, type FulfillmentMode } from "@/types";
+import {
+  serviceUnit,
+  priceUnitSuffix,
+  minQuantityLabel,
+  effectiveMinQuantity,
+  quantityUnitSuffix,
+} from "@/lib/pricingUnit";
+import { computeOrderEconomics } from "@/lib/orderEconomics";
 import { ApiError } from "@/lib/api";
 import { toast } from "@/components/ui/sonner";
-import { tCatalog } from "@/i18n/catalog";
 import type { TimeSlotDto } from "@/types";
 import {
-  DELIVERY_MIN_HOURS_AFTER_PICKUP_END,
+  EXPRESS_SYSTEM_CODE,
+  computeTurnaroundHours,
   formatDayKeyLong,
   formatSlotTimeRange,
   generateMockTimeSlots,
@@ -105,13 +114,18 @@ const NewOrderPage = () => {
   const [deliveryDayKey, setDeliveryDayKey] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [checkoutMode, setCheckoutMode] = useState<CheckoutPaymentMode>("ONLINE");
+  const [fulfillmentMode, setFulfillmentMode] = useState<FulfillmentMode>("HOME_DELIVERY");
   const [immediateConsent, setImmediateConsent] = useState(false);
   const [onSiteSuccess, setOnSiteSuccess] = useState(false);
+  // Calm, transient notice shown on the Express card after it is auto-deselected (not an error toast).
+  const [expressRemovedNotice, setExpressRemovedNotice] = useState(false);
   const { data: site } = usePublicGlobalSettings();
   const legalVars = siteLegalInterpolation(site);
+  const isInStore = fulfillmentMode === "IN_STORE";
 
   const resetOrderWizard = useCallback(() => {
     setOnSiteSuccess(false);
+    setExpressRemovedNotice(false);
     setStep(0);
     setSelectedItems({});
     setInstructions("");
@@ -120,6 +134,7 @@ const NewOrderPage = () => {
     setPickupDayKey(null);
     setDeliveryDayKey(null);
     setCheckoutMode("ONLINE");
+    setFulfillmentMode("HOME_DELIVERY");
     setImmediateConsent(false);
   }, [setStep]);
 
@@ -140,8 +155,9 @@ const NewOrderPage = () => {
       setSearchParams(next, { replace: true });
       return;
     }
-    if (services.some((s) => s.id === id)) {
-      setSelectedItems((prev) => (prev[id] ? prev : { ...prev, [id]: 1 }));
+    const preselectSvc = services.find((s) => s.id === id);
+    if (preselectSvc) {
+      setSelectedItems((prev) => (prev[id] ? prev : { ...prev, [id]: effectiveMinQuantity(preselectSvc) }));
     }
     setSearchParams(next, { replace: true });
   }, [loadingSvc, services, searchParams, setSearchParams]);
@@ -197,15 +213,29 @@ const NewOrderPage = () => {
     () => new Map(deliveryDayGroups.map((g) => [g.dateKey, g.slots])),
     [deliveryDayGroups]
   );
-  // A delivery day is selectable only if it has ≥1 slot satisfying the 48h-after-pickup rule.
+  // Turnaround (mirrors backend TurnaroundCalculator): flat 48h, 24h iff the cart contains Express.
+  // Drives every delivery-slot validation point below.
+  const turnaroundHours = computeTurnaroundHours(
+    Object.keys(selectedItems).map((id) => ({
+      systemCode: services.find((s) => s.id === Number(id))?.systemCode ?? null,
+    }))
+  );
+
+  // Express is an add-on: selectable only once a regular (non-Express) service is in the cart.
+  const isExpressService = (svc?: { systemCode?: string | null }) => svc?.systemCode === EXPRESS_SYSTEM_CODE;
+  const hasRegularSelected = Object.keys(selectedItems).some(
+    (id) => !isExpressService(services.find((s) => s.id === Number(id)))
+  );
+
+  // A delivery day is selectable only if it has ≥1 slot satisfying the turnaround-after-pickup rule.
   const deliveryEnabledDays = useMemo(() => {
     const set = new Set<string>();
     if (!selectedPickup) return set;
     for (const g of deliveryDayGroups) {
-      if (g.slots.some((slot) => isDeliveryValidForPickup(selectedPickup, slot))) set.add(g.dateKey);
+      if (g.slots.some((slot) => isDeliveryValidForPickup(selectedPickup, slot, turnaroundHours))) set.add(g.dateKey);
     }
     return set;
-  }, [deliveryDayGroups, selectedPickup]);
+  }, [deliveryDayGroups, selectedPickup, turnaroundHours]);
 
   // Active day = the day the user is browsing, else the day of the already-selected slot.
   const pickupActiveDay =
@@ -239,14 +269,40 @@ const NewOrderPage = () => {
     }
   };
 
+  // Turnaround can change while slots are already selected (user goes back and adds/removes a service).
+  // Drop a now-invalid delivery slot and tell the user — never keep it silently.
   useEffect(() => {
     if (selectedPickupSlot == null || selectedDeliverySlot == null) return;
     const del = deliverySlots.find((s) => s.id === selectedDeliverySlot);
     const pu = pickupSlots.find((s) => s.id === selectedPickupSlot);
-    if (pu && del && !isDeliveryValidForPickup(pu, del)) {
+    if (pu && del && !isDeliveryValidForPickup(pu, del, turnaroundHours)) {
       setSelectedDeliverySlot(null);
+      toast.error(t("newOrder.deliverySlotDropped", { hours: turnaroundHours }));
     }
-  }, [selectedPickupSlot, selectedDeliverySlot, pickupSlots, deliverySlots]);
+  }, [selectedPickupSlot, selectedDeliverySlot, pickupSlots, deliverySlots, turnaroundHours, t]);
+
+  // Express is an add-on: if the last regular service is removed while Express is selected, drop Express
+  // and tell the user — never leave a silent Express-only cart.
+  useEffect(() => {
+    const ids = Object.keys(selectedItems);
+    const hasExpress = ids.some((id) => services.find((s) => s.id === Number(id))?.systemCode === EXPRESS_SYSTEM_CODE);
+    const hasRegular = ids.some((id) => {
+      const svc = services.find((s) => s.id === Number(id));
+      return svc != null && svc.systemCode !== EXPRESS_SYSTEM_CODE;
+    });
+    if (hasExpress && !hasRegular) {
+      setSelectedItems((prev) => {
+        const next = { ...prev };
+        for (const key of Object.keys(next)) {
+          if (services.find((s) => s.id === Number(key))?.systemCode === EXPRESS_SYSTEM_CODE) {
+            delete next[Number(key)];
+          }
+        }
+        return next;
+      });
+      setExpressRemovedNotice(true);
+    }
+  }, [selectedItems, services]);
 
   useEffect(() => {
     setSelectedAddressId((prev) => {
@@ -291,38 +347,61 @@ const NewOrderPage = () => {
     return { serviceId: Number(id), quantity: qty, line: unit * qty };
   });
 
-  const total = orderItems.reduce((sum, item) => sum + item.line, 0);
+  const itemsSubtotal = orderItems.reduce((sum, item) => sum + item.line, 0);
+
+  // Order economics mirror the backend (OrderService.createOrder) for UX only — the server stays authoritative.
+  const minimumOrderAmount = site?.minimumOrderAmount ?? null;
+  const { feeApplies, feeAmount, freeDeliveryReached, grandTotal, belowMinimum, missingForMinimum } =
+    computeOrderEconomics(itemsSubtotal, site, fulfillmentMode);
 
   const toggleService = (id: number) => {
+    // Express (add-on) can't be added on its own — guard in case the disabled state is bypassed.
+    const svc = services.find((s) => s.id === id);
+    if (!(id in selectedItems) && isExpressService(svc) && !hasRegularSelected) return;
+    // Selecting a service dismisses the transient Express-removed notice.
+    if (!(id in selectedItems)) setExpressRemovedNotice(false);
     setSelectedItems((prev) => {
       const next = { ...prev };
-      if (next[id]) delete next[id];
-      else next[id] = 1;
+      if (next[id]) {
+        delete next[id];
+      } else {
+        const svc = services.find((s) => s.id === id);
+        next[id] = svc ? effectiveMinQuantity(svc) : 1;
+      }
       return next;
     });
   };
 
   const updateQty = (id: number, qty: number) => {
-    if (qty < 1) return;
-    setSelectedItems((prev) => ({ ...prev, [id]: qty }));
+    const svc = services.find((s) => s.id === id);
+    const min = svc ? effectiveMinQuantity(svc) : 1;
+    // FLAT services are fixed at quantity 1; others clamp to their minimum.
+    const clamped = svc && serviceUnit(svc) === "FLAT" ? 1 : Math.max(min, qty);
+    setSelectedItems((prev) => ({ ...prev, [id]: clamped }));
   };
 
   const canNext = () => {
     if (step === 0) return Object.keys(selectedItems).length > 0;
     if (step === 1) return true;
-    if (step === 2) return selectedAddressId !== null || showNewAddress;
+    // IN_STORE has no delivery address: the address step is informational only.
+    if (step === 2) return isInStore || selectedAddressId !== null || showNewAddress;
     if (step === 3) {
       if (selectedPickupSlot === null || selectedDeliverySlot === null) return false;
       const pu = pickupSlots.find((s) => s.id === selectedPickupSlot);
       const de = deliverySlots.find((s) => s.id === selectedDeliverySlot);
       if (!pu || !de) return false;
-      return isDeliveryValidForPickup(pu, de);
+      return isDeliveryValidForPickup(pu, de, turnaroundHours);
     }
     return true;
   };
 
   const goNext = async () => {
     setAddrError(null);
+    // IN_STORE: no address to capture — advance straight past the (informational) address step.
+    if (step === 2 && isInStore) {
+      setStep(3);
+      return;
+    }
     if (step === 2 && showNewAddress) {
       if (!newAddress.street.trim() || !newAddress.city.trim() || !newAddress.postalCode.trim() || !newAddress.country.trim()) {
         setAddrError(t("newOrder.addressRequired", { defaultValue: "Remplissez tous les champs obligatoires." }));
@@ -355,7 +434,8 @@ const NewOrderPage = () => {
   };
 
   const handlePay = async () => {
-    if (!selectedAddressId || !selectedPickupSlot || !selectedDeliverySlot) return;
+    // HOME_DELIVERY needs an address; IN_STORE does not.
+    if ((!isInStore && !selectedAddressId) || !selectedPickupSlot || !selectedDeliverySlot) return;
     setPaying(true);
     try {
       const items = Object.entries(selectedItems).map(([id, qty]) => ({
@@ -365,19 +445,22 @@ const NewOrderPage = () => {
       const order = await createOrder({
         items,
         instructions: instructions.trim() || undefined,
+        lang,
+        fulfillmentMode,
         checkoutPaymentMode: checkoutMode,
         immediateExecutionConsent: immediateConsent,
       });
+      const addressId = isInStore ? null : Number.parseInt(String(selectedAddressId), 10);
       await bookAppointment({
         orderId: Number.parseInt(String(order.id), 10),
         timeSlotId: Number(selectedPickupSlot),
-        addressId: Number.parseInt(String(selectedAddressId), 10),
+        addressId,
         type: "PICKUP",
       });
       await bookAppointment({
         orderId: Number.parseInt(String(order.id), 10),
         timeSlotId: Number(selectedDeliverySlot),
-        addressId: Number.parseInt(String(selectedAddressId), 10),
+        addressId,
         type: "DELIVERY",
       });
       await qc.invalidateQueries({ queryKey: ["orders"] });
@@ -487,27 +570,102 @@ const NewOrderPage = () => {
         <div className="rounded-xl border border-border bg-card p-6 shadow-card">
           {step === 0 && (
             <div className="space-y-4">
+              <div className="space-y-3">
+                <h2 className="font-display text-lg font-semibold text-foreground">{t("newOrder.fulfillmentTitle")}</h2>
+                <RadioGroup
+                  value={fulfillmentMode}
+                  onValueChange={(v) => setFulfillmentMode(v as FulfillmentMode)}
+                  className="grid gap-3 md:grid-cols-2"
+                >
+                  <label
+                    htmlFor="fulfil-home"
+                    className={`flex cursor-pointer flex-col gap-1 rounded-xl border-2 p-4 transition-all ${
+                      fulfillmentMode === "HOME_DELIVERY" ? "border-primary bg-primary/5 shadow-sm" : "border-border hover:border-primary/40"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <RadioGroupItem value="HOME_DELIVERY" id="fulfil-home" className="mt-1" />
+                      <Home className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+                      <div className="min-w-0 flex-1 text-left">
+                        <p className="text-sm font-semibold text-foreground">{t("newOrder.fulfillmentHomeTitle")}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{t("newOrder.fulfillmentHomeDesc")}</p>
+                      </div>
+                    </div>
+                  </label>
+                  <label
+                    htmlFor="fulfil-store"
+                    className={`flex cursor-pointer flex-col gap-1 rounded-xl border-2 p-4 transition-all ${
+                      fulfillmentMode === "IN_STORE" ? "border-primary bg-primary/5 shadow-sm" : "border-border hover:border-primary/40"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <RadioGroupItem value="IN_STORE" id="fulfil-store" className="mt-1" />
+                      <Home className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+                      <div className="min-w-0 flex-1 text-left">
+                        <p className="text-sm font-semibold text-foreground">{t("newOrder.fulfillmentStoreTitle")}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{t("newOrder.fulfillmentStoreDesc")}</p>
+                        {site?.address?.trim() && (
+                          <p className="mt-1 whitespace-pre-line text-xs font-medium text-foreground">{site.address.trim()}</p>
+                        )}
+                      </div>
+                    </div>
+                  </label>
+                </RadioGroup>
+              </div>
+
+              {!isInStore && site?.deliveryFee != null && site?.freeDeliveryThreshold != null && site.deliveryFee > 0 && (
+                <p className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-sm text-foreground">
+                  {t("newOrder.deliveryFeeBanner", {
+                    threshold: site.freeDeliveryThreshold.toFixed(2),
+                    fee: site.deliveryFee.toFixed(2),
+                  })}
+                </p>
+              )}
+
               <h2 className="font-display text-lg font-semibold text-foreground">{t("newOrder.chooseServices")}</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {services.map((svc, idx) => {
                   const isSelected = svc.id in selectedItems;
                   const Icon = serviceIcons[idx % serviceIcons.length];
-                  const unit = serviceUnitPrice(svc);
+                  const unitPrice = serviceUnitPrice(svc);
+                  const pu = serviceUnit(svc);
+                  const suffix = priceUnitSuffix(t, pu);
+                  const minLabel = minQuantityLabel(t, pu, svc.minQuantity);
+                  // Express (add-on) is locked until a regular service is selected.
+                  const expressLocked = isExpressService(svc) && !hasRegularSelected;
                   return (
                     <button
                       key={svc.id}
                       type="button"
+                      disabled={expressLocked}
                       onClick={() => toggleService(svc.id)}
                       className={`flex items-center gap-4 rounded-xl border-2 p-4 text-left transition-all ${
-                        isSelected ? "border-primary bg-primary/5" : "border-border hover:border-primary/30"
+                        expressLocked
+                          ? "cursor-not-allowed border-border bg-muted/40 opacity-60"
+                          : isSelected
+                            ? "border-primary bg-primary/5"
+                            : "border-border hover:border-primary/30"
                       }`}
                     >
                       <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${isSelected ? "bg-primary/10" : "bg-muted"}`}>
                         <Icon className={`h-5 w-5 ${isSelected ? "text-primary" : "text-muted-foreground"}`} />
                       </div>
                       <div className="flex-1">
-                        <p className="text-sm font-medium text-foreground">{tCatalog(t, svc.name)}</p>
-                        <p className="text-xs text-muted-foreground">{unit.toFixed(2)}€ / pièce</p>
+                        <p className="text-sm font-medium text-foreground">{svc.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {unitPrice.toFixed(2)}€{suffix ? ` ${suffix}` : ""}
+                          {minLabel ? ` — ${minLabel}` : ""}
+                        </p>
+                        {expressLocked && (
+                          expressRemovedNotice ? (
+                            <p className="mt-1 flex items-center gap-1 text-xs text-info">
+                              <Info className="h-3 w-3 shrink-0" aria-hidden />
+                              <span>{t("newOrder.expressRemoved")}</span>
+                            </p>
+                          ) : (
+                            <p className="mt-1 text-xs text-muted-foreground italic">{t("newOrder.expressNeedsService")}</p>
+                          )
+                        )}
                       </div>
                       {isSelected && (
                         <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary">
@@ -529,26 +687,42 @@ const NewOrderPage = () => {
                 const svc = services.find((s) => s.id === id);
                 const Icon = serviceIcons[id % serviceIcons.length];
                 const unit = svc ? serviceUnitPrice(svc) : 0;
+                const pu = svc ? serviceUnit(svc) : "PER_ITEM";
+                const min = svc ? effectiveMinQuantity(svc) : 1;
+                const qtySuffix = quantityUnitSuffix(t, pu);
+                const isFlat = pu === "FLAT";
                 return (
                   <div key={id} className="flex items-center justify-between rounded-lg border border-border p-4">
                     <div className="flex items-center gap-3">
                       <Icon className="h-5 w-5 text-primary" />
                       <div>
                         <span className="text-sm font-medium text-foreground">
-                          {svc?.name != null ? tCatalog(t, svc.name) : `#${id}`}
+                          {svc?.name ?? `#${id}`}
                         </span>
                         <p className="text-xs text-muted-foreground">{(unit * qty).toFixed(2)}€</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Button variant="outline" size="sm" type="button" onClick={() => updateQty(id, qty - 1)}>
-                        -
-                      </Button>
-                      <span className="w-8 text-center text-sm font-semibold text-foreground">{qty}</span>
-                      <Button variant="outline" size="sm" type="button" onClick={() => updateQty(id, qty + 1)}>
-                        +
-                      </Button>
-                    </div>
+                    {isFlat ? (
+                      <span className="text-sm font-semibold text-foreground">1</span>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          type="button"
+                          disabled={qty <= min}
+                          onClick={() => updateQty(id, qty - 1)}
+                        >
+                          -
+                        </Button>
+                        <span className="min-w-[3.5rem] text-center text-sm font-semibold text-foreground">
+                          {qty}{qtySuffix ? ` ${qtySuffix}` : ""}
+                        </span>
+                        <Button variant="outline" size="sm" type="button" onClick={() => updateQty(id, qty + 1)}>
+                          +
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -563,7 +737,22 @@ const NewOrderPage = () => {
             </div>
           )}
 
-          {step === 2 && (
+          {step === 2 && isInStore && (
+            <div className="space-y-4">
+              <h2 className="font-display text-lg font-semibold text-foreground">{t("newOrder.fulfillmentStoreTitle")}</h2>
+              <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4">
+                <Home className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+                <div>
+                  <p className="text-sm font-medium text-foreground">{t("newOrder.inStoreNoAddress")}</p>
+                  {site?.address?.trim() && (
+                    <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{site.address.trim()}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {step === 2 && !isInStore && (
             <div className="space-y-4">
               <h2 className="font-display text-lg font-semibold text-foreground">{t("newOrder.addressTitle")}</h2>
               {addrError && (
@@ -659,7 +848,7 @@ const NewOrderPage = () => {
               )}
 
               <div className="space-y-4">
-                <Label className="text-base font-semibold">{t("newOrder.pickupSlot")}</Label>
+                <Label className="text-base font-semibold">{t(isInStore ? "newOrder.dropoffSlot" : "newOrder.pickupSlot")}</Label>
                 {pickupSlots.length === 0 && !loadingPickup ? (
                   <p className="text-sm text-muted-foreground">{t("newOrder.noSlots")}</p>
                 ) : (
@@ -701,9 +890,9 @@ const NewOrderPage = () => {
 
               <div className="space-y-4 border-t border-border pt-6">
                 <div>
-                  <Label className="text-base font-semibold">{t("newOrder.deliverySlot")}</Label>
+                  <Label className="text-base font-semibold">{t(isInStore ? "newOrder.collectionSlot" : "newOrder.deliverySlot")}</Label>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {t("newOrder.deliveryRuleHint", { hours: DELIVERY_MIN_HOURS_AFTER_PICKUP_END })}
+                    {t(isInStore ? "newOrder.collectionRuleHint" : "newOrder.deliveryRuleHint", { hours: turnaroundHours })}
                   </p>
                 </div>
                 {!selectedPickup ? (
@@ -737,8 +926,8 @@ const NewOrderPage = () => {
                               fullLabel={t("newOrder.slotFull")}
                               fullTitle={t("newOrder.slotFullTitle")}
                               extraDisabledReason={(slot) =>
-                                selectedPickup && !isDeliveryValidForPickup(selectedPickup, slot)
-                                  ? t("newOrder.slotTooSoon", { hours: DELIVERY_MIN_HOURS_AFTER_PICKUP_END })
+                                selectedPickup && !isDeliveryValidForPickup(selectedPickup, slot, turnaroundHours)
+                                  ? t("newOrder.slotTooSoon", { hours: turnaroundHours })
                                   : null
                               }
                             />
@@ -802,32 +991,65 @@ const NewOrderPage = () => {
                   return (
                     <div key={item.serviceId} className="flex items-center justify-between text-sm">
                       <span className="text-foreground">
-                        {svc?.name != null ? tCatalog(t, svc.name) : `#${item.serviceId}`} × {item.quantity}
+                        {svc?.name ?? `#${item.serviceId}`} × {item.quantity}
                       </span>
                       <span className="font-medium text-foreground">{item.line.toFixed(2)}€</span>
                     </div>
                   );
                 })}
+                <div className="flex items-center justify-between border-t border-border pt-3 text-sm text-muted-foreground">
+                  <span>{t("newOrder.itemsSubtotal")}</span>
+                  <span>{itemsSubtotal.toFixed(2)}€</span>
+                </div>
+                {feeApplies && (
+                  <div className="flex items-center justify-between text-sm font-medium text-destructive">
+                    <span>{t("newOrder.deliveryFee")}</span>
+                    <span>+{feeAmount.toFixed(2)}€</span>
+                  </div>
+                )}
+                {freeDeliveryReached && (
+                  <div className="flex items-center justify-between text-sm text-success">
+                    <span>{t("newOrder.deliveryFee")}</span>
+                    <span>{t("newOrder.freeDelivery")}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between border-t border-border pt-3 font-display font-bold text-foreground">
                   <span>{t("newOrder.estimatedTotal")}</span>
-                  <span>{total.toFixed(2)}€</span>
+                  <span>{grandTotal.toFixed(2)}€</span>
                 </div>
               </div>
 
+              {belowMinimum && (
+                <p className="rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
+                  {t("newOrder.minimumOrderNotice", {
+                    amount: missingForMinimum.toFixed(2),
+                    minimum: (minimumOrderAmount as number).toFixed(2),
+                  })}
+                </p>
+              )}
+
+
               <div className="space-y-2 rounded-lg border border-border p-4 text-sm">
-                {selectedAddr && (
+                {isInStore ? (
                   <p className="text-muted-foreground">
-                    <strong className="text-foreground">{t("newOrder.address")} :</strong> {formatAddressLine(selectedAddr)}
+                    <strong className="text-foreground">{t("newOrder.fulfillmentStoreTitle")} :</strong>{" "}
+                    {site?.address?.trim() || t("newOrder.inStoreNoAddress")}
                   </p>
+                ) : (
+                  selectedAddr && (
+                    <p className="text-muted-foreground">
+                      <strong className="text-foreground">{t("newOrder.address")} :</strong> {formatAddressLine(selectedAddr)}
+                    </p>
+                  )
                 )}
                 {pickupSlot && (
                   <p className="text-muted-foreground">
-                    <strong className="text-foreground">{t("newOrder.pickup")} :</strong> {formatSlotSummaryLine(pickupSlot)}
+                    <strong className="text-foreground">{t(isInStore ? "newOrder.dropoffSlot" : "newOrder.pickup")} :</strong> {formatSlotSummaryLine(pickupSlot)}
                   </p>
                 )}
                 {deliverySlot && (
                   <p className="text-muted-foreground">
-                    <strong className="text-foreground">{t("newOrder.delivery")} :</strong> {formatSlotSummaryLine(deliverySlot)}
+                    <strong className="text-foreground">{t(isInStore ? "newOrder.collectionSlot" : "newOrder.delivery")} :</strong> {formatSlotSummaryLine(deliverySlot)}
                   </p>
                 )}
                 {instructions && (
@@ -855,13 +1077,13 @@ const NewOrderPage = () => {
                 type="button"
                 className="w-full gap-2 gradient-hero border-0 text-primary-foreground hover:opacity-90"
                 size="lg"
-                disabled={paying || !immediateConsent}
+                disabled={paying || !immediateConsent || belowMinimum}
                 onClick={() => void handlePay()}
               >
                 {checkoutMode === "ONLINE" ? (
                   <>
                     <CreditCard className="h-4 w-4" aria-hidden />
-                    {paying ? "…" : `${t("newOrder.payOnlineBtn")} · ${total.toFixed(2)} €`}
+                    {paying ? "…" : `${t("newOrder.payOnlineBtn")} · ${grandTotal.toFixed(2)} €`}
                   </>
                 ) : (
                   <>

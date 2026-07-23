@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import ClientLayout from "@/components/layouts/ClientLayout";
 import { useQuery } from "@tanstack/react-query";
 import { getOrders } from "@/services/orders";
-import { tCatalog } from "@/i18n/catalog";
 import { orderDisplayTotal, orderServiceSummary, statusBadgeClass } from "@/types";
 import { isInSameLocalMonth } from "@/utils/orderMetrics";
 import {
@@ -20,10 +19,11 @@ import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
 
 const ClientDashboard = () => {
   const { t, i18n } = useTranslation();
+  const lang = (i18n.language || "fr").slice(0, 2);
   const { user } = useAuth();
   const { data: orders = [], isLoading, error } = useQuery({
-    queryKey: ["orders"],
-    queryFn: getOrders,
+    queryKey: ["orders", lang],
+    queryFn: () => getOrders(lang),
     refetchOnWindowFocus: true,
   });
 
@@ -120,7 +120,7 @@ const ClientDashboard = () => {
                       <div>
                         <p className="text-sm font-medium text-foreground">CMD-{String(order.id).padStart(3, "0")}</p>
                         <p className="text-xs text-muted-foreground">
-                          {orderServiceSummary(order, (name) => tCatalog(t, name))} • {formatDate(order.createdAt)}
+                          {orderServiceSummary(order)} • {formatDate(order.createdAt)}
                         </p>
                       </div>
                     </div>

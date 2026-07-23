@@ -24,13 +24,21 @@ import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.services.UserAddressService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/addresses")
-@Tag(name = "Adresses", description = "Adresses de livraison du client")
+@Tag(
+        name = "Adresses",
+        description = "Gestion des adresses de livraison du client authentifié (JWT requis)."
+)
+@SecurityRequirement(name = "bearerAuth")
 @RequiredArgsConstructor
 public class UserAddressController {
 
@@ -39,7 +47,15 @@ public class UserAddressController {
     private final DtoConverter dtoConverter;
 
     @GetMapping
-    @Operation(summary = "Liste des adresses")
+    @Operation(
+            summary = "Lister mes adresses",
+            description = "Retourne la liste des adresses de livraison du client authentifié."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Liste retournée"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable")
+    })
     public ResponseEntity<List<UserAddressDTO>> listAddresses() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
@@ -59,7 +75,16 @@ public class UserAddressController {
     }
 
     @PostMapping
-    @Operation(summary = "Créer une adresse")
+    @Operation(
+            summary = "Créer une adresse",
+            description = "Crée une nouvelle adresse de livraison pour le client authentifié."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Adresse créée"),
+            @ApiResponse(responseCode = "400", description = "Données invalides"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable")
+    })
     public ResponseEntity<UserAddressDTO> createAddress(@Valid @RequestBody UserAddressRequestDTO dto) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
@@ -76,8 +101,19 @@ public class UserAddressController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Supprimer une adresse")
-    public ResponseEntity<Void> deleteAddress(@PathVariable(name = "id") Long id) {
+    @Operation(
+            summary = "Supprimer une adresse",
+            description = "Supprime une adresse appartenant au client authentifié."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Adresse supprimée"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "404", description = "Adresse ou utilisateur introuvable")
+    })
+    public ResponseEntity<Void> deleteAddress(
+            @Parameter(description = "Identifiant de l'adresse.", example = "1", required = true)
+            @PathVariable(name = "id") Long id
+    ) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken) {
@@ -94,8 +130,19 @@ public class UserAddressController {
     }
 
     @PutMapping("/{id}/default")
-    @Operation(summary = "Définir une adresse par défaut")
-    public ResponseEntity<UserAddressDTO> setDefault(@PathVariable(name = "id") Long id) {
+    @Operation(
+            summary = "Définir une adresse par défaut",
+            description = "Définit l'adresse fournie comme adresse par défaut du client authentifié."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Adresse par défaut mise à jour"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "404", description = "Adresse ou utilisateur introuvable")
+    })
+    public ResponseEntity<UserAddressDTO> setDefault(
+            @Parameter(description = "Identifiant de l'adresse.", example = "1", required = true)
+            @PathVariable(name = "id") Long id
+    ) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken) {

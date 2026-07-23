@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import ClientLayout from "@/components/layouts/ClientLayout";
-import { tCatalog } from "@/i18n/catalog";
 import { orderDisplayTotal, orderServiceSummary, statusBadgeClass, type OrderDto } from "@/types";
 import { getOrders } from "@/services/orders";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
@@ -21,12 +20,13 @@ function clientOrdersRowBadgeStatus(order: OrderDto): string {
 
 const OrdersPage = () => {
   const { t, i18n } = useTranslation();
+  const lang = (i18n.language || "fr").slice(0, 2);
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
   const { data: orders = [], isLoading, error } = useQuery({
-    queryKey: ["orders"],
-    queryFn: getOrders,
+    queryKey: ["orders", lang],
+    queryFn: () => getOrders(lang),
     refetchOnWindowFocus: true,
   });
 
@@ -111,7 +111,7 @@ const OrdersPage = () => {
                         <div>
                           <p className="text-sm font-medium text-foreground">CMD-{String(order.id).padStart(3, "0")}</p>
                           <p className="text-xs text-muted-foreground">
-                            {orderServiceSummary(order, (name) => tCatalog(t, name))} • {formatDate(order.createdAt)}
+                            {orderServiceSummary(order)} • {formatDate(order.createdAt)}
                           </p>
                         </div>
                       </div>

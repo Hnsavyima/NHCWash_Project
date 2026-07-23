@@ -124,6 +124,11 @@ public class WebSecurityConfig {
                         .requestMatchers("/api/admin/**").hasAnyAuthority(RoleNames.ADMIN, "ADMIN")
                         .requestMatchers("/api/employee/**")
                                 .hasAnyAuthority(RoleNames.ADMIN, "ADMIN", RoleNames.EMPLOYEE, "EMPLOYEE")
+                        // Reviews: the public wall is open; posting/editing/deleting is a CLIENT right.
+                        // (Admin moderation lives under /api/admin/reviews → the /api/admin/** rule above.)
+                        .requestMatchers(HttpMethod.GET, "/api/reviews").permitAll()
+                        .requestMatchers("/api/reviews", "/api/reviews/**")
+                                .hasAnyAuthority(RoleNames.CLIENT, "CLIENT")
                         .anyRequest().authenticated());
 
         // Rate limiter runs first so brute-force attempts on auth endpoints are throttled before authentication.

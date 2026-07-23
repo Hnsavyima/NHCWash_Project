@@ -28,6 +28,13 @@ public class Invoice {
     @Column(name = "issued_at", nullable = false)
     private LocalDateTime issuedAt;
 
+    /**
+     * Language the invoice was issued in, snapshotted at creation and immutable on re-download
+     * (fr/en/nl/de). Legacy rows without a value are treated as French.
+     */
+    @Column(name = "language", length = 5)
+    private String language;
+
     @Column(name = "vat_rate", precision = 5, scale = 2)
     private BigDecimal vatRate;
 

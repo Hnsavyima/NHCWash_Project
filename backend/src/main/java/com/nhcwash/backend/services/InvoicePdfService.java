@@ -6,7 +6,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
@@ -34,30 +33,10 @@ import com.nhcwash.backend.repositories.OrderRepository;
 public class InvoicePdfService {
 
     private static final DateTimeFormatter ISSUED_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-    private static final DateTimeFormatter ORDER_DATE_FORMAT = DateTimeFormatter
-            .ofPattern("dd MMMM yyyy", Locale.FRENCH);
 
-    /** Wording aligned with frontend {@code fr.json} {@code invoices.pdf.*} (PDF is French-only). */
-    private static final String TAGLINE = "Pressing & blanchisserie";
+    // Language-independent fallbacks used only when GlobalSettings has no value.
     private static final String COMPANY_ADDRESS_HTML_FALLBACK = "Avenue Dailly 111, 1030 Schaerbeek<br/>Belgique";
-    private static final String COMPANY_VAT_FALLBACK = "N° TVA : BE 0000.000.000";
-    private static final String DOCUMENT_TITLE = "FACTURE";
-    private static final String BILL_TO = "Facturé à";
-    private static final String META_ORDER = "Commande";
-    private static final String META_DATE = "Date";
-    private static final String META_STATUS = "Statut commande";
-    private static final String META_PAYMENT = "Paiement";
-    private static final String META_PAYMENT_MEANS = "Moyen de paiement";
-    private static final String META_PAYMENT_REF = "Réf. transaction";
-    private static final String META_ISSUED = "Émis le";
-    private static final String LINES_SECTION = "Détail des prestations";
-    private static final String COL_SERVICE = "Service";
-    private static final String COL_QTY = "Qté";
-    private static final String COL_UNIT = "Prix unit.";
-    private static final String COL_LINE = "Total ligne";
-    private static final String SUBTOTAL_HT = "Sous-total HT";
-    private static final String TOTAL_TTC = "Total TTC";
-    private static final String FOOTER_FALLBACK = "NHCWash — Merci de votre confiance. En cas de question, contactez-nous via le site.";
+    private static final String COMPANY_VAT_FALLBACK = "BE 0000.000.000";
 
     private final InvoiceRepository invoiceRepository;
     private final OrderRepository orderRepository;
@@ -150,14 +129,25 @@ public class InvoicePdfService {
             customerEmail = client.getEmail() != null ? client.getEmail() : "";
         }
 
+        // Invoice language is snapshotted at creation; legacy rows (null) render in French.
+        String lang = invoice.getLanguage() != null && !invoice.getLanguage().isBlank()
+                ? invoice.getLanguage()
+                : "fr";
+        InvoicePdfLabels L = InvoicePdfLabels.of(lang);
+
         List<InvoicePdfLine> lines = new ArrayList<>();
         if (invoice.getLines() != null) {
             for (InvoiceLine line : invoice.getLines()) {
+                // Fee/system styling keys on the system-service snapshot, not FLAT — so a purchased FLAT
+                // service (e.g. Express) renders as a normal line, only true system lines (DELIVERY_FEE) are styled.
+                boolean isFee = line.getSystemCode() != null;
                 lines.add(new InvoicePdfLine(
                         line.getLabel() != null ? line.getLabel() : "—",
+                        L.unitLabel(line.getPricingUnit()),
                         line.getQuantity() != null ? line.getQuantity() : 0,
                         line.getUnitPrice() != null ? line.getUnitPrice() : BigDecimal.ZERO,
-                        line.getLineTotal() != null ? line.getLineTotal() : BigDecimal.ZERO));
+                        line.getLineTotal() != null ? line.getLineTotal() : BigDecimal.ZERO,
+                        isFee));
             }
         }
 
@@ -166,50 +156,52 @@ public class InvoicePdfService {
         BigDecimal vatAmount = invoice.getVatAmount() != null ? invoice.getVatAmount() : BigDecimal.ZERO;
         BigDecimal total = invoice.getTotal() != null ? invoice.getTotal() : BigDecimal.ZERO;
 
-        String vatLineLabel = "TVA (" + formatRatePlain(vatRate) + " %)";
+        String vatLineLabel = L.get("vatWord") + " (" + formatRatePlain(vatRate) + " %)";
 
         GlobalSettings site = safeSettings();
 
-        Context ctx = new Context();
+        // Context locale drives Thymeleaf number formatting (decimal comma for fr/nl/de, dot for en).
+        Context ctx = new Context(L.locale());
         ctx.setVariable("companyName", site.getCompanyName());
-        ctx.setVariable("tagline", TAGLINE);
+        ctx.setVariable("tagline", L.get("tagline"));
         ctx.setVariable("companyAddressHtml", addressToHtml(site.getAddress()));
-        ctx.setVariable("companyVat", formatVatLine(site.getVatNumber()));
-        ctx.setVariable("documentTitle", DOCUMENT_TITLE);
+        ctx.setVariable("companyVat", formatVatLine(site.getVatNumber(), L));
+        ctx.setVariable("documentTitle", L.get("documentTitle"));
         ctx.setVariable("invoiceNumber", invoice.getInvoiceNumber() != null ? invoice.getInvoiceNumber() : "—");
         ctx.setVariable("orderRef", String.format("CMD-%03d", order.getOrderId()));
         ctx.setVariable("issuedAt",
                 invoice.getIssuedAt() != null ? invoice.getIssuedAt().format(ISSUED_FORMAT) : "—");
         ctx.setVariable("orderDateStr",
-                order.getCreatedAt() != null ? ORDER_DATE_FORMAT.format(order.getCreatedAt()) : "—");
+                order.getCreatedAt() != null ? L.longDateFormatter().format(order.getCreatedAt()) : "—");
         ctx.setVariable("customerName", customerName.isEmpty() ? "—" : customerName);
         ctx.setVariable("customerEmail", customerEmail.isEmpty() ? "—" : customerEmail);
-        ctx.setVariable("billToLabel", BILL_TO);
-        ctx.setVariable("metaOrderRefLabel", META_ORDER);
-        ctx.setVariable("metaDateLabel", META_DATE);
-        ctx.setVariable("metaStatusLabel", META_STATUS);
-        ctx.setVariable("metaPaymentLabel", META_PAYMENT);
-        ctx.setVariable("metaPaymentMeansLabel", META_PAYMENT_MEANS);
-        ctx.setVariable("metaPaymentRefLabel", META_PAYMENT_REF);
-        ctx.setVariable("metaIssuedLabel", META_ISSUED);
-        ctx.setVariable("orderStatusLabel", formatOrderStatusFr(order.getStatus()));
+        ctx.setVariable("billToLabel", L.get("billTo"));
+        ctx.setVariable("metaOrderRefLabel", L.get("metaOrder"));
+        ctx.setVariable("metaDateLabel", L.get("metaDate"));
+        ctx.setVariable("metaStatusLabel", L.get("metaStatus"));
+        ctx.setVariable("metaPaymentLabel", L.get("metaPayment"));
+        ctx.setVariable("metaPaymentMeansLabel", L.get("metaPaymentMeans"));
+        ctx.setVariable("metaPaymentRefLabel", L.get("metaPaymentRef"));
+        ctx.setVariable("metaIssuedLabel", L.get("metaIssued"));
+        ctx.setVariable("orderStatusLabel", formatOrderStatus(order.getStatus(), L));
         Payment displayPayment = findDisplayPayment(order);
-        ctx.setVariable("paymentStatusLabel", formatPaymentStatusFr(order, displayPayment));
-        fillOptionalPaymentLines(ctx, order, displayPayment);
-        ctx.setVariable("linesSectionLabel", LINES_SECTION);
-        ctx.setVariable("colService", COL_SERVICE);
-        ctx.setVariable("colQty", COL_QTY);
-        ctx.setVariable("colUnit", COL_UNIT);
-        ctx.setVariable("colLineTotal", COL_LINE);
+        ctx.setVariable("paymentStatusLabel", formatPaymentStatus(order, displayPayment, L));
+        fillOptionalPaymentLines(ctx, order, displayPayment, L);
+        ctx.setVariable("linesSectionLabel", L.get("linesSection"));
+        ctx.setVariable("colService", L.get("colService"));
+        ctx.setVariable("colUnitLabel", L.get("colUnitLabel"));
+        ctx.setVariable("colQty", L.get("colQty"));
+        ctx.setVariable("colUnit", L.get("colUnitPrice"));
+        ctx.setVariable("colLineTotal", L.get("colLineTotal"));
         ctx.setVariable("lines", lines);
         ctx.setVariable("subtotal", subtotal);
         ctx.setVariable("vatRate", vatRate);
         ctx.setVariable("vatAmount", vatAmount);
         ctx.setVariable("total", total);
-        ctx.setVariable("subtotalExVatLabel", SUBTOTAL_HT);
+        ctx.setVariable("subtotalExVatLabel", L.get("subtotalHt"));
         ctx.setVariable("vatLineLabel", vatLineLabel);
-        ctx.setVariable("totalTtcLabel", TOTAL_TTC);
-        ctx.setVariable("footerNote", buildFooterNote(site));
+        ctx.setVariable("totalTtcLabel", L.get("totalTtc"));
+        ctx.setVariable("footerNote", buildFooterNote(site, L));
 
         String html = pdfTemplateEngine.process("invoice", ctx);
 
@@ -227,6 +219,12 @@ public class InvoicePdfService {
         }
     }
 
+    /** Keeps the transaction ref readable on one footer line (Stripe cs_… ids are long). */
+    private static String truncateRef(String ref) {
+        String r = ref.trim();
+        return r.length() <= 20 ? r : r.substring(0, 19) + "…";
+    }
+
     private static String formatRatePlain(BigDecimal rate) {
         if (rate == null) {
             return "0";
@@ -234,71 +232,63 @@ public class InvoicePdfService {
         return rate.stripTrailingZeros().toPlainString();
     }
 
-    private static String formatOrderStatusFr(OrderStatus status) {
+    private static String formatOrderStatus(OrderStatus status, InvoicePdfLabels L) {
         if (status == null) {
             return "—";
         }
-        return switch (status) {
-            case PENDING -> "En attente";
-            case PAID -> "Payée";
-            case RECEIVED -> "Reçue";
-            case PROCESSING -> "En traitement";
-            case READY -> "Prête";
-            case DELIVERED -> "Livrée";
-            case CANCELLED -> "Annulée";
-        };
+        return L.get("status." + status.name());
     }
 
-    private static String formatPaymentStatusFr(Order order, Payment p) {
+    private static String formatPaymentStatus(Order order, Payment p, InvoicePdfLabels L) {
         if (p != null) {
             if (p.getStatus() == PaymentStatus.REFUNDED) {
-                return "Remboursé";
+                return L.get("pay.refunded");
             }
             if (p.getStatus() == PaymentStatus.SUCCEEDED) {
                 return switch (p.getMethod()) {
-                    case CASH -> "Payé — espèces (sur place)";
-                    case POS_TERMINAL -> "Payé — terminal CB (sur place)";
-                    case CARD -> "Payé — carte (en ligne)";
+                    case CASH -> L.get("pay.cash");
+                    case POS_TERMINAL -> L.get("pay.pos");
+                    case CARD -> L.get("pay.card");
                 };
             }
         }
         if (order.getRefundDate() != null) {
-            return "Remboursé";
+            return L.get("pay.refunded");
         }
         if (order.getStatus() == OrderStatus.PAID || order.getStatus() == OrderStatus.DELIVERED) {
-            return "Payée";
+            return L.get("pay.paid");
         }
-        return "En attente";
+        return L.get("pay.pending");
     }
 
-    private static void fillOptionalPaymentLines(Context ctx, Order order, Payment p) {
+    private static void fillOptionalPaymentLines(Context ctx, Order order, Payment p, InvoicePdfLabels L) {
         if (p != null) {
             String meansText = null;
             if (p.getMethod() == PaymentMethod.CASH) {
-                meansText = "Paiement manuel / espèces";
+                meansText = L.get("means.cash");
             } else if (p.getMethod() == PaymentMethod.POS_TERMINAL) {
-                meansText = "Paiement manuel / terminal CB";
+                meansText = L.get("means.pos");
             } else if (p.getMethod() == PaymentMethod.CARD) {
-                meansText = "Carte bancaire (paiement en ligne)";
+                meansText = L.get("means.card");
             }
             ctx.setVariable("paymentMeansVisible", meansText != null);
             ctx.setVariable("paymentMeansText", meansText != null ? meansText : "");
             String ref = p.getProviderTxId();
             boolean hasRef = ref != null && !ref.isBlank();
             ctx.setVariable("paymentRefVisible", hasRef);
-            ctx.setVariable("paymentRefText", hasRef ? ref : "");
+            ctx.setVariable("paymentRefText", hasRef ? truncateRef(ref) : "");
             return;
         }
         if (order.getStatus() == OrderStatus.PAID || order.getStatus() == OrderStatus.DELIVERED) {
             ctx.setVariable("paymentMeansVisible", true);
-            ctx.setVariable("paymentMeansText", "Encaissement enregistré (hors ligne)");
+            ctx.setVariable("paymentMeansText", L.get("means.offline"));
             ctx.setVariable("paymentRefVisible", false);
             ctx.setVariable("paymentRefText", "");
             return;
         }
         if (order.getRefundDate() != null) {
             ctx.setVariable("paymentMeansVisible", true);
-            ctx.setVariable("paymentMeansText", "Remboursement enregistré");
+            ctx.setVariable("paymentMeansText", L.get("means.refund"));
             ctx.setVariable("paymentRefVisible", false);
             ctx.setVariable("paymentRefText", "");
             return;
@@ -317,7 +307,7 @@ public class InvoicePdfService {
             g.setCompanyName("NHCWash");
             g.setContactEmail("hnsavyimana@gmail.com");
             g.setContactPhone("+32 465 13 41 83");
-            g.setAddress("Avenue Dailly 111, 1030 Schaerbeek, Belgique");
+            g.setAddress("Avenue Dailly 111, 1030 Schaerbeek, Bruxelles");
             g.setVatNumber("BE 0000.000.000");
             g.setOpeningHoursDescription("");
             g.setSupportEmail("hnsavyimana@gmail.com");
@@ -332,49 +322,65 @@ public class InvoicePdfService {
         return HtmlUtils.htmlEscape(raw).replace("\n", "<br/>");
     }
 
-    private static String formatVatLine(String vat) {
+    private static String formatVatLine(String vat, InvoicePdfLabels L) {
         if (vat == null || vat.isBlank()) {
             return COMPANY_VAT_FALLBACK;
         }
         String t = vat.trim();
         String lower = t.toLowerCase();
-        if (lower.contains("tva") || lower.contains("btw") || lower.contains("vat")) {
+        if (lower.contains("tva") || lower.contains("btw") || lower.contains("vat")
+                || lower.contains("mwst") || lower.contains("ust")) {
             return HtmlUtils.htmlEscape(t);
         }
-        return "N° TVA : " + HtmlUtils.htmlEscape(t);
+        return L.get("vatNoFallback") + " : " + HtmlUtils.htmlEscape(t);
     }
 
-    private static String buildFooterNote(GlobalSettings site) {
+    private static String buildFooterNote(GlobalSettings site, InvoicePdfLabels L) {
         String name = site.getCompanyName() != null ? site.getCompanyName().trim() : "";
         String support = site.getSupportEmail() != null ? site.getSupportEmail().trim() : "";
-        if (name.isEmpty() && support.isEmpty()) {
-            return FOOTER_FALLBACK;
-        }
         if (name.isEmpty()) {
             name = "NHCWash";
         }
         if (support.isEmpty()) {
             support = site.getContactEmail() != null ? site.getContactEmail().trim() : "";
         }
-        return name + " — Merci de votre confiance. Questions : " + support;
+        String note = name + " — " + L.get("footerThanks");
+        if (!support.isEmpty()) {
+            note += " " + L.get("footerQuestions") + " " + support;
+        }
+        return note;
     }
 
     /** Line model exposed to Thymeleaf (getters used by OGNL). */
     public static final class InvoicePdfLine {
         private final String label;
+        private final String unitLabel;
         private final int quantity;
         private final BigDecimal unitPrice;
         private final BigDecimal lineTotal;
+        private final boolean fee;
 
-        public InvoicePdfLine(String label, int quantity, BigDecimal unitPrice, BigDecimal lineTotal) {
+        public InvoicePdfLine(String label, String unitLabel, int quantity, BigDecimal unitPrice,
+                BigDecimal lineTotal, boolean fee) {
             this.label = label;
+            this.unitLabel = unitLabel;
             this.quantity = quantity;
             this.unitPrice = unitPrice;
             this.lineTotal = lineTotal;
+            this.fee = fee;
         }
 
         public String getLabel() {
             return label;
+        }
+
+        public String getUnitLabel() {
+            return unitLabel;
+        }
+
+        /** True for the flat-rate delivery-fee line (rendered as a distinct row). */
+        public boolean isFee() {
+            return fee;
         }
 
         public int getQuantity() {

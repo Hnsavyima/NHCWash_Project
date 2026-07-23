@@ -9,6 +9,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.nhcwash.backend.models.dtos.ServiceUpsertRequest;
 import com.nhcwash.backend.models.entities.ServiceCategory;
+import com.nhcwash.backend.models.enumerations.PricingUnit;
 import com.nhcwash.backend.repositories.ServiceCategoryRepository;
 import com.nhcwash.backend.repositories.ServiceRepository;
 
@@ -25,6 +26,7 @@ public class AdminCatalogService {
     public com.nhcwash.backend.models.entities.Service setServiceActive(Long serviceId, boolean active) {
         com.nhcwash.backend.models.entities.Service s = serviceRepository.findById(serviceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Service introuvable"));
+        rejectSystemService(s);
         s.setIsActive(active);
         return serviceRepository.save(s);
     }
@@ -42,6 +44,7 @@ public class AdminCatalogService {
     public com.nhcwash.backend.models.entities.Service updateService(Long serviceId, ServiceUpsertRequest req) {
         com.nhcwash.backend.models.entities.Service s = serviceRepository.findById(serviceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Service introuvable"));
+        rejectSystemService(s);
         ServiceCategory category = serviceCategoryRepository.findById(req.getCategoryId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Catégorie introuvable"));
         applyUpsert(s, category, req);
@@ -61,5 +64,34 @@ public class AdminCatalogService {
         s.setEstimatedDelayHours(delay != null ? delay : 24);
         Boolean active = req.getActive();
         s.setIsActive(active != null ? active : Boolean.TRUE);
+        // pricingUnit is @NotNull on the request, but default defensively (seeders/imports reuse this path indirectly).
+        s.setPricingUnit(req.getPricingUnit() != null ? req.getPricingUnit() : PricingUnit.PER_ITEM);
+        s.setMinQuantity(req.getMinQuantity());
+        s.setNameTranslations(cleanTranslations(req.getNameTranslations()));
+        s.setDescriptionTranslations(cleanTranslations(req.getDescriptionTranslations()));
+        // systemCode is intentionally never set from the admin API.
+    }
+
+    /** Drops blank/null entries; returns null when nothing remains (French-only save). */
+    private static java.util.Map<String, String> cleanTranslations(java.util.Map<String, String> in) {
+        if (in == null || in.isEmpty()) {
+            return null;
+        }
+        java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+        in.forEach((k, v) -> {
+            if (k != null && v != null && !v.isBlank()) {
+                out.put(k.trim().toLowerCase(), v.trim());
+            }
+        });
+        return out.isEmpty() ? null : out;
+    }
+
+    /** Hidden system services (e.g. DELIVERY_FEE) are managed internally, never via the catalogue admin API.
+     *  Express carries a systemCode but is a normal editable product, so it is NOT rejected. */
+    private static void rejectSystemService(com.nhcwash.backend.models.entities.Service s) {
+        if (s.isHiddenSystemService()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Ce service système ne peut pas être modifié via le catalogue.");
+        }
     }
 }

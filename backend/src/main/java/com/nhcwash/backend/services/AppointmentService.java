@@ -2,6 +2,7 @@ package com.nhcwash.backend.services;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -15,7 +16,10 @@ import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.models.entities.TimeSlot;
 import com.nhcwash.backend.models.entities.UserAddress;
 import com.nhcwash.backend.models.enumerations.AppointmentStatus;
+import com.nhcwash.backend.models.enumerations.AppointmentType;
+import com.nhcwash.backend.models.enumerations.FulfillmentMode;
 import com.nhcwash.backend.models.enumerations.SlotType;
+import com.nhcwash.backend.util.TurnaroundCalculator;
 import com.nhcwash.backend.repositories.AppointmentRepository;
 import com.nhcwash.backend.repositories.OrderRepository;
 import com.nhcwash.backend.repositories.TimeSlotRepository;
@@ -36,6 +40,8 @@ public class AppointmentService {
     private final SlotCapacityService slotCapacityService;
     private final OrderService orderService;
 
+    private static final DateTimeFormatter EARLIEST_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
     @Transactional(readOnly = true)
     public List<Appointment> listAppointmentsForClient(Long userId) {
         return appointmentRepository.findWithDetailsByClientUserId(userId);
@@ -54,14 +60,24 @@ public class AppointmentService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette commande n'appartient pas à l'utilisateur");
         }
 
-        UserAddress address = userAddressRepository.findByAddressIdAndUser_UserId(dto.getAddressId(), userId)
-                .orElseThrow(() -> {
-                    if (userAddressRepository.existsById(dto.getAddressId())) {
-                        return new ResponseStatusException(HttpStatus.FORBIDDEN,
-                                "Cette adresse n'appartient pas à l'utilisateur");
-                    }
-                    return new ResponseStatusException(HttpStatus.NOT_FOUND, "Adresse introuvable");
-                });
+        // HOME_DELIVERY requires a client address; IN_STORE (shop drop-off/collection) ignores it.
+        UserAddress address = null;
+        if (order.getFulfillmentMode() == FulfillmentMode.IN_STORE) {
+            address = null;
+        } else {
+            if (dto.getAddressId() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Une adresse est requise pour une commande à domicile");
+            }
+            address = userAddressRepository.findByAddressIdAndUser_UserId(dto.getAddressId(), userId)
+                    .orElseThrow(() -> {
+                        if (userAddressRepository.existsById(dto.getAddressId())) {
+                            return new ResponseStatusException(HttpStatus.FORBIDDEN,
+                                    "Cette adresse n'appartient pas à l'utilisateur");
+                        }
+                        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Adresse introuvable");
+                    });
+        }
 
         TimeSlot slot = timeSlotRepository.findById(dto.getTimeSlotId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Créneau introuvable"));
@@ -78,6 +94,29 @@ public class AppointmentService {
 
         if (slot.getStartAt().isBefore(LocalDateTime.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce créneau est déjà passé");
+        }
+
+        // Dynamic turnaround: a DELIVERY (home delivery or in-store collection) must start at least
+        // computeTurnaroundHours after the pickup/drop-off slot ends. Real server-side enforcement so the
+        // paid Express service can't be bypassed via direct API calls. Client booking path ONLY — the staff
+        // reschedule path (rescheduleForStaff) intentionally has no such guard.
+        if (dto.getType() == AppointmentType.DELIVERY) {
+            Appointment pickup = appointmentRepository.findByOrder_OrderId(order.getOrderId()).stream()
+                    .filter(a -> a.getAppointmentType() == AppointmentType.PICKUP
+                            && a.getStatus() != AppointmentStatus.CANCELLED)
+                    .findFirst()
+                    .orElse(null);
+            if (pickup == null || pickup.getSlot() == null || pickup.getSlot().getEndAt() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Le créneau de collecte doit être réservé avant la livraison.");
+            }
+            int turnaroundHours = TurnaroundCalculator.computeTurnaroundHours(order);
+            LocalDateTime earliest = pickup.getSlot().getEndAt().plusHours(turnaroundHours);
+            if (slot.getStartAt().isBefore(earliest)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Livraison trop tôt : au plus tôt le " + earliest.format(EARLIEST_FMT)
+                                + " (délai de " + turnaroundHours + " h après la fin de la collecte).");
+            }
         }
 
         if (slotCapacityService.isFull(slot)) {

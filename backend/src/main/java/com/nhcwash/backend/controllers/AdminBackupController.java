@@ -18,7 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.nhcwash.backend.models.dtos.DatabaseBackupResultDto;
 import com.nhcwash.backend.services.BackupExportService;
+import com.nhcwash.backend.services.DatabaseBackupService;
 
 import io.swagger.v3.oas.annotations.Parameter;
 
@@ -40,6 +42,7 @@ import lombok.RequiredArgsConstructor;
 public class AdminBackupController {
 
     private final BackupExportService backupExportService;
+    private final DatabaseBackupService databaseBackupService;
 
     @GetMapping("/export")
     @Operation(
@@ -88,5 +91,21 @@ public class AdminBackupController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lecture du fichier impossible");
         }
         return ResponseEntity.ok(backupExportService.importPortableJson(bytes));
+    }
+
+    @PostMapping("/dump-now")
+    @Operation(
+            summary = "Déclencher une sauvegarde SQL maintenant",
+            description = "Exécute immédiatement la même logique que le job planifié : mysqldump vers un "
+                    + "fichier horodaté, puis rétention des N dumps les plus récents. En cas d'échec, "
+                    + "renvoie 200 avec success=false et un message de diagnostic."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Exécution terminée (voir success et message)"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié (JWT manquant ou invalide)"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)")
+    })
+    public ResponseEntity<DatabaseBackupResultDto> dumpNow() {
+        return ResponseEntity.ok(databaseBackupService.run());
     }
 }

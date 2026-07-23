@@ -14,7 +14,7 @@ public class AppointmentBookingRequestDTO {
     @NotNull
     private Long timeSlotId;
 
-    @NotNull
+    /** Required for HOME_DELIVERY orders; ignored (may be null) for IN_STORE. Enforced in AppointmentService. */
     private Long addressId;
 
     @NotNull

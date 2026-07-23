@@ -10,6 +10,7 @@ export type StaffPlanningAppointmentDto = {
   slotType: string | null;
   clientName: string | null;
   addressSummary: string | null;
+  fulfillmentMode?: string | null;
 };
 
 export async function getStaffPlanningAppointments(): Promise<StaffPlanningAppointmentDto[]> {
