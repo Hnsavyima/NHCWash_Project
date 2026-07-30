@@ -1,6 +1,7 @@
 package com.nhcwash.backend.configs;
 
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -54,14 +55,18 @@ public class WebSecurityConfig {
         return authConfig.getAuthenticationManager();
     }
 
+    /**
+     * Origines autorisées, surchargeables par {@code APP_CORS_ORIGINS} sans recompilation. La valeur par
+     * défaut reproduit à l'identique les quatre origines de développement, donc rien à configurer en local.
+     * Analysée par {@link CorsOrigins}, partagée avec {@link CorsConfig} pour que les deux ne divergent pas.
+     */
+    @Value("${app.cors.allowed-origins:" + CorsOrigins.DEFAULT + "}")
+    private String allowedOrigins;
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of(
-                "http://localhost:5173",
-                "http://127.0.0.1:5173",
-                "http://localhost:5174",
-                "http://127.0.0.1:5174"));
+        configuration.setAllowedOrigins(CorsOrigins.parse(allowedOrigins));
         // Include PATCH explicitly — browsers send Access-Control-Request-Method: PATCH on preflight.
         configuration.setAllowedMethods(Arrays.asList(
                 "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
@@ -106,6 +111,12 @@ public class WebSecurityConfig {
                         .permitAll()
                         .requestMatchers("/api/auth/**").permitAll() // Login, register, password reset — publics
                         .requestMatchers(HttpMethod.GET, "/api/public/settings", "/api/public/site-languages").permitAll()
+                        // Données liées (JSON-LD) : projection schema.org en lecture seule de données DÉJÀ publiques
+                        // (/api/services et /api/reviews). Chemins exacts, GET uniquement — aucun élargissement.
+                        .requestMatchers(HttpMethod.GET, "/api/linked-data/services", "/api/linked-data/reviews").permitAll()
+                        // Flux Atom des avis publiés : même projection publique que GET /api/reviews,
+                        // en lecture seule. Chemin exact, GET uniquement — aucun élargissement.
+                        .requestMatchers(HttpMethod.GET, "/feed.atom").permitAll()
                         .requestMatchers("/api/services/**").permitAll() // Catalogue public
                         // Stripe webhook: authenticated by Stripe signature, not JWT (see PaymentController#handleStripeWebhook).
                         .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()

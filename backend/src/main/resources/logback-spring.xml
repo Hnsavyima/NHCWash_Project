@@ -23,6 +23,7 @@
          recommandé en production). Par défaut relatif au répertoire de travail du processus. -->
     <property name="LOG_DIR" value="${LOG_DIR:-logs}"/>
     <property name="LOG_FILE_NAME" value="nhcwash"/>
+    <property name="AUDIT_FILE_NAME" value="audit"/>
 
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${LOG_DIR}/${LOG_FILE_NAME}.log</file>
@@ -41,6 +42,42 @@
             <totalSizeCap>500MB</totalSizeCap>
         </rollingPolicy>
     </appender>
+
+    <!-- ============================================================================================
+         Journal d'audit dédié (exigence "Back-office sécurisé — Rapport d'audit d'activité").
+
+         Contient UNIQUEMENT les actions sensibles. Le tri ne se fait pas sur le texte du message mais
+         sur le NOM du logger : seules les lignes émises via com.nhcwash.backend.util.AuditLog (logger
+         nommé "AUDIT") arrivent ici. Les logs techniques (Hibernate, Spring, Tomcat, services métier…)
+         portent le nom de leur classe et ne peuvent donc jamais polluer ce fichier.
+
+         Format volontairement dépouillé et stable : horodatage | niveau | message. Pas de nom de logger
+         (il vaudrait toujours "AUDIT") ni de thread : le fichier reste lisible et facile à filtrer.
+         Le message garde son préfixe "AUDIT " historique, inchangé.
+         ============================================================================================ -->
+    <appender name="AUDIT_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/${AUDIT_FILE_NAME}.log</file>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} | %-5level | %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- audit.2026-07-25.0.log.gz, .1.gz, … (%i = index intra-journée si le cap de taille est atteint) -->
+            <fileNamePattern>${LOG_DIR}/${AUDIT_FILE_NAME}.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <!-- Rétention : 30 jours d'archives, 500 Mo cumulés maximum. -->
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>500MB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+
+    <!-- additivity="true" : les lignes d'audit continuent d'apparaître sur la CONSOLE et dans le log
+         général nhcwash.log, EN PLUS du fichier d'audit. Le changement est donc purement additif —
+         aucune trace existante n'est perdue, quel que soit le profil (dev comme prod). Pour isoler
+         totalement l'audit en production, il suffirait de passer additivity à "false". -->
+    <logger name="AUDIT" level="INFO" additivity="true">
+        <appender-ref ref="AUDIT_FILE"/>
+    </logger>
 
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
