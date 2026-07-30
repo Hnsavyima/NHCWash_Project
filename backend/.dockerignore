@@ -1,0 +1,36 @@
+# Contexte de build du backend — tout ce qui suit est EXCLU de l'image.
+# Le Dockerfile ne copie que pom.xml et src/, mais cette liste reste une défense en
+# profondeur : un COPY . accidentel ne doit jamais embarquer un secret ni des données runtime.
+
+# --- Secrets ------------------------------------------------------------------
+# backend/.env contient les VRAIS secrets (JWT_SECRET, STRIPE_API_KEY, MAIL_PASSWORD…).
+# En conteneur, la configuration passe par de vraies variables d'environnement : dotenv-java
+# est en .ignoreIfMissing() et l'absence de .env est un no-op silencieux.
+.env
+.env.*
+!.env.example
+
+# --- Sorties de build ---------------------------------------------------------
+target/
+
+# --- Données runtime (volumes, jamais dans l'image) ---------------------------
+uploads/
+logs/
+backups/
+*.log
+
+# --- Outillage / IDE ----------------------------------------------------------
+.git
+.gitignore
+.gitattributes
+.mvn/
+mvnw
+mvnw.cmd
+.settings/
+.classpath
+.project
+.idea/
+.vscode/
+HELP.md
+Dockerfile
+.dockerignore

@@ -1,0 +1,151 @@
+# ==============================================================================
+# NHCWash — orchestration LOCALE (phase 0 avant déploiement AWS EC2)
+#
+#   PRÉREQUIS : copier le modèle en .env à la racine du dépôt, puis le remplir.
+#       PowerShell : Copy-Item .env.docker.example .env
+#       bash       : cp .env.docker.example .env
+#
+#   Pourquoi ".env" et pas ".env.docker" : Docker Compose charge automatiquement le fichier
+#   .env de la racine, à la fois pour l'interpolation des ${VAR} de CE fichier ET comme
+#   env_file du service backend. Un seul fichier, une seule source de vérité — aucune valeur
+#   n'est dupliquée entre les services (le mot de passe MySQL n'est saisi qu'UNE fois).
+#   Aucun conflit avec backend/.env ni frontend/.env, qui restent réservés au lancement local
+#   hors Docker (BackendApplication#loadDotEnv cherche "backend/" puis ".", jamais la racine
+#   depuis /app).
+#
+#   Démarrage :  docker compose up --build
+#
+#   Ports exposés, tous liés à 127.0.0.1 (rien n'est joignable depuis le réseau local) :
+#       frontend    http://localhost:8082
+#       backend     http://localhost:8080   (Swagger : /swagger-ui.html)
+#       phpMyAdmin  http://localhost:8081
+#       MySQL       127.0.0.1:3307          (3307 et non 3306 : l'instance MySQL native de
+#                                            Windows garde son port, aucun conflit)
+# ==============================================================================
+
+services:
+
+  # ----------------------------------------------------------------------------
+  # MySQL 8
+  # ----------------------------------------------------------------------------
+  mysql:
+    image: mysql:8
+    container_name: nhcwash-mysql
+    restart: unless-stopped
+    environment:
+      # MYSQL_DATABASE est INDISPENSABLE : l'URL JDBC du projet ne contient pas
+      # createDatabaseIfNotExist=true, donc la base doit préexister. C'est cette variable
+      # qui la crée au tout premier démarrage du volume. Son nom doit correspondre à celui
+      # présent dans DB_URL.
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-nhcwash}
+      # Source unique : le mot de passe root du serveur EST celui que le backend utilise
+      # (DB_USERNAME=root). Pas de second secret à maintenir en cohérence.
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant — copier .env.docker.example en .env}
+      TZ: ${TZ:-Europe/Brussels}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      # `$$` produit un `$` littéral pour le shell du conteneur (Compose interpolerait sinon
+      # $MYSQL_ROOT_PASSWORD côté hôte, où la variable n'existe pas).
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      # MySQL réinitialise le conteneur au premier lancement (création du data dir) : sans
+      # start_period, ces essais seraient comptés comme des échecs et le service marqué unhealthy.
+      start_period: 40s
+
+  # ----------------------------------------------------------------------------
+  # phpMyAdmin — interface d'administration de la base (déjà utilisée hors Docker)
+  # ----------------------------------------------------------------------------
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: nhcwash-phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # ----------------------------------------------------------------------------
+  # Backend Spring Boot
+  # ----------------------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: nhcwash-backend
+    restart: unless-stopped
+    # Toute la configuration vient de VRAIES variables d'environnement. dotenv-java
+    # (BackendApplication#loadDotEnv) est en .ignoreIfMissing() : l'absence de .env dans
+    # l'image est un no-op silencieux, et une variable d'environnement réelle est de toute
+    # façon prioritaire sur une valeur issue d'un .env (BackendApplication.java:59).
+    env_file:
+      - .env
+    environment:
+      # Fuseau du conteneur. Sans lui la JVM tourne en UTC : Review.createdAt (écrit via
+      # LocalDateTime.now(), sans décalage conservé) serait décalé de 1 à 2 h par rapport au
+      # comportement actuel sous Windows, et le flux Atom republierait des dates fausses.
+      TZ: ${TZ:-Europe/Brussels}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      # Chemins ABSOLUS correspondant aux défauts relatifs résolus depuis WORKDIR=/app :
+      #   nhcwash.upload.dir  -> "uploads"  -> /app/uploads   (avatars, FileStorageService)
+      #   LOG_DIR             -> "logs"     -> /app/logs      (nhcwash.log + audit.log)
+      #   nhcwash.backup.dir  -> "backups"  -> /app/backups   (dumps mysqldump)
+      # Sans ces volumes, avatars, journal d'audit et sauvegardes disparaîtraient à chaque
+      # recréation de conteneur.
+      - backend_uploads:/app/uploads
+      - backend_logs:/app/logs
+      - backend_backups:/app/backups
+    healthcheck:
+      # Le projet n'a PAS spring-boot-starter-actuator : il n'existe pas de /actuator/health.
+      # On sonde /api/services, catalogue public (permitAll dans WebSecurityConfig) qui touche
+      # réellement la base — un 200 prouve donc à la fois le HTTP et la connexion MySQL.
+      # wget vient de busybox, déjà présent dans l'image Alpine.
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/api/services || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      # Premier démarrage : Hibernate crée tout le schéma (ddl-auto=update) puis DevDataSeeder
+      # peuple catalogue et créneaux. C'est long, et ce n'est pas un échec.
+      start_period: 120s
+
+  # ----------------------------------------------------------------------------
+  # Frontend React servi par nginx
+  # ----------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Valeur figée dans le bundle au moment du build (Vite inline import.meta.env).
+        # C'est l'URL vue par le NAVIGATEUR de l'utilisateur, pas par le conteneur : donc
+        # localhost:8080 (le port publié du backend), surtout pas http://backend:8080 qui
+        # n'existe que sur le réseau interne Docker.
+        # Le suffixe "/api" est obligatoire — src/lib/avatarUrl.ts le retire pour reconstruire
+        # l'origine du backend et servir les avatars.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api}
+    container_name: nhcwash-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
+  backend_uploads:
+  backend_logs:
+  backend_backups:
