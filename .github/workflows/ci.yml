@@ -1,0 +1,68 @@
+name: CI
+
+# Le dépôt n'avait aucune automatisation : les suites de tests existaient mais rien ne les exécutait.
+# Ce workflow transforme « le projet a 218 tests » en « 218 tests protègent chaque commit »
+# (120 côté backend, 98 côté frontend), auxquels s'ajoutent le lint et la compilation de production.
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (Java 21)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+
+      # BackendApplicationTests.contextLoads() est le SEUL test dépendant d'une base MySQL vivante ;
+      # il est exclu ici exactement comme dans la procédure locale documentée. Les 120 tests restants
+      # sont des tests unitaires purs (Mockito, MockMvc autonome) : ni base de données, ni réseau.
+      #
+      # « sh mvnw » et non « ./mvnw » : le dépôt a été créé sous Windows avec core.filemode=false, donc
+      # mvnw est enregistré dans git en mode 100644 (non exécutable). Sur le runner Ubuntu, ./mvnw
+      # échouerait en « Permission denied ». mvnw est un script #!/bin/sh, l'invoquer via sh est
+      # équivalent et insensible au bit d'exécution. Alternative durable, à lancer une seule fois en
+      # local : git update-index --chmod=+x backend/mvnw
+      - name: Test
+        run: sh mvnw -B test -Dtest='!BackendApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false
+
+  frontend:
+    name: Frontend (Node 22)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # Barrière bloquante : le dépôt est à 0 erreur de lint. Les 20 avertissements restants
+      # (react-refresh, exhaustive-deps) ne font pas échouer eslint ; seule une régression le ferait.
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm run test
+
+      # VITE_API_BASE_URL n'est pas nécessaire à la compilation : elle est lue à l'exécution.
+      - name: Build
+        run: npm run build
