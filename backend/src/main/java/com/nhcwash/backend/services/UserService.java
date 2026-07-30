@@ -23,6 +23,7 @@ import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.models.enumerations.EmployeeSubRole;
 import com.nhcwash.backend.repositories.RoleRepository;
 import com.nhcwash.backend.repositories.UserRepository;
+import com.nhcwash.backend.util.AuditLog;
 import com.nhcwash.backend.util.LanguagePreference;
 
 import lombok.RequiredArgsConstructor;
@@ -91,7 +92,7 @@ public class UserService {
         });
         user.setRole(role);
         User saved = userRepository.save(user);
-        log.info("AUDIT admin-user-create userId={} email={} role={} subRole={}",
+        AuditLog.info("AUDIT admin-user-create userId={} email={} role={} subRole={}",
                 saved.getUserId(), saved.getEmail(), finalRoleName, subRole);
 
         // Reuse the existing reset-token flow to let the user choose their password (best-effort email).
@@ -156,14 +157,14 @@ public class UserService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sous-rôle invalide");
             }
             if (newSub != user.getSubRole()) {
-                log.info("AUDIT admin-user-subrole-change userId={} from={} to={}",
+                AuditLog.info("AUDIT admin-user-subrole-change userId={} from={} to={}",
                         user.getUserId(), user.getSubRole(), newSub);
                 user.setSubRole(newSub);
             }
         }
 
         User saved = userRepository.save(user);
-        log.info("AUDIT admin-user-update userId={}", saved.getUserId());
+        AuditLog.info("AUDIT admin-user-update userId={}", saved.getUserId());
         return saved;
     }
 
@@ -180,7 +181,7 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
         passwordResetService.requestPasswordReset(user.getEmail());
-        log.info("AUDIT admin-password-reset by={} target={}", actorUserId, user.getUserId());
+        AuditLog.info("AUDIT admin-password-reset by={} target={}", actorUserId, user.getUserId());
     }
 
     /**
@@ -207,7 +208,7 @@ public class UserService {
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
-        log.info("AUDIT password-change userId={}", user.getUserId());
+        AuditLog.info("AUDIT password-change userId={}", user.getUserId());
     }
 
     @Transactional
@@ -356,7 +357,7 @@ public class UserService {
         user.setIsActive(false);
         user.setSuspensionReason(null);
         userRepository.save(user);
-        log.info("AUDIT account-self-delete userId={}", user.getUserId());
+        AuditLog.info("AUDIT account-self-delete userId={}", user.getUserId());
         mailService.sendAccountDeletedEmail(user, false);
     }
 }

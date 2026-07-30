@@ -12,6 +12,11 @@ public class ServiceDTO {
     @Schema(description = "Nom du service (selon la langue demandée).", example = "Nettoyage à sec")
     private String name;
 
+    /** Immutable French base name (never language-resolved). Lets the client pick a meaningful,
+     * language-stable service icon by keyword-matching the stored French name. */
+    @Schema(description = "Nom de base en français (non traduit) — utilisé pour un affichage stable côté client.", example = "Nettoyage à sec — costume 2 pcs")
+    private String baseName;
+
     @Schema(description = "Description du service (selon la langue demandée).", example = "Nettoyage professionnel de vêtements délicats.")
     private String description;
 

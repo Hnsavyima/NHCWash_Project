@@ -23,6 +23,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.nhcwash.backend.models.dtos.DatabaseBackupResultDto;
+import com.nhcwash.backend.util.AuditLog;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -99,7 +100,7 @@ public class DatabaseBackupService {
         try {
             run();
         } catch (RuntimeException e) {
-            log.error("AUDIT db-backup-failure reason=unexpected error={}", e.toString(), e);
+            AuditLog.error("AUDIT db-backup-failure reason=unexpected error={}", e.toString(), e);
         }
     }
 
@@ -114,7 +115,7 @@ public class DatabaseBackupService {
         try {
             target = resolveTarget();
         } catch (IllegalArgumentException e) {
-            log.error("AUDIT db-backup-failure reason=invalid-datasource-url detail={}", e.getMessage());
+            AuditLog.error("AUDIT db-backup-failure reason=invalid-datasource-url detail={}", e.getMessage());
             return DatabaseBackupResultDto.failure(e.getMessage());
         }
 
@@ -125,7 +126,7 @@ public class DatabaseBackupService {
         } catch (IOException | RuntimeException e) {
             String msg = "Répertoire de sauvegarde inutilisable ('%s') : %s. Vérifier BACKUP_DIR et les droits."
                     .formatted(backupDir, e.getMessage());
-            log.error("AUDIT db-backup-failure reason=backup-dir-unusable detail={}", msg);
+            AuditLog.error("AUDIT db-backup-failure reason=backup-dir-unusable detail={}", msg);
             return DatabaseBackupResultDto.failure(msg);
         }
 
@@ -144,7 +145,7 @@ public class DatabaseBackupService {
             if (failure != null) {
                 deleteQuietly(dumpFile); // ne jamais conserver un dump partiel : il paraîtrait valide
                 String reason = exitCode == 0 ? "invalid-dump" : "mysqldump-failed";
-                log.error("AUDIT db-backup-failure reason={} exitCode={} detail={}",
+                AuditLog.error("AUDIT db-backup-failure reason={} exitCode={} detail={}",
                         reason, exitCode, failure);
                 return DatabaseBackupResultDto.failure(failure);
             }
@@ -153,20 +154,20 @@ public class DatabaseBackupService {
             int deleted = applyRetention(dir, retention); // uniquement après un succès
             long durationMs = System.currentTimeMillis() - startedAt;
 
-            log.info("AUDIT db-backup-success file={} sizeBytes={} durationMs={} deleted={}",
+            AuditLog.info("AUDIT db-backup-success file={} sizeBytes={} durationMs={} deleted={}",
                     fileName, size, durationMs, deleted);
             return DatabaseBackupResultDto.success(fileName, size, durationMs, deleted);
 
         } catch (IOException e) {
             deleteQuietly(dumpFile);
             String msg = resolveIoFailureMessage(e);
-            log.error("AUDIT db-backup-failure reason=io detail={}", msg);
+            AuditLog.error("AUDIT db-backup-failure reason=io detail={}", msg);
             return DatabaseBackupResultDto.failure(msg);
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             deleteQuietly(dumpFile);
-            log.error("AUDIT db-backup-failure reason=interrupted");
+            AuditLog.error("AUDIT db-backup-failure reason=interrupted");
             return DatabaseBackupResultDto.failure("Sauvegarde interrompue.");
 
         } finally {
@@ -375,7 +376,7 @@ public class DatabaseBackupService {
      */
     static int applyRetention(Path dir, int retention) {
         if (retention <= 0) {
-            log.warn("AUDIT db-backup-retention-skipped reason=retention<=0 value={}", retention);
+            AuditLog.warn("AUDIT db-backup-retention-skipped reason=retention<=0 value={}", retention);
             return 0;
         }
 
@@ -387,7 +388,7 @@ public class DatabaseBackupService {
                     .sorted(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed())
                     .toList();
         } catch (IOException e) {
-            log.warn("AUDIT db-backup-retention-failed detail={}", e.getMessage());
+            AuditLog.warn("AUDIT db-backup-retention-failed detail={}", e.getMessage());
             return 0;
         }
 
@@ -396,9 +397,9 @@ public class DatabaseBackupService {
             try {
                 Files.delete(old);
                 deleted++;
-                log.info("AUDIT db-backup-retention-delete file={}", old.getFileName());
+                AuditLog.info("AUDIT db-backup-retention-delete file={}", old.getFileName());
             } catch (IOException e) {
-                log.warn("AUDIT db-backup-retention-delete-failed file={} detail={}",
+                AuditLog.warn("AUDIT db-backup-retention-delete-failed file={} detail={}",
                         old.getFileName(), e.getMessage());
             }
         }

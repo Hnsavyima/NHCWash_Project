@@ -14,7 +14,12 @@ import lombok.NoArgsConstructor;
  * admin can soft-hide it (never hard-delete). The author may hard-delete their own (RGPD).
  */
 @Entity
-@Table(name = "reviews", uniqueConstraints = @UniqueConstraint(name = "uk_review_user", columnNames = "user_id"))
+// La contrainte d'unicité existante (un avis par utilisateur) est conservée telle quelle ; on ajoute
+// seulement l'index servant findByStatusOrderByCreatedAtDesc — la seule requête paginée du projet.
+@Table(
+        name = "reviews",
+        uniqueConstraints = @UniqueConstraint(name = "uk_review_user", columnNames = "user_id"),
+        indexes = @Index(name = "idx_reviews_status_created", columnList = "status, created_at"))
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

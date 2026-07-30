@@ -26,13 +26,13 @@ import com.nhcwash.backend.models.enumerations.ReviewStatus;
 import com.nhcwash.backend.repositories.OrderRepository;
 import com.nhcwash.backend.repositories.ReviewRepository;
 import com.nhcwash.backend.repositories.UserRepository;
+import com.nhcwash.backend.util.AuditLog;
+import com.nhcwash.backend.util.Messages;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class ReviewService {
 
     static final int MAX_PAGE_SIZE = 50;
@@ -88,10 +88,10 @@ public class ReviewService {
     public MyReviewDTO createReview(Long userId, ReviewRequest request) {
         if (!hasDeliveredOrder(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Vous devez avoir une commande livrée pour laisser un avis.");
+                    Messages.get("error.review.needsDeliveredOrder"));
         }
         if (reviewRepository.existsByUser_UserId(userId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Vous avez déjà publié un avis.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, Messages.get("error.review.alreadyPublished"));
         }
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
@@ -106,14 +106,14 @@ public class ReviewService {
         review.setCreatedAt(now);
         review.setUpdatedAt(now);
         reviewRepository.save(review);
-        log.info("AUDIT review-created userId={} rating={}", userId, request.getRating());
+        AuditLog.info("AUDIT review-created userId={} rating={}", userId, request.getRating());
         return getMyReview(userId);
     }
 
     @Transactional
     public MyReviewDTO updateMyReview(Long userId, ReviewRequest request) {
         Review review = reviewRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aucun avis à modifier."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, Messages.get("error.review.nothingToEdit")));
         review.setRating(request.getRating());
         review.setComment(cleanComment(request.getComment()));
         review.setEdited(true);
@@ -127,7 +127,7 @@ public class ReviewService {
     public void deleteMyReview(Long userId) {
         reviewRepository.findByUser_UserId(userId).ifPresent(r -> {
             reviewRepository.delete(r);
-            log.info("AUDIT review-deleted-by-author userId={}", userId);
+            AuditLog.info("AUDIT review-deleted-by-author userId={}", userId);
         });
     }
 
@@ -149,7 +149,7 @@ public class ReviewService {
         review.setHiddenReason(reason != null && !reason.isBlank() ? reason.trim() : null);
         review.setHiddenAt(LocalDateTime.now());
         reviewRepository.save(review);
-        log.info("AUDIT review-hidden reviewId={}", reviewId);
+        AuditLog.info("AUDIT review-hidden reviewId={}", reviewId);
         return dtoConverter.toReviewAdminDto(review);
     }
 
@@ -161,7 +161,7 @@ public class ReviewService {
         review.setHiddenReason(null);
         review.setHiddenAt(null);
         reviewRepository.save(review);
-        log.info("AUDIT review-unhidden reviewId={}", reviewId);
+        AuditLog.info("AUDIT review-unhidden reviewId={}", reviewId);
         return dtoConverter.toReviewAdminDto(review);
     }
 

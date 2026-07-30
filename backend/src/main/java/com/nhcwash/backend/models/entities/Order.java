@@ -15,7 +15,13 @@ import java.util.Objects;
 import java.util.Set;
 
 @Entity
-@Table(name = "orders")
+// idx_orders_status  : OrderRepository#countByStatus et les tableaux de bord staff filtrés par statut.
+// idx_orders_client_created : findByClient_UserIdOrderByCreatedAtDesc — MySQL indexe déjà client_user_id
+// (clé étrangère), mais pas le tri sur created_at ; le composite évite le filesort.
+@Table(name = "orders", indexes = {
+        @Index(name = "idx_orders_status", columnList = "status"),
+        @Index(name = "idx_orders_client_created", columnList = "client_user_id, created_at")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

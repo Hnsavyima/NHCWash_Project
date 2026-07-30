@@ -38,7 +38,7 @@ public class OrderRequestDTO {
      * Express request that service performance start before the end of the 14-day withdrawal period
      * (Book VI, Code de droit économique). Must be {@code true} — an order cannot be placed without it.
      */
-    @AssertTrue(message = "Le consentement à l'exécution immédiate du service est requis pour passer commande.")
+    @AssertTrue(message = "{error.consent.immediateExecution.required}")
     @Schema(
             description = "Demande expresse d'exécution avant la fin du délai de rétractation de 14 jours. Doit valoir true.",
             requiredMode = Schema.RequiredMode.REQUIRED,

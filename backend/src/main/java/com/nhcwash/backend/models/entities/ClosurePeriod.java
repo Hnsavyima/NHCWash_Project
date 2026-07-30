@@ -7,6 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -18,7 +19,11 @@ import lombok.NoArgsConstructor;
  * {@code startDate <= d <= endDate}.
  */
 @Entity
-@Table(name = "closure_periods")
+// Sert findByStartDateLessThanEqualAndEndDateGreaterThanEqual — le test « ce jour est-il fermé ? »,
+// évalué à chaque génération de créneaux et à chaque affichage du calendrier.
+@Table(name = "closure_periods", indexes = {
+        @Index(name = "idx_closure_periods_dates", columnList = "start_date, end_date")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

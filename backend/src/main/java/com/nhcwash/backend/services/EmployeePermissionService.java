@@ -8,10 +8,10 @@ import com.nhcwash.backend.models.constants.RoleNames;
 import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.models.enumerations.EmployeeSubRole;
 import com.nhcwash.backend.repositories.UserRepository;
+import com.nhcwash.backend.util.AuditLog;
 import com.nhcwash.backend.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Sub-role authorization for staff actions. Admins are unrestricted; EMPLOYEE actions are gated by
@@ -19,7 +19,6 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class EmployeePermissionService {
 
     private final UserRepository userRepository;
@@ -41,7 +40,7 @@ public class EmployeePermissionService {
         if (RoleNames.EMPLOYEE.equals(roleName) && user.getSubRole() == EmployeeSubRole.RECEPTION) {
             return;
         }
-        log.warn("AUDIT onsite-payment-denied by={} orderId={} role={} subRole={}",
+        AuditLog.warn("AUDIT onsite-payment-denied by={} orderId={} role={} subRole={}",
                 email, orderId, roleName, user.getSubRole());
         throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                 "error.onsitePayment.receptionRequired");

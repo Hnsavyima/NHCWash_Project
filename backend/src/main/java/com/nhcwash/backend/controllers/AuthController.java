@@ -38,7 +38,9 @@ import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.services.FileStorageService;
 import com.nhcwash.backend.services.MailService;
 import com.nhcwash.backend.services.PasswordResetService;
+import com.nhcwash.backend.util.AuditLog;
 import com.nhcwash.backend.util.LanguagePreference;
+import com.nhcwash.backend.util.Messages;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -46,7 +48,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -55,7 +56,6 @@ import lombok.extern.slf4j.Slf4j;
         description = "Endpoints publics d'authentification: connexion (JWT), inscription et réinitialisation de mot de passe."
 )
 @RequiredArgsConstructor
-@Slf4j
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
@@ -101,7 +101,7 @@ public class AuthController {
                     .map(u -> LanguagePreference.normalize(u.getPreferredLanguage()))
                     .orElse("FR");
 
-            log.info("AUDIT login-success email={}", loginRequest.getEmail());
+            AuditLog.info("AUDIT login-success email={}", loginRequest.getEmail());
             return ResponseEntity.ok(new JwtResponse(jwt, userDetails.getUsername(), roles, preferred));
         } catch (LockedException e) {
             // Spring checks accountNonLocked before enabled: soft-deleted users hit LockedException, not Disabled.
@@ -112,11 +112,11 @@ public class AuthController {
                     User u = opt.get();
                     boolean softDeleted = u.getDeletedAt() != null || Boolean.TRUE.equals(u.getIsDeleted());
                     if (softDeleted) {
-                        String reason = "Votre compte a été archivé. Vos données sont programmées pour suppression (RGPD). Contactez le support en cas d'erreur.";
-                        log.info("AUDIT login-blocked (archived) email={}", u.getEmail());
+                        String reason = Messages.get("error.auth.accountArchivedReason");
+                        AuditLog.info("AUDIT login-blocked (archived) email={}", u.getEmail());
                         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                                 "error", "ACCOUNT_SUSPENDED",
-                                "message", "Ce compte n'est plus accessible.",
+                                "message", Messages.get("error.auth.accountArchived"),
                                 "reason", reason));
                     }
                 }
@@ -132,15 +132,15 @@ public class AuthController {
                 user = userRepository.findByEmail(emailKey).orElse(null);
             }
             String reason = user != null && user.getSuspensionReason() != null ? user.getSuspensionReason() : "";
-            log.info("AUDIT login-blocked (disabled) email={}", emailKey);
+            AuditLog.info("AUDIT login-blocked (disabled) email={}", emailKey);
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                     "error", "ACCOUNT_SUSPENDED",
-                    "message", "Ce compte est désactivé.",
+                    "message", Messages.get("error.auth.accountDisabled"),
                     "reason", reason));
         } catch (BadCredentialsException e) {
-            log.warn("AUDIT login-failure (bad credentials) email={}", loginRequest.getEmail());
+            AuditLog.warn("AUDIT login-failure (bad credentials) email={}", loginRequest.getEmail());
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(singleMessage("Email ou mot de passe incorrect"));
+                    .body(singleMessage(Messages.get("error.auth.badCredentials")));
         }
     }
 
@@ -168,12 +168,12 @@ public class AuthController {
             @Valid @ModelAttribute MultipartSignupRequest signUpRequest,
             @RequestParam(name = "avatar", required = false) MultipartFile avatar) {
         if (userRepository.existsByEmail(signUpRequest.getEmail())) {
-            return ResponseEntity.badRequest().body("Erreur: L'email est déjà utilisé !");
+            return ResponseEntity.badRequest().body(Messages.get("error.auth.emailAlreadyUsed"));
         }
 
         String phoneTrimmed = signUpRequest.getPhone().trim();
         if (userRepository.existsByPhone(phoneTrimmed)) {
-            return ResponseEntity.badRequest().body("Erreur: Ce numéro de téléphone est déjà utilisé !");
+            return ResponseEntity.badRequest().body(Messages.get("error.auth.phoneAlreadyUsed"));
         }
 
         User user = new User();

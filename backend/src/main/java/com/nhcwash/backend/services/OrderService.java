@@ -33,9 +33,11 @@ import com.nhcwash.backend.repositories.OrderRepository;
 import com.nhcwash.backend.repositories.PaymentRepository;
 import com.nhcwash.backend.repositories.ServiceRepository;
 import com.nhcwash.backend.repositories.UserRepository;
+import com.nhcwash.backend.util.AuditLog;
 import com.nhcwash.backend.util.OrderReferenceParser;
 import com.nhcwash.backend.util.SecurityUtils;
 import com.nhcwash.backend.util.TurnaroundCalculator;
+import com.nhcwash.backend.util.Messages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -57,6 +59,15 @@ public class OrderService {
     private final MailService mailService;
     private final GlobalSettingsService globalSettingsService;
 
+    /**
+     * Création de commande : validation des lignes, règles économiques (minimum de commande, frais de
+     * livraison) puis persistance.
+     *
+     * <p>{@code @Transactional} : la commande et ses lignes sont écrites en une seule unité atomique, et
+     * l'envoi du mail « paiement sur place » est différé après le commit (voir plus bas). C'était la seule
+     * méthode publique de ce service à ne pas être transactionnelle.
+     */
+    @Transactional
     public Order createOrder(OrderRequestDTO dto, Long clientId) {
         User client = userRepository.findById(clientId).orElseThrow();
         CheckoutPaymentMode checkoutMode = dto.getCheckoutPaymentMode() != null
@@ -85,19 +96,19 @@ public class OrderService {
         BigDecimal itemsSubtotal = BigDecimal.ZERO;
         for (var i : dto.getItems()) {
             com.nhcwash.backend.models.entities.Service s = serviceRepository.findById(i.getServiceId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Service introuvable"));
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.order.serviceNotFound")));
 
             // A hidden system service (e.g. the delivery fee) is never orderable directly by the client.
             // Express carries a systemCode but is a normal product, so it is NOT rejected here.
             if (s.isHiddenSystemService()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Ce service n'est pas disponible à la commande : " + s.getName());
+                        Messages.get("error.order.serviceNotOrderable", s.getName()));
             }
 
             // Server-side minimum quantity enforcement (e.g. 6 kg).
             if (s.getMinQuantity() != null && i.getQuantity() < s.getMinQuantity()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Quantité minimale pour « " + s.getName() + " » : " + s.getMinQuantity());
+                        Messages.get("error.order.minQuantity", s.getName(), s.getMinQuantity()));
             }
 
             OrderItem item = new OrderItem();
@@ -122,7 +133,7 @@ public class OrderService {
                 && !TurnaroundCalculator.EXPRESS_SYSTEM_CODE.equals(it.getService().getSystemCode()));
         if (hasExpress && !hasRegularService) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "L'option Express doit accompagner au moins un service.");
+                    Messages.get("error.order.expressNeedsService"));
         }
 
         // Order economics (minimum order + delivery fee). Each rule is disabled when its setting is null.
@@ -131,7 +142,7 @@ public class OrderService {
         BigDecimal minimumOrder = settings.getMinimumOrderAmount();
         if (minimumOrder != null && itemsSubtotal.compareTo(minimumOrder) < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Le montant minimum de commande est de " + minimumOrder.toPlainString() + " €.");
+                    Messages.get("error.order.minimumAmount", minimumOrder.toPlainString()));
         }
 
         BigDecimal deliveryFee = settings.getDeliveryFee();
@@ -144,7 +155,7 @@ public class OrderService {
             com.nhcwash.backend.models.entities.Service feeService =
                     serviceRepository.findBySystemCode(DELIVERY_FEE_CODE).orElse(null);
             if (feeService == null) {
-                log.warn("AUDIT delivery-fee-skipped: system service {} missing (order not blocked)", DELIVERY_FEE_CODE);
+                AuditLog.warn("AUDIT delivery-fee-skipped: system service {} missing (order not blocked)", DELIVERY_FEE_CODE);
             } else {
                 OrderItem feeItem = new OrderItem();
                 feeItem.setService(feeService);
@@ -166,21 +177,12 @@ public class OrderService {
         order.setEstimatedTotal(estimatedTotal);
         order.setFinalTotal(null);
 
-        Order saved = orderRepository.save(order);
-        if (checkoutMode == CheckoutPaymentMode.CASH_ON_SITE) {
-            Long id = saved.getOrderId();
-            if (TransactionSynchronizationManager.isSynchronizationActive()) {
-                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        mailService.sendPayOnSiteInstructions(id);
-                    }
-                });
-            } else {
-                mailService.sendPayOnSiteInstructions(id);
-            }
-        }
-        return saved;
+        // Le mail « paiement sur place » (avec QR) n'est PAS envoyé ici : à ce stade la commande existe
+        // mais aucun créneau n'est encore réservé. Il partait dès la création, si bien qu'un client dont la
+        // réservation de créneau échouait juste après recevait quand même ses instructions de paiement pour
+        // une commande inutilisable. L'envoi est déclenché par AppointmentService, une fois le dernier
+        // rendez-vous confirmé. Le parcours en ligne (Stripe) est inchangé : son reçu suit le paiement.
+        return orderRepository.save(order);
     }
 
     @Transactional(readOnly = true)
@@ -219,9 +221,9 @@ public class OrderService {
                 .orElseThrow(() -> {
                     if (orderRepository.existsById(orderId)) {
                         return new ResponseStatusException(HttpStatus.FORBIDDEN,
-                                "Cette commande n'appartient pas à l'utilisateur");
+                                Messages.get("error.order.notOwned"));
                     }
-                    return new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable");
+                    return new ResponseStatusException(HttpStatus.NOT_FOUND, Messages.get("error.order.notFound"));
                 });
         order.getStatusHistory().size(); // load the trail within the transaction for the DTO
         return order;
@@ -285,7 +287,7 @@ public class OrderService {
         order.getStatusHistory().size(); // initialise the lazy trail before appending (orphanRemoval safety)
         order.changeStatus(OrderStatus.CANCELLED, SecurityUtils.currentUserEmailOrNull());
         orderRepository.save(order);
-        log.info("AUDIT order-auto-cancelled (booking-failed) orderId={} by={}",
+        AuditLog.info("AUDIT order-auto-cancelled (booking-failed) orderId={} by={}",
                 orderId, SecurityUtils.currentUserEmailOrNull());
     }
 

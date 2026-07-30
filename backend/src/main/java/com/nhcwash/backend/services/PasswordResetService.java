@@ -16,6 +16,7 @@ import com.nhcwash.backend.models.entities.PasswordResetToken;
 import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.repositories.PasswordResetTokenRepository;
 import com.nhcwash.backend.repositories.UserRepository;
+import com.nhcwash.backend.util.Messages;
 
 import lombok.RequiredArgsConstructor;
 
@@ -62,17 +63,17 @@ public class PasswordResetService {
     @Transactional
     public void confirmPasswordReset(String token, String newPassword) {
         if (token == null || token.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jeton manquant");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.password.tokenMissing"));
         }
         if (newPassword == null || !PASSWORD_POLICY.matcher(newPassword).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, PasswordRules.MESSAGE);
         }
 
         PasswordResetToken prt = tokenRepository.findByTokenAndUsedIsFalse(token.trim())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jeton invalide ou expiré"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.password.tokenInvalid")));
 
         if (prt.getExpiresAt().isBefore(Instant.now())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Jeton expiré");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.password.tokenExpired"));
         }
 
         User user = prt.getUser();
