@@ -2,14 +2,13 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Droplets, Info, ShieldAlert, Trash2 } from "lucide-react";
+import { Info, ShieldAlert, Trash2 } from "lucide-react";
 import { StarRating } from "@/components/reviews/StarRating";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/sonner";
-import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { CompanyBrandName } from "@/components/CompanyBrandName";
+import { PublicNavbar } from "@/components/PublicNavbar";
 import { useAuth } from "@/auth/AuthContext";
 import { isStaff } from "@/auth/roles";
 import { ApiError } from "@/lib/api";
@@ -98,15 +97,7 @@ export default function ReviewPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="flex items-center justify-between border-b border-border bg-card px-4 py-4 sm:px-8">
-        <Link to="/" className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg gradient-hero">
-            <Droplets className="h-5 w-5 text-primary-foreground" />
-          </div>
-          <CompanyBrandName className="font-display text-xl font-bold text-foreground" />
-        </Link>
-        <LanguageSwitcher />
-      </header>
+      <PublicNavbar />
 
       <main className="flex flex-1 justify-center px-4 py-10">
         <div className="w-full max-w-2xl space-y-6">

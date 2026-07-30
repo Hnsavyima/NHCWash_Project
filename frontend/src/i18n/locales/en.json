@@ -85,7 +85,10 @@
     "register": "Sign up",
     "logout": "Log out",
     "myProfile": "My profile",
-    "accountMenu": "Account menu"
+    "accountMenu": "Account menu",
+    "home": "Home",
+    "about": "About",
+    "mySpace": "My space"
   },
   "seo": {
     "landing": {
@@ -115,6 +118,10 @@
     "cgv": {
       "title": "Terms and conditions | NHCWash",
       "description": "General terms and conditions governing the use of the NHCWash website and the provision of its laundry and dry-cleaning services."
+    },
+    "about": {
+      "title": "About — NHCWash | Laundry & dry cleaning in Brussels",
+      "description": "Discover NHCWash: our story, our mission and our commitments. The Brussels neighbourhood laundry, made digital."
     }
   },
   "legal": {
@@ -507,6 +514,7 @@
     "slotFull": "Full",
     "slotFullTitle": "This slot is full — please choose another one.",
     "slotJustFilled": "This slot has just filled up. Please choose another one.",
+    "orderKeptRetryHint": "Your order was created; try again to finish booking the time slots.",
     "summaryTitle": "Summary & Payment",
     "estimatedTotal": "Estimated total",
     "withdrawalConsent": "I expressly request that performance of the service begin before the end of the 14-day withdrawal period, and I acknowledge that I lose my right of withdrawal once the service has been fully performed.",
@@ -1167,5 +1175,32 @@
     "CASH": "Cash (on-site)",
     "POS_TERMINAL": "Terminal (on-site)",
     "UNPAID": "Awaiting payment"
+  },
+  "about": {
+    "heroTitle": "About NHCWash",
+    "heroSubtitle": "Your neighbourhood laundry, made digital.",
+    "historyTitle": "Our story",
+    "historyBody": "NHCWash was born from a simple observation: in Brussels, dropping off your laundry should be as easy as sending a message. Tired of rigid opening hours and waiting lines, we set out to build a neighbourhood laundry designed for modern life — doorstep pickup, online tracking and delivery to your door. What started as a local service in Schaerbeek has grown into a complete digital platform, without ever giving up the craftsmanship we put into every garment.",
+    "missionTitle": "Our mission",
+    "missionBody": "Our mission is to give you back your time. By digitising every step, from ordering to payment, we turn a chore into a few-second task — while guaranteeing professional care that respects your fabrics.",
+    "commitmentsTitle": "Our commitments",
+    "commitmentsSubtitle": "What guides us every day.",
+    "commitment1Title": "Professional quality",
+    "commitment1Body": "Every item is handled with professional products and processes, then checked before delivery for a flawless result, on every order.",
+    "commitment2Title": "Full transparency",
+    "commitment2Body": "Prices shown up front, real-time order tracking and detailed invoicing: no unpleasant surprises.",
+    "commitment3Title": "Brussels proximity",
+    "commitment3Body": "Rooted in Schaerbeek, we know our neighbourhood and its people. A local, human and responsive service, on a city scale.",
+    "commitment4Title": "Real flexibility",
+    "commitment4Body": "Pickup and delivery in the slots that suit you, a 24-hour express option and payment online or on site: you stay in control.",
+    "factsTitle": "NHCWash at a glance",
+    "factLanguages": "4 languages",
+    "factExpress": "24h express",
+    "factSecure": "Secure payment",
+    "factFreeDelivery": "Free delivery from €{{threshold}}",
+    "ctaTitle": "Ready to save time?",
+    "ctaSubtitle": "Join NHCWash and hand us your laundry today.",
+    "ctaServices": "Explore our services",
+    "ctaRegister": "Create an account"
   }
 }

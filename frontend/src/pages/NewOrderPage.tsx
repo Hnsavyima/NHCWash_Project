@@ -1,12 +1,6 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Shirt,
-  Droplets,
-  Clock,
-  Sparkles,
-  Wind,
-  Scissors,
   Check,
   ArrowLeft,
   ArrowRight,
@@ -60,8 +54,7 @@ import {
 } from "@/utils/mockTimeSlots";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
 import { SlotCalendar } from "@/components/order/SlotCalendar";
-
-const serviceIcons = [Shirt, Droplets, Clock, Sparkles, Wind, Scissors];
+import { serviceIcon } from "@/lib/serviceIcon";
 
 function orderFlowLocale(lang: string): string {
   return dateLocaleFromI18n(lang);
@@ -114,6 +107,16 @@ const NewOrderPage = () => {
   const [pickupDayKey, setPickupDayKey] = useState<string | null>(null);
   const [deliveryDayKey, setDeliveryDayKey] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  // Verrou SYNCHRONE du double-envoi. `paying` est un état React : entre deux clics rapides, le re-rendu
+  // qui désactive le bouton peut ne pas avoir eu lieu, et le second clic passerait. Une ref est mise à
+  // jour immédiatement, donc elle bloque dès le même tick.
+  const submittingRef = useRef(false);
+  // Commande déjà créée par une tentative précédente qui a échoué APRÈS sa création (réservation de
+  // créneau en erreur, initialisation du paiement en erreur). La conserver permet de reprendre là où l'on
+  // s'est arrêté au lieu de recréer une commande — c'est ce qui produisait deux commandes identiques.
+  const [createdOrderId, setCreatedOrderId] = useState<number | null>(null);
+  const [pickupBooked, setPickupBooked] = useState(false);
+  const [deliveryBooked, setDeliveryBooked] = useState(false);
   const [checkoutMode, setCheckoutMode] = useState<CheckoutPaymentMode>("ONLINE");
   const [fulfillmentMode, setFulfillmentMode] = useState<FulfillmentMode>("HOME_DELIVERY");
   const [immediateConsent, setImmediateConsent] = useState(false);
@@ -123,6 +126,13 @@ const NewOrderPage = () => {
   const { data: site } = usePublicGlobalSettings();
   const legalVars = siteLegalInterpolation(site);
   const isInStore = fulfillmentMode === "IN_STORE";
+
+  /** Oublie la commande en cours de reprise : la prochaine validation en créera une nouvelle. */
+  const clearPendingOrder = useCallback(() => {
+    setCreatedOrderId(null);
+    setPickupBooked(false);
+    setDeliveryBooked(false);
+  }, []);
 
   const resetOrderWizard = useCallback(() => {
     setOnSiteSuccess(false);
@@ -137,7 +147,8 @@ const NewOrderPage = () => {
     setCheckoutMode("ONLINE");
     setFulfillmentMode("HOME_DELIVERY");
     setImmediateConsent(false);
-  }, [setStep]);
+    clearPendingOrder();
+  }, [setStep, clearPendingOrder]);
 
   const { data: services = [], isLoading: loadingSvc } = useQuery({
     queryKey: ["services", lang],
@@ -434,39 +445,80 @@ const NewOrderPage = () => {
     setStep((s) => s + 1);
   };
 
+  /**
+   * Validation de la commande : création → collecte → livraison → paiement.
+   *
+   * Deux protections contre les commandes en double, à l'origine du bug (une erreur 500 sur la
+   * réservation laissait le bouton actif, et le second clic recréait une commande — CMD-197 et CMD-198,
+   * identiques) :
+   *
+   * 1. Verrou synchrone (`submittingRef`) : un second clic pendant l'envoi est ignoré immédiatement,
+   *    sans attendre le re-rendu qui désactive le bouton.
+   * 2. Reprise idempotente : la commande créée est mémorisée, ainsi que les rendez-vous déjà réservés.
+   *    Une nouvelle tentative après échec reprend la commande existante et ne rejoue que les étapes
+   *    manquantes — le back-end n'a aucune idempotence sur ces appels, rejouer une réservation déjà
+   *    faite créerait un rendez-vous en double.
+   *
+   * Exception : sur un 409 « créneau complet », le serveur annule lui-même la commande
+   * (cancelOrderAfterFailedBooking). La référence mémorisée pointerait alors sur une commande annulée :
+   * on l'oublie pour repartir proprement.
+   */
   const handlePay = async () => {
     // HOME_DELIVERY needs an address; IN_STORE does not.
     if ((!isInStore && !selectedAddressId) || !selectedPickupSlot || !selectedDeliverySlot) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setPaying(true);
+
+    // Instantanés locaux : l'état React ne serait pas à jour dans ce même passage.
+    let orderId = createdOrderId;
+    let hasPickup = pickupBooked;
+    let hasDelivery = deliveryBooked;
+
     try {
-      const items = Object.entries(selectedItems).map(([id, qty]) => ({
-        serviceId: Number(id),
-        quantity: qty,
-      }));
-      const order = await createOrder({
-        items,
-        instructions: instructions.trim() || undefined,
-        lang,
-        fulfillmentMode,
-        checkoutPaymentMode: checkoutMode,
-        immediateExecutionConsent: immediateConsent,
-      });
+      if (orderId === null) {
+        const items = Object.entries(selectedItems).map(([id, qty]) => ({
+          serviceId: Number(id),
+          quantity: qty,
+        }));
+        const order = await createOrder({
+          items,
+          instructions: instructions.trim() || undefined,
+          lang,
+          fulfillmentMode,
+          checkoutPaymentMode: checkoutMode,
+          immediateExecutionConsent: immediateConsent,
+        });
+        orderId = Number.parseInt(String(order.id), 10);
+        setCreatedOrderId(orderId);
+      }
+
       const addressId = isInStore ? null : Number.parseInt(String(selectedAddressId), 10);
-      await bookAppointment({
-        orderId: Number.parseInt(String(order.id), 10),
-        timeSlotId: Number(selectedPickupSlot),
-        addressId,
-        type: "PICKUP",
-      });
-      await bookAppointment({
-        orderId: Number.parseInt(String(order.id), 10),
-        timeSlotId: Number(selectedDeliverySlot),
-        addressId,
-        type: "DELIVERY",
-      });
+
+      if (!hasPickup) {
+        await bookAppointment({
+          orderId,
+          timeSlotId: Number(selectedPickupSlot),
+          addressId,
+          type: "PICKUP",
+        });
+        hasPickup = true;
+        setPickupBooked(true);
+      }
+      if (!hasDelivery) {
+        await bookAppointment({
+          orderId,
+          timeSlotId: Number(selectedDeliverySlot),
+          addressId,
+          type: "DELIVERY",
+        });
+        hasDelivery = true;
+        setDeliveryBooked(true);
+      }
+
       await qc.invalidateQueries({ queryKey: ["orders"] });
       await qc.invalidateQueries({ queryKey: ["staff-orders"] });
-      await qc.invalidateQueries({ queryKey: ["order", order.id] });
+      await qc.invalidateQueries({ queryKey: ["order", orderId] });
 
       if (checkoutMode === "CASH_ON_SITE") {
         setSelectedItems({});
@@ -478,32 +530,40 @@ const NewOrderPage = () => {
         setStep(0);
         setCheckoutMode("ONLINE");
         setImmediateConsent(false);
+        clearPendingOrder();
         setOnSiteSuccess(true);
         return;
       }
 
-      const paymentResponse = await createCheckoutSession(order.id);
+      const paymentResponse = await createCheckoutSession(orderId);
       const url = paymentResponse.url;
       if (!url || typeof url !== "string") {
         throw new Error("No checkout URL returned");
       }
+      clearPendingOrder();
       window.location.href = url;
     } catch (e) {
       console.error(e);
       if (e instanceof ApiError && e.status === 409) {
         // Race condition: the slot filled up between selection and submission. Refresh availability and
         // send the user back to choose another slot instead of leaving them on a failed submission.
+        // Le serveur a annulé la commande de cette tentative : on repart d'une commande neuve.
+        clearPendingOrder();
         await qc.invalidateQueries({ queryKey: ["timeslots"] });
         setSelectedPickupSlot(null);
         setSelectedDeliverySlot(null);
         toast.error(t("newOrder.slotJustFilled"));
         setStep(3);
       } else if (e instanceof ApiError) {
-        toast.error(`${e.message}${e.endpoint ? ` — ${e.endpoint} (${e.status})` : ""}`);
+        // La commande existe déjà : on le dit, pour que l'utilisateur ne croie pas devoir tout refaire.
+        // La prochaine tentative reprendra cette commande au lieu d'en créer une seconde.
+        const retryHint = orderId !== null ? ` ${t("newOrder.orderKeptRetryHint")}` : "";
+        toast.error(`${e.message}${e.endpoint ? ` — ${e.endpoint} (${e.status})` : ""}${retryHint}`);
       } else {
         toast.error(t("auth.errorGeneric"));
       }
     } finally {
+      submittingRef.current = false;
       setPaying(false);
     }
   };
@@ -625,9 +685,9 @@ const NewOrderPage = () => {
 
               <h2 className="font-display text-lg font-semibold text-foreground">{t("newOrder.chooseServices")}</h2>
               <div className="grid gap-3 sm:grid-cols-2">
-                {services.map((svc, idx) => {
+                {services.map((svc) => {
                   const isSelected = svc.id in selectedItems;
-                  const Icon = serviceIcons[idx % serviceIcons.length];
+                  const Icon = serviceIcon(svc);
                   const unitPrice = serviceUnitPrice(svc);
                   const pu = serviceUnit(svc);
                   const suffix = priceUnitSuffix(t, pu);
@@ -688,7 +748,7 @@ const NewOrderPage = () => {
               {Object.entries(selectedItems).map(([idStr, qty]) => {
                 const id = Number(idStr);
                 const svc = services.find((s) => s.id === id);
-                const Icon = serviceIcons[id % serviceIcons.length];
+                const Icon = serviceIcon(svc ?? {});
                 const unit = svc ? serviceUnitPrice(svc) : 0;
                 const pu = svc ? serviceUnit(svc) : "PER_ITEM";
                 const min = svc ? effectiveMinQuantity(svc) : 1;

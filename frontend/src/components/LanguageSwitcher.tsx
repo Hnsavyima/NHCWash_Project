@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import FlagIcon from "@/components/FlagIcon";
 import { toast } from "@/components/ui/sonner";
 import { useAuth } from "@/auth/AuthContext";
 import { applyPreferredLanguage } from "@/i18n/applyPreferredLanguage";
@@ -16,18 +17,11 @@ import { getPublicSiteLanguages } from "@/services/publicSiteLanguages";
 import { ApiError } from "@/lib/api";
 
 const FALLBACK_LANGS = [
-  { code: "fr", label: "Français", flag: "🇫🇷" },
-  { code: "en", label: "English", flag: "🇬🇧" },
-  { code: "nl", label: "Nederlands", flag: "🇳🇱" },
-  { code: "de", label: "Deutsch (DE)", flag: "🇩🇪" },
+  { code: "fr", label: "Français" },
+  { code: "en", label: "English" },
+  { code: "nl", label: "Nederlands" },
+  { code: "de", label: "Deutsch (DE)" },
 ] as const;
-
-const FLAG_BY_CODE: Record<string, string> = {
-  fr: "🇫🇷",
-  en: "🇬🇧",
-  nl: "🇳🇱",
-  de: "🇩🇪",
-};
 
 function langPrefix(i18nLang: string | undefined): string {
   return (i18nLang ?? "fr").split("-")[0].toLowerCase();
@@ -58,10 +52,9 @@ const LanguageSwitcher = () => {
       return siteLangs.map((l) => ({
         code: l.code.toLowerCase(),
         label: l.nativeLabel,
-        flag: FLAG_BY_CODE[l.code.toLowerCase()] ?? "🌐",
       }));
     }
-    return FALLBACK_LANGS.map((l) => ({ code: l.code, label: l.label, flag: l.flag }));
+    return FALLBACK_LANGS.map((l) => ({ code: l.code, label: l.label }));
   }, [siteLangs]);
 
   const active = langPrefix(i18n.language);
@@ -97,9 +90,7 @@ const LanguageSwitcher = () => {
           className="max-w-[min(100vw-5rem,14rem)] gap-2 whitespace-normal text-muted-foreground hover:text-foreground sm:max-w-none sm:whitespace-nowrap sm:tabular-nums"
           aria-label={`Language: ${current.label}`}
         >
-          <span className="text-base leading-none" aria-hidden>
-            {current.flag}
-          </span>
+          <FlagIcon code={current.code} />
           <span className="text-xs font-semibold tracking-wide">{current.code.toUpperCase()}</span>
         </Button>
       </DropdownMenuTrigger>
@@ -111,9 +102,7 @@ const LanguageSwitcher = () => {
             className={`gap-2 whitespace-normal ${active === lang.code ? "bg-primary/10 text-primary" : ""}`}
             aria-label={lang.label}
           >
-            <span className="text-base leading-none" aria-hidden>
-              {lang.flag}
-            </span>
+            <FlagIcon code={lang.code} />
             <span className="text-xs font-semibold tracking-wide">{lang.code.toUpperCase()}</span>
           </DropdownMenuItem>
         ))}

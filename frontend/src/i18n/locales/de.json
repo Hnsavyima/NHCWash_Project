@@ -85,7 +85,10 @@
     "register": "Registrieren",
     "logout": "Abmelden",
     "myProfile": "Mein Profil",
-    "accountMenu": "Kontomenü"
+    "accountMenu": "Kontomenü",
+    "home": "Startseite",
+    "about": "Über uns",
+    "mySpace": "Mein Bereich"
   },
   "seo": {
     "landing": {
@@ -115,6 +118,10 @@
     "cgv": {
       "title": "Allgemeine Geschäftsbedingungen | NHCWash",
       "description": "Allgemeine Geschäftsbedingungen für die Nutzung der Website NHCWash und die Erbringung ihrer Wäscherei- und Reinigungsdienste."
+    },
+    "about": {
+      "title": "Über uns — NHCWash | Wäscherei und Reinigung in Brüssel",
+      "description": "Entdecken Sie NHCWash: unsere Geschichte, unsere Mission und unsere Versprechen. Die Brüsseler Wäscherei um die Ecke, digital."
     }
   },
   "legal": {
@@ -507,6 +514,7 @@
     "slotFull": "Ausgebucht",
     "slotFullTitle": "Dieses Zeitfenster ist ausgebucht – bitte wählen Sie ein anderes.",
     "slotJustFilled": "Dieses Zeitfenster ist soeben ausgebucht. Bitte wählen Sie ein anderes.",
+    "orderKeptRetryHint": "Ihre Bestellung wurde erstellt; versuchen Sie es erneut, um die Zeitfenster zu buchen.",
     "summaryTitle": "Übersicht & Zahlung",
     "estimatedTotal": "Geschätzte Summe",
     "withdrawalConsent": "Ich verlange ausdrücklich, dass die Erbringung der Leistung vor Ablauf der 14-tägigen Widerrufsfrist beginnt, und ich erkenne an, dass ich mein Widerrufsrecht verliere, sobald die Leistung vollständig erbracht wurde.",
@@ -1167,5 +1175,32 @@
     "CASH": "Bar (vor Ort)",
     "POS_TERMINAL": "Terminal (vor Ort)",
     "UNPAID": "Zahlung ausstehend"
+  },
+  "about": {
+    "heroTitle": "Über NHCWash",
+    "heroSubtitle": "Ihre Wäscherei um die Ecke – jetzt digital.",
+    "historyTitle": "Unsere Geschichte",
+    "historyBody": "NHCWash entstand aus einer einfachen Beobachtung: In Brüssel sollte die Abgabe der Wäsche so leicht sein wie das Senden einer Nachricht. Genervt von starren Öffnungszeiten und Warteschlangen, haben wir eine Wäscherei fürs Viertel entwickelt, die zum modernen Leben passt — Abholung an der Haustür, Online-Verfolgung und Lieferung bis vor Ihre Tür. Was als lokaler Service in Schaerbeek begann, ist heute eine vollständige digitale Plattform — ohne je auf die sorgfältige, handwerkliche Behandlung jedes Kleidungsstücks zu verzichten.",
+    "missionTitle": "Unsere Mission",
+    "missionBody": "Unsere Mission ist es, Ihnen Zeit zurückzugeben. Indem wir jeden Schritt digitalisieren, von der Bestellung bis zur Zahlung, verwandeln wir eine lästige Pflicht in eine Sache von Sekunden — bei garantiert professioneller und materialschonender Reinigung.",
+    "commitmentsTitle": "Unsere Versprechen",
+    "commitmentsSubtitle": "Was uns täglich leitet.",
+    "commitment1Title": "Professionelle Qualität",
+    "commitment1Body": "Jedes Stück wird mit professionellen Produkten und Verfahren behandelt und vor der Lieferung geprüft – für ein tadelloses Ergebnis bei jeder Bestellung.",
+    "commitment2Title": "Volle Transparenz",
+    "commitment2Body": "Vorab angezeigte Preise, Echtzeit-Verfolgung Ihrer Bestellung und detaillierte Rechnungen: keine bösen Überraschungen.",
+    "commitment3Title": "Brüsseler Nähe",
+    "commitment3Body": "In Schaerbeek verwurzelt, kennen wir unser Viertel und seine Menschen. Ein lokaler, menschlicher und reaktionsschneller Service im Stadtformat.",
+    "commitment4Title": "Echte Flexibilität",
+    "commitment4Body": "Abholung und Lieferung in den Zeitfenstern, die Ihnen passen, eine 24-Stunden-Express-Option und Zahlung online oder vor Ort: Sie behalten die Kontrolle.",
+    "factsTitle": "NHCWash auf einen Blick",
+    "factLanguages": "4 Sprachen",
+    "factExpress": "24h Express",
+    "factSecure": "Sichere Zahlung",
+    "factFreeDelivery": "Gratislieferung ab {{threshold}} €",
+    "ctaTitle": "Bereit, Zeit zu sparen?",
+    "ctaSubtitle": "Werden Sie Teil von NHCWash und übergeben Sie uns noch heute Ihre Wäsche.",
+    "ctaServices": "Unsere Leistungen entdecken",
+    "ctaRegister": "Konto erstellen"
   }
 }

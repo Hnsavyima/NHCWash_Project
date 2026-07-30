@@ -1,50 +1,24 @@
 import { Link } from "react-router-dom";
-import { Shirt, Droplets, Clock, ArrowRight, CheckCircle, Star } from "lucide-react";
+import { ArrowRight, CheckCircle, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { PageSeo } from "@/components/seo/PageSeo";
 import { useQuery } from "@tanstack/react-query";
 import heroImage from "@/assets/hero-laundry.jpg";
 import { getServices } from "@/services/services";
-import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { CompanyBrandName } from "@/components/CompanyBrandName";
+import { PublicNavbar } from "@/components/PublicNavbar";
 import { Footer } from "@/components/Footer";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { serviceUnitPrice } from "@/types";
 import { serviceUnit, priceUnitSuffix, minQuantityLabel, serviceDelayLabel } from "@/lib/pricingUnit";
+import { serviceIcon } from "@/lib/serviceIcon";
 
-const serviceIcons = [Shirt, Droplets, Clock];
-
-/** schema.org structured data (LocalBusiness subtype) for the homepage. Static, deployment-safe (no url). */
-const businessJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "DryCleaningOrLaundry",
-  name: "NHCWash",
-  telephone: "+32465134183",
-  email: "hnsavyimana@gmail.com",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "Avenue Dailly 111",
-    postalCode: "1030",
-    addressLocality: "Schaerbeek",
-    addressCountry: "BE",
-  },
-  openingHoursSpecification: [
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-      opens: "09:00",
-      closes: "18:00",
-    },
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: "Saturday",
-      opens: "09:00",
-      closes: "13:00",
-    },
-  ],
-};
-
+/**
+ * The schema.org business node that used to live here now sits in `index.html`'s <head>, enriched
+ * (WebSite node, url/@id, priceRange) and static. Two reasons it moved: React only injects it after
+ * mount, so agents that don't execute JavaScript never saw it; and keeping a copy here would publish
+ * two nodes for one real-world business.
+ */
 const LandingPage = () => {
   const { t, i18n } = useTranslation();
   const lang = (i18n.language || "fr").slice(0, 2);
@@ -63,31 +37,8 @@ const LandingPage = () => {
   return (
     <div className="min-h-screen bg-background">
       <PageSeo titleKey="seo.landing.title" descriptionKey="seo.landing.description" />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(businessJsonLd) }} />
       {/* Header */}
-      <header className="sticky top-0 z-50 glass">
-        <div className="container mx-auto flex items-center justify-between px-4 py-4">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg gradient-hero">
-              <Droplets className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <CompanyBrandName className="font-display text-xl font-bold text-foreground" />
-          </Link>
-          <nav className="hidden items-center gap-8 md:flex">
-            <Link to="/services" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">{t('nav.services')}</Link>
-            <Link to="/contact" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">{t('nav.contact')}</Link>
-          </nav>
-          <div className="flex items-center gap-3">
-            <LanguageSwitcher />
-            <Link to="/login">
-              <Button variant="ghost" size="sm">{t('nav.login')}</Button>
-            </Link>
-            <Link to="/register">
-              <Button size="sm">{t('nav.register')}</Button>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicNavbar />
 
       {/* Hero */}
       <section className="relative overflow-hidden py-20 lg:py-32">
@@ -158,8 +109,8 @@ const LandingPage = () => {
             <p className="mt-3 text-muted-foreground">{t('landing.popularServicesSub')}</p>
           </div>
           <div className="grid gap-6 md:grid-cols-3">
-            {popularServices.map((s, idx) => {
-              const Icon = serviceIcons[idx % serviceIcons.length];
+            {popularServices.map((s) => {
+              const Icon = serviceIcon(s);
               const price = serviceUnitPrice(s);
               const unit = serviceUnit(s);
               const minLabel = minQuantityLabel(t, unit, s.minQuantity);

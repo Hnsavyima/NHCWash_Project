@@ -12,6 +12,86 @@
     <link rel="apple-touch-icon" href="/favicon.ico" />
     <link rel="manifest" href="/site.webmanifest" />
 
+    <!--
+      ORIGINE DU SITE — les DEUX blocs ci-dessous (découverte du flux Atom, puis JSON-LD) codent en dur
+      https://www.nhcwash.com. À remplacer par l'origine réelle avant la mise en production, ET à garder
+      cohérente avec les deux autres emplacements qui détiennent cette origine :
+        - frontend/public/sitemap.xml  (éléments <loc>)
+        - NHCWASH_SITE_BASE_URL        (backend : @id JSON-LD, identifiants du flux Atom)
+      Trois fichiers, quatre occurrences — les deux d'ici sont volontairement adjacentes pour être
+      modifiées ensemble.
+
+      Découverte du flux Atom : référence VOLONTAIREMENT cross-origin. Contrairement à robots.txt et
+      sitemap.xml, un flux n'a aucune contrainte de même hôte, et /feed.atom est servi par l'API, pas par
+      le SPA. Le href doit pointer là où /feed.atom est réellement joignable : l'origine de l'API
+      directement, ou l'origine du site si un reverse proxy l'y mappe.
+    -->
+    <link rel="alternate" type="application/atom+xml" title="NHCWash — Avis clients" href="https://www.nhcwash.com/feed.atom" />
+
+    <!--
+      Données structurées schema.org de l'entreprise. STATIQUE et dans <head> À DESSEIN : le SPA ne rend
+      rien avant l'exécution de JavaScript, donc un bloc injecté par React ne serait lisible que par les
+      agents qui exécutent JS. Ici, il est présent dans le HTML servi, sans rendu.
+
+      index.html étant la coquille servie pour TOUTES les routes, ce graphe est présent sur l'ensemble du
+      site (/services, /contact, pages légales…), pas seulement sur l'accueil. C'est voulu : toutes les
+      affirmations ci-dessous portent sur l'ENTREPRISE et sur le SITE, jamais sur la page courante. url
+      et @id désignent la page canonique de l'entreprise (l'accueil), ce qui reste exact depuis n'importe
+      quelle route. Aucun nœud WebPage n'est déclaré, précisément parce qu'il exigerait des données
+      propres à chaque page qu'une coquille partagée ne peut pas fournir.
+
+      Volontairement absents (ne rien inventer) : email (la valeur configurée est une adresse
+      personnelle — à ne pas diffuser dans des données structurées), image et logo (aucun visuel matriciel
+      à URL stable dans le dépôt), areaServed (aucun périmètre de livraison défini dans le code),
+      sameAs (aucun profil réel).
+      priceRange : instantané du catalogue actif (min 3,50 € / max 28,00 €) — à revoir en cas de
+      changement tarifaire ; l'amplitude mêle des prix au kilo et à la pièce.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "DryCleaningOrLaundry",
+            "@id": "https://www.nhcwash.com/#business",
+            "name": "NHCWash",
+            "url": "https://www.nhcwash.com/",
+            "telephone": "+32465134183",
+            "priceRange": "EUR 3.50-28.00",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Avenue Dailly 111",
+              "postalCode": "1030",
+              "addressLocality": "Schaerbeek",
+              "addressCountry": "BE"
+            },
+            "openingHoursSpecification": [
+              {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+                "opens": "09:00",
+                "closes": "18:00"
+              },
+              {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": "Saturday",
+                "opens": "09:00",
+                "closes": "13:00"
+              }
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.nhcwash.com/#website",
+            "url": "https://www.nhcwash.com/",
+            "name": "NHCWash",
+            "inLanguage": ["fr", "en", "nl", "de"],
+            "publisher": { "@id": "https://www.nhcwash.com/#business" }
+          }
+        ]
+      }
+    </script>
+
     <meta property="og:title" content="NHCWash" />
     <meta property="og:description" content="Service de pressing et blanchisserie à domicile." />
     <meta property="og:type" content="website" />

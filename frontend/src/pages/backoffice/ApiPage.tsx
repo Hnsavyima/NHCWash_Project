@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Pagination } from "@/components/ui/pagination";
 import { toast } from "@/components/ui/sonner";
+import { copyToClipboard } from "@/lib/copyToClipboard";
 import { ApiError } from "@/lib/api";
 import {
   createAdminApiKey,
@@ -156,12 +157,11 @@ export default function ApiPage() {
 
   const handleCopyRevealed = async () => {
     if (!revealed?.key) return;
-    try {
-      await navigator.clipboard.writeText(revealed.key);
-      toast.success(t("backoffice.apiPage.copiedToast"));
-    } catch {
-      toast.error(t("backoffice.apiPage.createError"));
-    }
+    // navigator.clipboard is undefined on insecure origins (http:// LAN deploy) in every
+    // browser — copyToClipboard falls back to execCommand there instead of throwing.
+    const copied = await copyToClipboard(revealed.key);
+    if (copied) toast.success(t("backoffice.apiPage.copiedToast"));
+    else toast.error(t("auth.errorGeneric"));
   };
 
   return (

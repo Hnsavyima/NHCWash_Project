@@ -2,6 +2,31 @@ import { AUTH_TOKEN_KEY } from "./authStorage";
 
 const baseUrl = () => (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
+/** Langues gérées par le back-end (bundles messages*.properties). */
+const SUPPORTED_LANGS = ["fr", "en", "nl", "de"] as const;
+
+/**
+ * Langue courante, envoyée en `Accept-Language` sur chaque appel pour que le back-end traduise ses
+ * messages d'erreur (connexion, règles de commande, réservation de créneau…). Sans cet en-tête, une
+ * interface en néerlandais affichait « Email ou mot de passe incorrect ».
+ *
+ * Lue depuis la clé i18next dans localStorage plutôt que via un import du module i18n : cela évite de
+ * coupler la couche réseau à l'initialisation d'i18next (et donc de la charger dans les tests unitaires
+ * de services qui n'en ont pas besoin). i18next maintient cette clé à jour à chaque changement de langue
+ * — c'est le même `lookupLocalStorage: 'i18nextLng'` déclaré dans src/i18n/index.ts.
+ */
+function currentLang(): string {
+  try {
+    const stored = localStorage.getItem("i18nextLng");
+    const base = stored?.trim().slice(0, 2).toLowerCase();
+    if (base && (SUPPORTED_LANGS as readonly string[]).includes(base)) return base;
+  } catch {
+    // localStorage indisponible (mode privé strict, environnement de test) : on laisse le back-end
+    // appliquer son défaut français.
+  }
+  return "fr";
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -102,6 +127,9 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     if (token) headers.set("Authorization", `Bearer ${token}`);
   }
 
+  // Laisse un appelant surcharger explicitement l'en-tête ; sinon on annonce la langue de l'interface.
+  if (!headers.has("Accept-Language")) headers.set("Accept-Language", currentLang());
+
   const url = path.startsWith("http") ? path : `${base}${path.startsWith("/") ? "" : "/"}${path}`;
   const res = await fetch(url, { ...rest, headers });
   const data = await parseBody(res);
@@ -130,6 +158,9 @@ export async function apiRequestBlob(path: string, options: Omit<ApiRequestOptio
     const token = localStorage.getItem(AUTH_TOKEN_KEY);
     if (token) headers.set("Authorization", `Bearer ${token}`);
   }
+
+  // Laisse un appelant surcharger explicitement l'en-tête ; sinon on annonce la langue de l'interface.
+  if (!headers.has("Accept-Language")) headers.set("Accept-Language", currentLang());
 
   const url = path.startsWith("http") ? path : `${base}${path.startsWith("/") ? "" : "/"}${path}`;
   const res = await fetch(url, { ...rest, headers });

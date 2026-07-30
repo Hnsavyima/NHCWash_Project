@@ -85,7 +85,10 @@
     "register": "Account aanmaken",
     "logout": "Uitloggen",
     "myProfile": "Mijn profiel",
-    "accountMenu": "Accountmenu"
+    "accountMenu": "Accountmenu",
+    "home": "Home",
+    "about": "Over ons",
+    "mySpace": "Mijn ruimte"
   },
   "seo": {
     "landing": {
@@ -115,6 +118,10 @@
     "cgv": {
       "title": "Algemene voorwaarden | NHCWash",
       "description": "Algemene voorwaarden voor het gebruik van de website NHCWash en de levering van haar wasserij- en stomerijdiensten."
+    },
+    "about": {
+      "title": "Over ons — NHCWash | Wasserij en stomerij in Brussel",
+      "description": "Ontdek NHCWash: ons verhaal, onze missie en onze engagementen. De Brusselse buurtwasserij, digitaal gemaakt."
     }
   },
   "legal": {
@@ -507,6 +514,7 @@
     "slotFull": "Volzet",
     "slotFullTitle": "Dit tijdslot is volzet — kies een ander.",
     "slotJustFilled": "Dit tijdslot is zojuist volzet geraakt. Kies een ander.",
+    "orderKeptRetryHint": "Je bestelling is aangemaakt; probeer opnieuw om de tijdsloten te reserveren.",
     "summaryTitle": "Overzicht & Betaling",
     "estimatedTotal": "Geschat totaal",
     "withdrawalConsent": "Ik verzoek uitdrukkelijk dat de uitvoering van de dienst begint vóór het einde van de herroepingstermijn van 14 dagen, en ik erken dat ik mijn herroepingsrecht verlies zodra de dienst volledig is uitgevoerd.",
@@ -1167,5 +1175,32 @@
     "CASH": "Contant (ter plaatse)",
     "POS_TERMINAL": "Terminal (ter plaatse)",
     "UNPAID": "Wacht op betaling"
+  },
+  "about": {
+    "heroTitle": "Over NHCWash",
+    "heroSubtitle": "Uw wasserij in de buurt, digitaal gemaakt.",
+    "historyTitle": "Ons verhaal",
+    "historyBody": "NHCWash ontstond uit een eenvoudige vaststelling: in Brussel zou je was afgeven net zo makkelijk moeten zijn als een bericht sturen. Moe van strakke openingsuren en wachtrijen, bedachten we een buurtwasserij op maat van het moderne leven — ophaling aan huis, online opvolging en levering aan uw deur. Wat begon als een lokale dienst in Schaarbeek groeide uit tot een volledig digitaal platform, zonder ooit de zorgvuldige, ambachtelijke behandeling van elk kledingstuk los te laten.",
+    "missionTitle": "Onze missie",
+    "missionBody": "Onze missie is u tijd teruggeven. Door elke stap te digitaliseren, van bestelling tot betaling, veranderen we een karwei in een handeling van enkele seconden — met de garantie van een professionele reiniging die uw textiel respecteert.",
+    "commitmentsTitle": "Onze engagementen",
+    "commitmentsSubtitle": "Wat ons elke dag leidt.",
+    "commitment1Title": "Professionele kwaliteit",
+    "commitment1Body": "Elk stuk wordt behandeld met professionele producten en processen en vóór levering gecontroleerd voor een onberispelijk resultaat, bij elke bestelling.",
+    "commitment2Title": "Volledige transparantie",
+    "commitment2Body": "Vooraf getoonde prijzen, realtime opvolging van uw bestelling en gedetailleerde facturatie: geen onaangename verrassingen.",
+    "commitment3Title": "Brusselse nabijheid",
+    "commitment3Body": "Geworteld in Schaarbeek kennen we onze buurt en haar bewoners. Een lokale, menselijke en snelle service, op stadsformaat.",
+    "commitment4Title": "Echte flexibiliteit",
+    "commitment4Body": "Ophaling en levering in de tijdsloten die u passen, een 24u-expressoptie en betaling online of ter plaatse: u houdt de controle.",
+    "factsTitle": "NHCWash in één oogopslag",
+    "factLanguages": "4 talen",
+    "factExpress": "24u express",
+    "factSecure": "Veilige betaling",
+    "factFreeDelivery": "Gratis levering vanaf € {{threshold}}",
+    "ctaTitle": "Klaar om tijd te winnen?",
+    "ctaSubtitle": "Word lid van NHCWash en vertrouw ons vandaag nog uw was toe.",
+    "ctaServices": "Ontdek onze diensten",
+    "ctaRegister": "Account aanmaken"
   }
 }
