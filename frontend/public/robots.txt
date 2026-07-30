@@ -1,8 +1,23 @@
+# robots.txt — servi depuis l'origine du SPA (seul endroit où il est honoré par les robots).
+# Les règles Disallow sont répétées dans CHAQUE groupe nommé : un robot n'applique que le groupe
+# le plus spécifique qui le concerne, donc des Disallow placés uniquement sous "User-agent: *"
+# seraient purement et simplement ignorés par Googlebot et Bingbot, qui ont leur propre groupe.
+# Twitterbot et facebookexternalhit gardent un accès complet : ce sont des générateurs d'aperçus
+# de liens (et non des indexeurs), qui doivent pouvoir récupérer n'importe quelle URL partagée.
+
 User-agent: Googlebot
 Allow: /
+Disallow: /dashboard
+Disallow: /backoffice
+Disallow: /login
+Disallow: /register
 
 User-agent: Bingbot
 Allow: /
+Disallow: /dashboard
+Disallow: /backoffice
+Disallow: /login
+Disallow: /register
 
 User-agent: Twitterbot
 Allow: /
@@ -12,3 +27,12 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /dashboard
+Disallow: /backoffice
+Disallow: /login
+Disallow: /register
+
+# Origine du SPA, jamais celle de l'API : un sitemap doit être servi par le même hôte que les URL
+# qu'il référence. Doit rester cohérent avec l'origine inscrite dans sitemap.xml et avec la variable
+# d'environnement NHCWASH_SITE_BASE_URL du backend (identifiants JSON-LD et flux Atom).
+Sitemap: https://www.nhcwash.com/sitemap.xml
