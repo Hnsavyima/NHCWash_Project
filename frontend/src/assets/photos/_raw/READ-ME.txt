@@ -1,0 +1,5 @@
+Drop your downloaded ORIGINAL photos here with these exact filenames (any format — jpg/png/webp):
+  landing-hero.*   about-hero.*   about-histoire.*   services-banner.*   auth-side.*   contact-card.*
+
+Also fill SOURCES.txt (source URL + photographer per photo) so I can build ATTRIBUTIONS.txt.
+I will then resize + convert to optimized .webp in ../photos/ and delete these raws.

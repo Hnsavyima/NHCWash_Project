@@ -14,6 +14,7 @@ import com.nhcwash.backend.models.dtos.ContactRequest;
 import com.nhcwash.backend.models.dtos.DTOConvertor.DtoConverter;
 import com.nhcwash.backend.models.entities.ContactMessage;
 import com.nhcwash.backend.repositories.ContactMessageRepository;
+import com.nhcwash.backend.util.Messages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +50,7 @@ public class ContactService {
         String phone = trimToNull(request.getPhone());
         if (email == null && phone == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Veuillez renseigner un e-mail ou un téléphone");
+                    Messages.get("error.contact.emailOrPhoneRequired"));
         }
 
         ContactMessage entity = new ContactMessage();

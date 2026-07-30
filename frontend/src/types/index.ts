@@ -37,6 +37,8 @@ export type PricingUnit = "PER_KG" | "PER_ITEM" | "FLAT";
 export interface ServiceDto {
   id: number;
   name: string;
+  /** Immutable French base name (never language-resolved). Used to pick a language-stable service icon. */
+  baseName?: string | null;
   description: string | null;
   price: number | null;
   /** Present on admin catalogue; public list only returns active services. */

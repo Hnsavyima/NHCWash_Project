@@ -142,6 +142,7 @@ public class DtoConverter {
         dto.setPrice(s.getBasePrice() != null ? s.getBasePrice().doubleValue() : null);
         // Server-side i18n resolution: requested lang → translation if present, else French base (never blank/key).
         dto.setName(TranslationResolver.resolve(s.getName(), s.getNameTranslations(), lang));
+        dto.setBaseName(s.getName()); // French base name, language-independent (client picks the service icon from it)
         dto.setDescription(TranslationResolver.resolve(s.getDescription(), s.getDescriptionTranslations(), lang));
         dto.setActive(s.getIsActive());
         dto.setCategoryId(s.getCategory() != null ? s.getCategory().getCategoryId() : null);

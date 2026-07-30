@@ -1,0 +1,34 @@
+# Contexte de build du frontend — tout ce qui suit est EXCLU du contexte.
+# Ici l'exclusion est FONCTIONNELLE, pas seulement hygiénique : le Dockerfile fait `COPY . .`.
+
+# --- Dépendances --------------------------------------------------------------
+# node_modules doit venir du `npm ci` exécuté DANS l'image (binaires natifs compilés pour
+# Linux/musl). Copier l'arborescence Windows de l'hôte casserait le build — et pèse ~400 Mo.
+node_modules/
+
+# --- Sorties de build ---------------------------------------------------------
+# dist/ local (construit sous Windows avec l'ancien VITE_API_BASE_URL). Il serait écrasé par
+# `npm run build`, mais l'exclure évite d'envoyer un artefact périmé dans le contexte.
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# --- Environnement ------------------------------------------------------------
+# frontend/.env fixe VITE_API_BASE_URL=http://localhost:8080/api pour le dev Vite local.
+# L'exclure garantit que la valeur du build vient de l'ARG VITE_API_BASE_URL et d'elle seule :
+# aucune ambiguïté possible avec l'ordre de précédence des fichiers .env de Vite.
+.env
+.env.*
+!.env.example
+
+# --- Divers -------------------------------------------------------------------
+*.log
+.git
+.gitignore
+.idea/
+.vscode/
+.DS_Store
+bun.lock
+bun.lockb
+Dockerfile
+.dockerignore

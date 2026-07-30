@@ -47,6 +47,7 @@ import com.nhcwash.backend.repositories.TimeSlotRepository;
 import com.nhcwash.backend.repositories.UserAddressRepository;
 import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.services.InvoiceService;
+import com.nhcwash.backend.util.AuditLog;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -135,7 +136,7 @@ public class DemoDataSeeder implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         if (userRepository.findByEmail(SENTINEL_EMAIL).isPresent()) {
-            log.info("AUDIT demo-seed skipped: sentinel {} already present (idempotent no-op)", SENTINEL_EMAIL);
+            AuditLog.info("AUDIT demo-seed skipped: sentinel {} already present (idempotent no-op)", SENTINEL_EMAIL);
             logCounts("DEMO-SEED (already seeded) counts");
             return;
         }
@@ -152,7 +153,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         }
         Service deliveryFee = serviceRepository.findBySystemCode(SystemServiceInitializer.DELIVERY_FEE_CODE).orElse(null);
         if (purchasable.isEmpty()) {
-            log.warn("AUDIT demo-seed aborted: no purchasable services in catalogue");
+            AuditLog.warn("AUDIT demo-seed aborted: no purchasable services in catalogue");
             return;
         }
         Role clientRole = roleRepository.findByName(RoleNames.CLIENT).orElseThrow();
@@ -371,7 +372,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         jdbcTemplate.batchUpdate("UPDATE appointments SET created_at=?, updated_at=? WHERE appointment_id=?", appointmentDates);
         jdbcTemplate.batchUpdate("UPDATE invoices SET issued_at=? WHERE invoice_number=?", invoiceDates);
 
-        log.info("AUDIT demo-seed complete: {} clients, {} employees, {} orders, {} reviews, {} contacts",
+        AuditLog.info("AUDIT demo-seed complete: {} clients, {} employees, {} orders, {} reviews, {} contacts",
                 CLIENT_COUNT, EMPLOYEE_COUNT, ORDER_COUNT, reviews, CONTACT_COUNT);
         logCounts("DEMO-SEED after-counts");
         flagUnderfilled();
@@ -462,7 +463,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             if (LIMITED_TABLES.contains(t)) continue;
             Long n = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM " + t, Long.class);
             if (n != null && n < 100) {
-                log.warn("AUDIT demo-seed WARNING: table {} still under 100 rows ({})", t, n);
+                AuditLog.warn("AUDIT demo-seed WARNING: table {} still under 100 rows ({})", t, n);
             }
         }
     }

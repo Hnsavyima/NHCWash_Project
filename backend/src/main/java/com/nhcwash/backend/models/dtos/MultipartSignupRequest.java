@@ -26,8 +26,8 @@ public class MultipartSignupRequest {
     @NotBlank
     private String lastName;
 
-    @NotBlank(message = "error.phone.required")
-    @Pattern(regexp = "^\\+?[0-9\\s\\-\\(\\)]{8,22}$", message = "error.phone.invalid")
+    @NotBlank(message = "{error.phone.required}")
+    @Pattern(regexp = "^\\+?[0-9\\s\\-\\(\\)]{8,22}$", message = "{error.phone.invalid}")
     private String phone;
 
     /** Optional: FR, EN, NL (case-insensitive). Defaults to FR when absent. */
@@ -35,9 +35,9 @@ public class MultipartSignupRequest {
     private String preferredLanguage;
 
     /** Mandatory consent: must be true or registration is rejected (400) and no account is created. */
-    @AssertTrue(message = "Vous devez accepter les conditions générales.")
+    @AssertTrue(message = "{error.terms.required}")
     private boolean acceptedTerms;
 
-    @AssertTrue(message = "Vous devez accepter la politique de confidentialité.")
+    @AssertTrue(message = "{error.privacy.required}")
     private boolean acceptedPrivacyPolicy;
 }

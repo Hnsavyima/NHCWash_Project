@@ -18,6 +18,7 @@ import com.nhcwash.backend.models.enumerations.PaymentMethod;
 import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.services.EmployeePermissionService;
 import com.nhcwash.backend.services.OrderService;
+import com.nhcwash.backend.util.AuditLog;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -26,7 +27,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Admin-style order actions also available to employees when explicitly allowed in
@@ -40,7 +40,6 @@ import lombok.extern.slf4j.Slf4j;
 )
 @SecurityRequirement(name = "bearerAuth")
 @RequiredArgsConstructor
-@Slf4j
 public class AdminOrderController {
 
     private static final String DEFAULT_LANG = "fr";
@@ -100,7 +99,7 @@ public class AdminOrderController {
             @PathVariable(name = "id") Long id,
             @RequestBody(required = false) OrderRefundRequestDto body) {
         String actor = SecurityContextHolder.getContext().getAuthentication().getName();
-        log.info("AUDIT refund orderId={} by={}", id, actor);
+        AuditLog.info("AUDIT refund orderId={} by={}", id, actor);
         String note = body != null ? body.getManualNote() : null;
         var updated = orderService.refundOrder(id, note);
         return ResponseEntity.ok(dtoConverter.toOrderDto(updated, DEFAULT_LANG));

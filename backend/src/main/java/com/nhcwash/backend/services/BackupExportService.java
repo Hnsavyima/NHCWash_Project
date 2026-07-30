@@ -30,14 +30,13 @@ import com.nhcwash.backend.repositories.OrderRepository;
 import com.nhcwash.backend.repositories.ServiceCategoryRepository;
 import com.nhcwash.backend.repositories.ServiceRepository;
 import com.nhcwash.backend.repositories.UserRepository;
+import com.nhcwash.backend.util.AuditLog;
 import com.nhcwash.backend.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class BackupExportService {
 
     private static final String BACKUP_SCHEMA = "nhcwash-backup-v1";
@@ -236,7 +235,7 @@ public class BackupExportService {
             }
         }
         if (!orphanReviewEmails.isEmpty()) {
-            log.warn("AUDIT backup-import reviews-skipped (author not found) count={} emails={}",
+            AuditLog.warn("AUDIT backup-import reviews-skipped (author not found) count={} emails={}",
                     orphanReviewEmails.size(), orphanReviewEmails);
         }
 
@@ -282,7 +281,7 @@ public class BackupExportService {
         summary.put("ordersSkipped", root.path("orders").size());
         summary.put("note", "Utilisateurs et commandes ne sont pas restaurés (intégrité référentielle / RGPD). "
                 + "Les avis sont restaurés uniquement si leur auteur existe (rapproché par e-mail).");
-        log.info("AUDIT backup-import by={} settingsUpdated={} categoriesCreated={} servicesImported={} reviewsImported={} reviewsSkipped={}",
+        AuditLog.info("AUDIT backup-import by={} settingsUpdated={} categoriesCreated={} servicesImported={} reviewsImported={} reviewsSkipped={}",
                 SecurityUtils.currentUserEmailOrNull(), settingsUpdated, categoriesCreated, servicesImported,
                 reviewsImported, orphanReviewEmails.size());
         return summary;

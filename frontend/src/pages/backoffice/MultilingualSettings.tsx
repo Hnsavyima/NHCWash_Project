@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Globe, Star } from "lucide-react";
 import BackOfficeLayout from "@/components/layouts/BackOfficeLayout";
 import { DataFetchState } from "@/components/backoffice/DataFetchState";
+import FlagIcon from "@/components/FlagIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -177,9 +178,7 @@ export default function MultilingualSettings() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-3xl leading-none" aria-hidden>
-                        {lang.flagEmoji}
-                      </span>
+                      <FlagIcon code={lang.code} className="h-7 w-10" />
                       <div className="min-w-0">
                         <p className="font-semibold text-foreground truncate">{lang.displayName}</p>
                         <p className="text-xs text-muted-foreground">{lang.nativeLabel}</p>
@@ -239,10 +238,10 @@ export default function MultilingualSettings() {
                   <SelectContent>
                     {languages.map((l) => (
                       <SelectItem key={l.code} value={l.code}>
-                        <span className="mr-2" aria-hidden>
-                          {l.flagEmoji}
+                        <span className="flex items-center gap-2">
+                          <FlagIcon code={l.code} />
+                          {l.nativeLabel}
                         </span>
-                        {l.nativeLabel}
                       </SelectItem>
                     ))}
                   </SelectContent>

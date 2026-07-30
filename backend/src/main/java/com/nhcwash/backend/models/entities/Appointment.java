@@ -25,9 +25,14 @@ public class Appointment {
     @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
-    /** Delivery/pickup address for HOME_DELIVERY orders; null for IN_STORE (shop drop-off/collection). */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "address_id")
+    /**
+     * Delivery/pickup address for HOME_DELIVERY orders; null for IN_STORE (shop drop-off/collection).
+     * Explicitly optional so a schema created from scratch gets a NULL-able address_id column.
+     * NOTE: this column was originally NOT NULL — ddl-auto=update never relaxes an existing constraint,
+     * so already-provisioned databases need a manual `ALTER TABLE appointments MODIFY address_id BIGINT NULL`.
+     */
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "address_id", nullable = true)
     private UserAddress address;
 
     @Enumerated(EnumType.STRING)

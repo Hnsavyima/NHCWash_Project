@@ -21,14 +21,13 @@ import com.nhcwash.backend.repositories.InvoiceRepository;
 import com.nhcwash.backend.repositories.OrderRepository;
 import com.nhcwash.backend.repositories.UserAddressRepository;
 import com.nhcwash.backend.repositories.UserRepository;
+import com.nhcwash.backend.util.AuditLog;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /** GDPR self-service operations: personal-data export (right of access / portability, N5). */
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class GdprService {
 
     private static final String EXPORT_LANG = "FR";
@@ -74,7 +73,7 @@ public class GdprService {
                 .map(dtoConverter::toAppointmentDto)
                 .collect(Collectors.toList()));
 
-        log.info("AUDIT gdpr-data-export userId={}", userId);
+        AuditLog.info("AUDIT gdpr-data-export userId={}", userId);
         return out;
     }
 }

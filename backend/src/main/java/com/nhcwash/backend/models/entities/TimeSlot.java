@@ -9,7 +9,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "time_slots")
+// Index composite dans l'ordre « égalités d'abord, colonne de tri en dernier » : MySQL satisfait ainsi
+// le WHERE et l'ORDER BY avec le même index, et supprime le filesort. Sert
+// TimeSlotRepository#findByIsActiveTrueAndSlotTypeOrderByStartAtAsc — le sélecteur de créneaux, chemin chaud.
+@Table(name = "time_slots", indexes = {
+        @Index(name = "idx_time_slots_active_type_start", columnList = "is_active, slot_type, start_at")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

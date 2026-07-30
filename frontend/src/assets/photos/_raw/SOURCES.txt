@@ -1,0 +1,7 @@
+# One line per photo — I'll move these into photos/ATTRIBUTIONS.txt
+landing-hero    | source: <unsplash/pexels URL> | photographer: <name>
+about-hero      | source: | photographer:
+about-histoire  | source: | photographer:
+services-banner | source: | photographer:
+auth-side       | source: | photographer:
+contact-card    | source: | photographer:

@@ -1,5 +1,5 @@
-import { Link, useNavigate } from "react-router-dom";
-import { Shirt, Droplets, Clock, Sparkles, Wind, Scissors, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Clock, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/select";
 import { useTranslation } from "react-i18next";
 import { PageSeo } from "@/components/seo/PageSeo";
-import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { PublicNavbar } from "@/components/PublicNavbar";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getServices } from "@/services/services";
@@ -19,9 +19,7 @@ import { serviceUnitPrice } from "@/types";
 import { serviceUnit, priceUnitSuffix, minQuantityLabel, serviceDelayLabel } from "@/lib/pricingUnit";
 import { filterCatalogServices, type CatalogUnitFilter } from "@/lib/serviceCatalogFilter";
 import { useAuth } from "@/auth/AuthContext";
-import { CompanyBrandName } from "@/components/CompanyBrandName";
-
-const icons = [Shirt, Droplets, Clock, Sparkles, Wind, Scissors];
+import { serviceIcon } from "@/lib/serviceIcon";
 
 /** "ALL" plus each concrete billing unit; FLAT groups the flat-rate options (e.g. Express). */
 const UNIT_FILTERS: CatalogUnitFilter[] = ["ALL", "PER_KG", "PER_ITEM", "FLAT"];
@@ -71,27 +69,7 @@ const ServicesPage = () => {
   return (
     <div className="min-h-screen bg-background">
       <PageSeo titleKey="seo.services.title" descriptionKey="seo.services.description" />
-      <header className="sticky top-0 z-50 glass">
-        <div className="container mx-auto flex items-center justify-between px-4 py-4">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg gradient-hero">
-              <Droplets className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <CompanyBrandName className="font-display text-xl font-bold text-foreground" />
-          </Link>
-          <div className="flex items-center gap-3">
-            <LanguageSwitcher />
-            <Link to="/login">
-              <Button variant="ghost" size="sm">
-                {t("nav.login")}
-              </Button>
-            </Link>
-            <Link to="/register">
-              <Button size="sm">{t("nav.register")}</Button>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicNavbar />
 
       <main className="container mx-auto px-4 py-12">
         <div className="mb-8">
@@ -174,8 +152,8 @@ const ServicesPage = () => {
           !isLoading &&
           !error && (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((svc, idx) => {
-                const Icon = icons[idx % icons.length];
+              {filtered.map((svc) => {
+                const Icon = serviceIcon(svc);
                 const price = serviceUnitPrice(svc);
                 const unit = serviceUnit(svc);
                 const minLabel = minQuantityLabel(t, unit, svc.minQuantity);

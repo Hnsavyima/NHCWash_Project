@@ -85,7 +85,10 @@
     "register": "Créer un compte",
     "logout": "Déconnexion",
     "myProfile": "Mon profil",
-    "accountMenu": "Menu du compte"
+    "accountMenu": "Menu du compte",
+    "home": "Accueil",
+    "about": "À propos",
+    "mySpace": "Mon espace"
   },
   "seo": {
     "landing": {
@@ -115,6 +118,10 @@
     "cgv": {
       "title": "Conditions générales de vente et d'utilisation | NHCWash",
       "description": "Conditions générales régissant l'utilisation du site NHCWash et la fourniture de ses services de pressing et blanchisserie."
+    },
+    "about": {
+      "title": "À propos — NHCWash | Blanchisserie et pressing à Bruxelles",
+      "description": "Découvrez NHCWash : notre histoire, notre mission et nos engagements. La blanchisserie de quartier bruxelloise, en version digitale."
     }
   },
   "legal": {
@@ -507,6 +514,7 @@
     "slotFull": "Complet",
     "slotFullTitle": "Ce créneau est complet — veuillez en choisir un autre.",
     "slotJustFilled": "Ce créneau vient d'être complété. Veuillez en choisir un autre.",
+    "orderKeptRetryHint": "Votre commande a bien été créée ; réessayez pour terminer la réservation.",
     "summaryTitle": "Résumé & Paiement",
     "estimatedTotal": "Total estimé",
     "withdrawalConsent": "Je demande expressément que l'exécution du service commence avant la fin du délai de rétractation de 14 jours, et je reconnais perdre mon droit de rétractation une fois le service pleinement exécuté.",
@@ -1155,5 +1163,32 @@
     "CASH": "Espèces (sur place)",
     "POS_TERMINAL": "Terminal (sur place)",
     "UNPAID": "En attente de paiement"
+  },
+  "about": {
+    "heroTitle": "À propos de NHCWash",
+    "heroSubtitle": "La blanchisserie de quartier, version digitale.",
+    "historyTitle": "Notre histoire",
+    "historyBody": "NHCWash est née d'un constat simple : à Bruxelles, confier son linge à un pressing devrait être aussi simple qu'envoyer un message. Fatigués des horaires rigides et des files d'attente, nous avons imaginé une blanchisserie de quartier pensée pour la vie d'aujourd'hui — collecte à domicile, suivi en ligne et livraison à votre porte. Ce qui a commencé comme un service de proximité à Schaerbeek est devenu une plateforme digitale complète, sans jamais renoncer au soin artisanal apporté à chaque vêtement.",
+    "missionTitle": "Notre mission",
+    "missionBody": "Notre mission est de vous rendre du temps. En digitalisant chaque étape, de la commande au paiement, nous transformons une corvée en un geste de quelques secondes — tout en garantissant un nettoyage professionnel et respectueux de vos textiles.",
+    "commitmentsTitle": "Nos engagements",
+    "commitmentsSubtitle": "Ce qui nous guide au quotidien.",
+    "commitment1Title": "Qualité professionnelle",
+    "commitment1Body": "Chaque pièce est traitée avec des produits et des procédés professionnels, puis contrôlée avant livraison pour un résultat impeccable, à chaque commande.",
+    "commitment2Title": "Transparence totale",
+    "commitment2Body": "Des prix affichés à l'avance, un suivi de commande en temps réel et une facturation détaillée : jamais de mauvaise surprise.",
+    "commitment3Title": "Proximité bruxelloise",
+    "commitment3Body": "Ancrés à Schaerbeek, nous connaissons notre quartier et ses habitants. Un service local, humain et réactif, à taille de ville.",
+    "commitment4Title": "Flexibilité réelle",
+    "commitment4Body": "Collecte et livraison aux créneaux qui vous arrangent, option express 24h et paiement en ligne ou sur place : vous gardez la main.",
+    "factsTitle": "NHCWash en un coup d'œil",
+    "factLanguages": "4 langues",
+    "factExpress": "Express 24h",
+    "factSecure": "Paiement sécurisé",
+    "factFreeDelivery": "Livraison offerte dès {{threshold}} €",
+    "ctaTitle": "Prêt à gagner du temps ?",
+    "ctaSubtitle": "Rejoignez NHCWash et confiez-nous votre linge dès aujourd'hui.",
+    "ctaServices": "Découvrir nos services",
+    "ctaRegister": "Créer un compte"
   }
 }

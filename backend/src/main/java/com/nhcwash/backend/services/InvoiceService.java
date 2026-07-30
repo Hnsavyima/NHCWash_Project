@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +28,17 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class InvoiceService {
 
-    private static final BigDecimal DEFAULT_VAT_RATE_PERCENT = new BigDecimal("21");
+    /**
+     * Taux de TVA appliqué aux nouvelles factures, en pourcentage. Surchargeable par la variable
+     * d'environnement {@code NHCWASH_VAT_RATE} (voir {@code application.properties}) : un changement de taux
+     * ne demande plus de recompilation. La valeur par défaut, 21, est le taux belge standard — comportement
+     * inchangé tant que la propriété n'est pas définie.
+     *
+     * <p>Rétro-compatible : le taux est figé sur chaque facture ({@code Invoice#vatRate}) et c'est cette
+     * valeur persistée que relit le PDF. Les factures déjà émises conservent donc leur taux d'origine.
+     */
+    @Value("${nhcwash.invoice.vat-rate-percent:21}")
+    private BigDecimal vatRatePercent;
 
     private final InvoiceRepository invoiceRepository;
     private final OrderRepository orderRepository;
@@ -91,7 +102,7 @@ public class InvoiceService {
 
         // Break the VAT-inclusive total out into HT + VAT. The charged total is never altered:
         //   subtotal HT = total / (1 + rate/100), VAT = total - subtotal HT.
-        BigDecimal vatRate = DEFAULT_VAT_RATE_PERCENT;
+        BigDecimal vatRate = vatRatePercent;
         BigDecimal total = totalTtc;
         BigDecimal divisor = BigDecimal.ONE.add(vatRate.divide(BigDecimal.valueOf(100)));
         BigDecimal subtotal = total.divide(divisor, 2, RoundingMode.HALF_UP);

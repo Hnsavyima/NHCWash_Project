@@ -154,10 +154,26 @@ const OrderDetailPage = () => {
       img.style.maxWidth = "100%";
       img.style.height = "auto";
       w.document.body.appendChild(img);
+
+      // Chrome/Edge block on print() until the dialog is dismissed, Firefox does not — it
+      // renders its preview inside this popup. Closing right after print() therefore
+      // cancelled the job on Firefox, so wait for `afterprint` (fired by all three).
+      let closed = false;
+      const closeOnce = () => {
+        if (closed) return;
+        closed = true;
+        w.close();
+      };
+      w.addEventListener("afterprint", closeOnce);
+
       img.onload = () => {
         w.focus();
         w.print();
-        w.close();
+      };
+      // The QR comes from an external service — don't leave a blank popup open if it fails.
+      img.onerror = () => {
+        closeOnce();
+        toast.error(t("auth.errorGeneric"));
       };
     },
     [t]
