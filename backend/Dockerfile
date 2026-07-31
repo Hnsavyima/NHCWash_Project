@@ -38,20 +38,30 @@ RUN mvn -B -ntp -DskipTests package
 # ------------------------------------------------------------------------------
 # Stage 2 — runtime
 # ------------------------------------------------------------------------------
-FROM eclipse-temurin:21-jre-alpine AS runtime
+# Base Ubuntu (glibc) et NON Alpine — ce choix est imposé par mysqldump, voir ci-dessous.
+FROM eclipse-temurin:21-jre-noble AS runtime
 
 # --- Client MySQL (mysqldump) -------------------------------------------------
 # Requis par DatabaseBackupService : la sauvegarde à la demande du back-office
 # (POST /api/admin/backup/dump-now) lance le binaire `mysqldump` en sous-processus.
-# Alpine ne fournit pas le client Oracle MySQL ; `mariadb-client` fournit un mysqldump
-# compatible et supporte l'authentification caching_sha2_password de MySQL 8.
-# Les options utilisées par le service (--defaults-extra-file, --single-transaction,
-# --no-tablespaces, --routines, --triggers, --default-character-set) existent toutes
-# côté MariaDB, et le dump se termine par le même marqueur "-- Dump completed" que
-# DatabaseBackupService#validateDump exige.
 #
-# Selon la version d'Alpine le binaire s'appelle mariadb-dump, avec ou sans lien de
-# compatibilité mysqldump : on crée le lien si besoin, puis on VÉRIFIE sa présence.
+# POURQUOI PAS ALPINE + mariadb-client (première tentative, VÉRIFIÉE EN ÉCHEC) :
+# le paquet mariadb-client d'Alpine livre un répertoire /usr/lib/mariadb/plugin/ VIDE.
+# Aucun greffon d'authentification n'est embarqué, si bien que la connexion échoue :
+#   1045 "Plugin caching_sha2_password could not be loaded: ...
+#         /usr/lib/mariadb/plugin/caching_sha2_password.so: No such file or directory"
+# Or caching_sha2_password est le greffon PAR DÉFAUT de MySQL 8, et l'image mysql:8
+# résout aujourd'hui vers 8.4 — version où l'option serveur --default-authentication-plugin
+# a été SUPPRIMÉE. Le client MariaDB ne peut donc pas s'authentifier, quelle que soit la
+# configuration. (Un premier symptôme masque le second : en corrigeant d'abord l'erreur TLS
+# 2026 « self-signed certificate », on ne fait qu'atteindre l'erreur 1045 ci-dessus.)
+#
+# Le paquet `mysql-client` d'Ubuntu est le client Oracle MySQL authentique, qui intègre
+# caching_sha2_password nativement — d'où la base noble (glibc) plutôt qu'Alpine (musl).
+# Les options passées par le service (--defaults-extra-file, --single-transaction,
+# --no-tablespaces, --routines, --triggers, --default-character-set) sont celles d'Oracle,
+# et le dump se termine par le marqueur "-- Dump completed" qu'exige validateDump().
+#
 # `mysqldump --version` fait ÉCHOUER le build si le binaire est absent — la panne est
 # détectée ici et non six mois plus tard, à 03h00, dans un log d'audit.
 #
@@ -59,14 +69,20 @@ FROM eclipse-temurin:21-jre-alpine AS runtime
 # DevDataSeeder, nhcwash.site.timezone). Un conteneur est en UTC par défaut, ce qui décalerait
 # les horodatages de 1 à 2 h par rapport au comportement actuel sous Windows. Installer tzdata
 # et fournir TZ=Europe/Brussels (voir docker-compose.yml) restaure l'heure murale d'origine.
-RUN apk add --no-cache mariadb-client tzdata \
-    && if [ ! -e /usr/bin/mysqldump ] && [ -e /usr/bin/mariadb-dump ]; then \
-           ln -s /usr/bin/mariadb-dump /usr/bin/mysqldump; \
-       fi \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends mysql-client tzdata \
+    && rm -rf /var/lib/apt/lists/* \
     && mysqldump --version
 
 # --- Utilisateur non privilégié ----------------------------------------------
-RUN addgroup -S spring && adduser -S -G spring spring
+# UID/GID FIGÉS volontairement. Sans cela, l'identifiant dépend de la distribution de base
+# (Alpine attribuait 100, Ubuntu attribue 999) : changer d'image de base modifie donc le
+# propriétaire attendu, et les VOLUMES déjà créés — dont le journal d'audit — deviennent
+# illisibles en écriture. Le symptôme est trompeur, l'application ne démarre plus du tout :
+#   ERROR in RollingFileAppender[FILE] - openFile(logs/nhcwash.log) ... Permission denied
+# Figer la valeur rend l'appariement conteneur/volume stable dans le temps.
+RUN groupadd --system --gid 999 spring \
+    && useradd --system --uid 999 --gid spring --create-home spring
 
 # WORKDIR /app est structurant, pas cosmétique : nhcwash.upload.dir (défaut "uploads"),
 # nhcwash.backup.dir (défaut "backups") et LOG_DIR (défaut "logs") sont des chemins RELATIFS

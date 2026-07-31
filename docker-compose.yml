@@ -1,26 +1,28 @@
 # ==============================================================================
 # NHCWash — orchestration LOCALE (phase 0 avant déploiement AWS EC2)
 #
-#   PRÉREQUIS : copier le modèle en .env à la racine du dépôt, puis le remplir.
-#       PowerShell : Copy-Item .env.docker.example .env
-#       bash       : cp .env.docker.example .env
+#   PRÉREQUIS : copier le modèle en .env.docker à la racine du dépôt, puis le remplir.
+#       PowerShell : Copy-Item .env.docker.example .env.docker
+#       bash       : cp .env.docker.example .env.docker
 #
-#   Pourquoi ".env" et pas ".env.docker" : Docker Compose charge automatiquement le fichier
-#   .env de la racine, à la fois pour l'interpolation des ${VAR} de CE fichier ET comme
-#   env_file du service backend. Un seul fichier, une seule source de vérité — aucune valeur
-#   n'est dupliquée entre les services (le mot de passe MySQL n'est saisi qu'UNE fois).
-#   Aucun conflit avec backend/.env ni frontend/.env, qui restent réservés au lancement local
-#   hors Docker (BackendApplication#loadDotEnv cherche "backend/" puis ".", jamais la racine
-#   depuis /app).
+#   Le nom ".env.docker" est délibéré : il ne peut pas être confondu avec backend/.env
+#   (secrets de développement réels) ni frontend/.env, qui restent tous deux INTOUCHÉS.
+#   Il est déjà couvert par la règle ".env.*" du .gitignore de la racine.
 #
-#   Démarrage :  docker compose up --build
+#   Conséquence : Compose ne charge automatiquement QUE le fichier ".env". Pour que les
+#   ${VAR} de CE fichier soient interpolés depuis .env.docker, l'option --env-file est
+#   OBLIGATOIRE à chaque commande. Sans elle, DB_PASSWORD n'est pas résolu et Compose
+#   s'arrête avec le message d'erreur défini plus bas.
+#
+#   Démarrage :  docker compose --env-file .env.docker up --build
+#   Arrêt     :  docker compose --env-file .env.docker down
 #
 #   Ports exposés, tous liés à 127.0.0.1 (rien n'est joignable depuis le réseau local) :
 #       frontend    http://localhost:8082
 #       backend     http://localhost:8080   (Swagger : /swagger-ui.html)
 #       phpMyAdmin  http://localhost:8081
-#       MySQL       127.0.0.1:3307          (3307 et non 3306 : l'instance MySQL native de
-#                                            Windows garde son port, aucun conflit)
+#       MySQL       127.0.0.1:3308          (ni 3306 ni 3307 : le mysqld natif de Windows
+#                                            écoute DÉJÀ sur ces deux ports)
 # ==============================================================================
 
 services:
@@ -29,7 +31,11 @@ services:
   # MySQL 8
   # ----------------------------------------------------------------------------
   mysql:
-    image: mysql:8
+    # Version ÉPINGLÉE. Le tag flottant "mysql:8" résolvait vers 8.4.11 au moment de la mise
+    # en place : une future bascule vers 9.x changerait le serveur sous les pieds du projet,
+    # notamment sur l'authentification (c'est déjà 8.4 qui a supprimé l'option serveur
+    # --default-authentication-plugin et rendu caching_sha2_password incontournable).
+    image: mysql:8.4
     container_name: nhcwash-mysql
     restart: unless-stopped
     environment:
@@ -43,7 +49,10 @@ services:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant — copier .env.docker.example en .env}
       TZ: ${TZ:-Europe/Brussels}
     ports:
-      - "127.0.0.1:3307:3306"
+      # 3308 côté hôte : le mysqld natif de Windows occupe déjà 3306 ET 3307.
+      # Le backend, lui, joint MySQL sur le réseau interne Docker (mysql:3306) — cette
+      # publication ne sert qu'aux outils de l'hôte.
+      - "127.0.0.1:3308:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -88,7 +97,7 @@ services:
     # l'image est un no-op silencieux, et une variable d'environnement réelle est de toute
     # façon prioritaire sur une valeur issue d'un .env (BackendApplication.java:59).
     env_file:
-      - .env
+      - .env.docker
     environment:
       # Fuseau du conteneur. Sans lui la JVM tourne en UTC : Review.createdAt (écrit via
       # LocalDateTime.now(), sans décalage conservé) serait décalé de 1 à 2 h par rapport au
@@ -113,7 +122,8 @@ services:
       # Le projet n'a PAS spring-boot-starter-actuator : il n'existe pas de /actuator/health.
       # On sonde /api/services, catalogue public (permitAll dans WebSecurityConfig) qui touche
       # réellement la base — un 200 prouve donc à la fois le HTTP et la connexion MySQL.
-      # wget vient de busybox, déjà présent dans l'image Alpine.
+      # wget est fourni par l'image de base Ubuntu (eclipse-temurin:21-jre-noble) du backend ;
+      # curl y est également présent. Vérifié dans le conteneur, pas supposé.
       test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/api/services || exit 1"]
       interval: 15s
       timeout: 10s

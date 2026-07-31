@@ -1,7 +1,14 @@
 # === Secrets / environment ===
 .env
 .env.*
-!.env.example
+# Réintègre TOUS les modèles d'environnement, à n'importe quelle profondeur :
+# .env.example, .env.docker.example, deploy/.env.prod.example, backend/.env.example…
+# Ces fichiers ne contiennent que des valeurs factices ; ce sont eux qui documentent les
+# variables attendues. La règle ".env.*" ci-dessus les excluait, ce qui livrait un dépôt
+# incapable de démarrer la pile après un clone.
+# Les fichiers RÉELLEMENT remplis (.env.docker, deploy/.env.prod) ne finissent pas par
+# ".example" : ils restent ignorés, et les secrets ne peuvent pas être committés par erreur.
+!**/.env*.example
 
 # === Build output / dependencies ===
 node_modules/
