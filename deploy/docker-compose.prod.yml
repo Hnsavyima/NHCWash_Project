@@ -1,0 +1,165 @@
+# ==============================================================================
+# NHCWash — orchestration de PRODUCTION (EC2 Amazon Linux 2023, 2 Go de RAM)
+#
+#   Différences essentielles avec le docker-compose.yml local :
+#     - backend et frontend référencent des IMAGES déjà construites (aucune section build:).
+#       Les images sont fabriquées sur le PC Windows puis transférées : l'instance n'a pas
+#       assez de mémoire pour faire tourner Maven.
+#     - AUCUN port n'est exposé publiquement. Toutes les publications sont liées à 127.0.0.1
+#       et c'est le Nginx de l'hôte (terminaison TLS Let's Encrypt) qui expose le service.
+#     - MySQL n'a AUCUNE publication de port, même sur la boucle locale : seuls les autres
+#       conteneurs du réseau Compose l'atteignent.
+#     - phpMyAdmin est derrière le profil "admin" : il ne démarre pas par défaut.
+#     - Des limites mémoire sont posées (voir plus bas) : sans elles, la JVM et MySQL se
+#       disputent les 2 Go de l'instance et le noyau tue le backend.
+#
+#   Démarrage :
+#       docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+#
+#   --env-file est OBLIGATOIRE : il alimente à la fois l'interpolation des ${VAR} de ce
+#   fichier et, via env_file, l'environnement du conteneur backend.
+# ==============================================================================
+
+# Nom de projet FIGÉ. Sans lui, Compose le déduit du nom du répertoire courant : renommer
+# ou déplacer le dossier de déploiement changerait le préfixe des volumes et l'application
+# repartirait sur une base VIDE, en laissant les anciennes données orphelines.
+name: nhcwash
+
+services:
+
+  # ----------------------------------------------------------------------------
+  # MySQL 8.4 — jamais joignable depuis l'extérieur
+  # ----------------------------------------------------------------------------
+  mysql:
+    image: mysql:8.4
+    container_name: nhcwash-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-nhcwash}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant — copier .env.prod.example en .env.prod}
+      TZ: ${TZ:-Europe/Brussels}
+    # PAS de section "ports" — volontaire. Le backend joint MySQL par le DNS interne Docker
+    # (mysql:3306) ; publier ne serait-ce que sur 127.0.0.1 ouvrirait la base à tout compte
+    # local de l'instance et à quiconque ouvre un tunnel SSH. phpMyAdmin suffit pour l'admin.
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    # 512 Mo : au-delà du buffer pool InnoDB (128 Mo par défaut) il reste de la marge pour
+    # les connexions et le cache de tables, sans empiéter sur le budget du backend.
+    mem_limit: 512m
+    logging:
+      # json-file NE TOURNE PAS par défaut : sans ces options le journal grossit jusqu'à
+      # saturer le disque de l'instance. 10 Mo x 3 = 30 Mo par service au maximum.
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ----------------------------------------------------------------------------
+  # phpMyAdmin — DÉSACTIVÉ par défaut (profil "admin")
+  # ----------------------------------------------------------------------------
+  # Ne démarre qu'avec : docker compose ... --profile admin up -d
+  # S'atteint UNIQUEMENT par tunnel SSH (voir DEPLOY.md) : la publication est sur 127.0.0.1,
+  # donc rien n'est joignable depuis Internet même si le conteneur tourne.
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: nhcwash-phpmyadmin
+    restart: unless-stopped
+    profiles: ["admin"]
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    mem_limit: 128m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ----------------------------------------------------------------------------
+  # Backend Spring Boot — image construite sur le PC, chargée par docker load
+  # ----------------------------------------------------------------------------
+  backend:
+    image: nhcwash-backend:latest
+    container_name: nhcwash-backend
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+    environment:
+      TZ: ${TZ:-Europe/Brussels}
+    # Nginx de l'hôte : api.nhcwash.com -> http://127.0.0.1:8080
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      # Mêmes chemins qu'en local (WORKDIR=/app, valeurs par défaut relatives) :
+      #   /app/uploads -> avatars      /app/logs -> nhcwash.log + audit.log
+      #   /app/backups -> dumps mysqldump du job nocturne (03h00)
+      # Le journal d'audit et les sauvegardes vivent ICI : ne jamais recréer ces volumes.
+      - backend_uploads:/app/uploads
+      - backend_logs:/app/logs
+      - backend_backups:/app/backups
+    healthcheck:
+      # Le projet n'embarque PAS spring-boot-starter-actuator : il n'existe pas de
+      # /actuator/health. /api/services est public (permitAll) et interroge réellement la
+      # base — un 200 atteste donc à la fois du HTTP et de la connexion MySQL.
+      # wget ET curl sont présents dans l'image (base Ubuntu noble), vérifié à l'exécution.
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/api/services || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      # Premier démarrage : Hibernate crée tout le schéma (ddl-auto=update). C'est long sur
+      # une instance à 2 vCPU, et ce n'est pas un échec.
+      start_period: 120s
+    # 1 Go. L'ENTRYPOINT de l'image porte -XX:MaxRAMPercentage=75.0 : la JVM dimensionne son
+    # tas d'après la limite du CGROUP, soit ~768 Mo ici. SANS cette limite elle verrait les
+    # 2 Go de l'instance et réclamerait ~1,5 Go ; ajoutés à MySQL et au Nginx de l'hôte, le
+    # noyau déclencherait l'OOM-killer sur le backend — de façon intermittente, sous charge.
+    mem_limit: 1g
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ----------------------------------------------------------------------------
+  # Frontend React servi par nginx (dans le conteneur)
+  # ----------------------------------------------------------------------------
+  frontend:
+    image: nhcwash-frontend:latest
+    container_name: nhcwash-frontend
+    restart: unless-stopped
+    # AUCUN build-arg ici, et c'est structurant : Vite fige VITE_API_BASE_URL dans le bundle
+    # au moment de la COMPILATION, sur le PC Windows. L'URL d'API de production
+    # (https://api.nhcwash.com/api) est donc déjà à l'intérieur de l'image. La changer impose
+    # de reconstruire puis de retransférer l'image — aucune variable d'environnement du
+    # serveur ne peut la corriger après coup.
+    ports:
+      - "127.0.0.1:8082:80"
+    depends_on:
+      - backend
+    mem_limit: 64m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  mysql_data:
+  backend_uploads:
+  backend_logs:
+  backend_backups:
