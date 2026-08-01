@@ -1,15 +1,16 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { PlusCircle, Package, Clock, CheckCircle, ArrowRight, TrendingUp } from "lucide-react";
+import { PlusCircle, Package, Clock, CheckCircle, ArrowRight, CalendarClock, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import ClientLayout from "@/components/layouts/ClientLayout";
 import { useQuery } from "@tanstack/react-query";
 import { getOrders } from "@/services/orders";
+import { getMyAppointments } from "@/services/appointments";
+import { getTimeSlots } from "@/services/timeslots";
 import { orderDisplayTotal, orderServiceSummary, statusBadgeClass } from "@/types";
 import { isInSameLocalMonth } from "@/utils/orderMetrics";
 import {
-  countsTowardTotalSpent,
   isOrderActiveClient,
   isOrderPendingClient,
   normalizeOrderStatus,
@@ -27,24 +28,85 @@ const ClientDashboard = () => {
     refetchOnWindowFocus: true,
   });
 
-  const { activeCount, pendingCount, deliveredMonthCount, totalSpent } = useMemo(() => {
+  // Prochaine collecte : aucun endpoint ne renvoie la date d'un rendez-vous (AppointmentDTO ne porte
+  // que timeSlotId). On joint donc les deux listes déjà exposées — rendez-vous du client et créneaux
+  // actifs — plutôt que d'ajouter une route au backend.
+  const { data: appointments = [] } = useQuery({
+    queryKey: ["appointments", "me"],
+    queryFn: getMyAppointments,
+    refetchOnWindowFocus: true,
+  });
+  const { data: pickupSlots = [] } = useQuery({
+    queryKey: ["timeslots", "PICKUP"],
+    queryFn: () => getTimeSlots("PICKUP"),
+  });
+
+  const { activeCount, pendingCount, deliveredMonthCount } = useMemo(() => {
     const activeCount = orders.filter((o) => isOrderActiveClient(o.status)).length;
     const pendingCount = orders.filter((o) => isOrderPendingClient(o.status)).length;
     const deliveredMonthCount = orders.filter((o) => {
       const s = normalizeOrderStatus(o.status);
       return (s === "DELIVERED" || s === "PAID") && isInSameLocalMonth(o.createdAt);
     }).length;
-    const totalSpent = orders
-      .filter((o) => countsTowardTotalSpent(o))
-      .reduce((sum, o) => sum + orderDisplayTotal(o), 0);
-    return { activeCount, pendingCount, deliveredMonthCount, totalSpent };
+    return { activeCount, pendingCount, deliveredMonthCount };
   }, [orders]);
 
-  const stats = [
-    { label: t("dashboard.activeOrders"), value: String(activeCount), icon: Package, color: "text-primary" },
-    { label: t("dashboard.pending"), value: String(pendingCount), icon: Clock, color: "text-warning" },
-    { label: t("dashboard.deliveredMonth"), value: String(deliveredMonthCount), icon: CheckCircle, color: "text-success" },
-    { label: t("dashboard.totalSpent"), value: `${totalSpent.toFixed(0)}€`, icon: TrendingUp, color: "text-primary" },
+  /** Prochain rendez-vous de collecte à venir, ou null. Les rendez-vous annulés sont déjà exclus par l'API. */
+  const nextPickup = useMemo(() => {
+    const slotById = new Map(pickupSlots.map((s) => [s.id, s]));
+    const now = Date.now();
+    return appointments
+      .filter((a) => a.appointmentType === "PICKUP")
+      .map((a) => ({ appointment: a, slot: slotById.get(a.timeSlotId) }))
+      .filter((r) => r.slot != null && new Date(r.slot.startAt).getTime() > now)
+      .sort((a, b) => new Date(a.slot!.startAt).getTime() - new Date(b.slot!.startAt).getTime())[0] ?? null;
+  }, [appointments, pickupSlots]);
+
+  const dateLocale = dateLocaleFromI18n(i18n.language);
+  const formatSlotDay = (iso: string) =>
+    new Date(iso).toLocaleDateString(dateLocale, { weekday: "short", day: "numeric", month: "short" });
+  const formatSlotTime = (iso: string) =>
+    new Date(iso).toLocaleTimeString(dateLocale, { hour: "2-digit", minute: "2-digit", hour12: false });
+
+  const stats: {
+    label: string;
+    value: string;
+    sub?: string;
+    icon: LucideIcon;
+    color: string;
+    to?: string;
+  }[] = [
+    {
+      label: t("dashboard.activeOrders"),
+      value: String(activeCount),
+      icon: Package,
+      color: "text-primary",
+      to: "/dashboard/orders?filter=active",
+    },
+    {
+      label: t("dashboard.pending"),
+      value: String(pendingCount),
+      icon: Clock,
+      color: "text-warning",
+      to: "/dashboard/orders?filter=pending",
+    },
+    {
+      label: t("dashboard.deliveredMonth"),
+      value: String(deliveredMonthCount),
+      icon: CheckCircle,
+      color: "text-success",
+      to: "/dashboard/orders?filter=delivered-month",
+    },
+    {
+      label: t("dashboard.nextPickup"),
+      value: nextPickup ? formatSlotDay(nextPickup.slot!.startAt) : "—",
+      sub: nextPickup
+        ? `${formatSlotTime(nextPickup.slot!.startAt)} – ${formatSlotTime(nextPickup.slot!.endAt)}`
+        : t("dashboard.noPickupPlanned"),
+      icon: CalendarClock,
+      color: "text-primary",
+      to: nextPickup ? `/dashboard/orders/${nextPickup.appointment.orderId}` : undefined,
+    },
   ];
 
   const formatDate = (iso: string | null) =>
@@ -82,15 +144,35 @@ const ClientDashboard = () => {
         )}
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {stats.map((stat) => (
-            <div key={stat.label} className="rounded-xl border border-border bg-card p-5 shadow-card">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">{stat.label}</span>
-                <stat.icon className={`h-5 w-5 ${stat.color}`} />
+          {stats.map((stat) => {
+            const cardClass = "rounded-xl border border-border bg-card p-5 shadow-card";
+            const content = (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">{stat.label}</span>
+                  <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                </div>
+                <p className="mt-2 font-display text-2xl font-bold text-foreground">{stat.value}</p>
+                {stat.sub && <p className="mt-1 text-xs text-muted-foreground">{stat.sub}</p>}
+              </>
+            );
+            // Un <Link> donne nativement le focus clavier et l'activation par Entrée : pas de
+            // role/tabIndex/onKeyDown à réimplémenter. Sans `to`, la carte reste un simple bloc
+            // (ni curseur main, ni focus).
+            return stat.to ? (
+              <Link
+                key={stat.label}
+                to={stat.to}
+                className={`${cardClass} block transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`}
+              >
+                {content}
+              </Link>
+            ) : (
+              <div key={stat.label} className={cardClass}>
+                {content}
               </div>
-              <p className="mt-2 font-display text-2xl font-bold text-foreground">{stat.value}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         <div className="rounded-xl border border-border bg-card shadow-card">

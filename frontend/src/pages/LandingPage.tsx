@@ -12,6 +12,12 @@ import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { serviceUnitPrice } from "@/types";
 import { serviceUnit, priceUnitSuffix, minQuantityLabel, serviceDelayLabel } from "@/lib/pricingUnit";
 import { serviceIcon } from "@/lib/serviceIcon";
+import { usePublicGlobalSettings } from "@/hooks/usePublicGlobalSettings";
+
+/** Format a euro threshold without trailing ".00" for whole amounts (50 → "50", 49.5 → "49.50"). */
+function formatThreshold(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
 
 /**
  * The schema.org business node that used to live here now sits in `index.html`'s <head>, enriched
@@ -27,6 +33,8 @@ const LandingPage = () => {
     queryFn: () => getServices(lang),
   });
   const popularServices = services.slice(0, 3);
+  const { data: site } = usePublicGlobalSettings();
+  const freeDeliveryThreshold = site?.freeDeliveryThreshold ?? null;
 
   const steps = [
     { number: "01", title: t('landing.step1Title'), description: t('landing.step1Desc') },
@@ -70,7 +78,11 @@ const LandingPage = () => {
                 </Link>
               </div>
               <div className="mt-8 flex items-center gap-6 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1.5"><CheckCircle className="h-4 w-4 text-accent" /> {t('landing.freePickup')}</span>
+                {/* Condition réelle plutôt qu'une promesse figée : suit le réglage back-office, et
+                    l'item disparaît quand le seuil n'est pas configuré (même règle qu'AboutPage). */}
+                {freeDeliveryThreshold != null && (
+                  <span className="flex items-center gap-1.5"><CheckCircle className="h-4 w-4 text-accent" /> {t('about.factFreeDelivery', { threshold: formatThreshold(freeDeliveryThreshold) })}</span>
+                )}
                 <span className="flex items-center gap-1.5"><CheckCircle className="h-4 w-4 text-accent" /> {t('landing.delivery24h')}</span>
                 <span className="flex items-center gap-1.5"><CheckCircle className="h-4 w-4 text-accent" /> {t('landing.securePayment')}</span>
               </div>

@@ -107,6 +107,17 @@ public class OrderService {
         FulfillmentMode fulfillmentMode = dto.getFulfillmentMode() != null
                 ? dto.getFulfillmentMode()
                 : FulfillmentMode.HOME_DELIVERY;
+
+        // Collecte et livraison à domicile : le règlement doit être encaissé avant la tournée. Sans cette
+        // règle, le livreur se déplace chez un client qui peut ne pas être en mesure de payer. Le contrôle
+        // côté client est contournable (appel direct à l'API) : c'est ici qu'il fait foi. Il ne porte que
+        // sur la création — les commandes existantes et l'encaissement au comptoir (pay-manual /
+        // mark-as-paid) sont inchangés.
+        if (fulfillmentMode == FulfillmentMode.HOME_DELIVERY && checkoutMode == CheckoutPaymentMode.CASH_ON_SITE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    Messages.get("error.order.onSitePaymentRequiresInStore"));
+        }
+
         order.setFulfillmentMode(fulfillmentMode);
 
         Set<OrderItem> items = new LinkedHashSet<>();

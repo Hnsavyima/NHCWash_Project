@@ -366,6 +366,15 @@ const NewOrderPage = () => {
   const { feeApplies, feeAmount, freeDeliveryReached, grandTotal, belowMinimum, missingForMinimum } =
     computeOrderEconomics(itemsSubtotal, site, fulfillmentMode);
 
+  // Collecte et livraison à domicile : le paiement doit être encaissé avant la tournée, sinon le
+  // livreur se déplace chez un client qui ne peut pas régler. Le serveur applique la même règle
+  // (OrderService.createOrder) — ce garde-fou n'est qu'une aide à la saisie.
+  const onSitePaymentBlocked = fulfillmentMode === "HOME_DELIVERY";
+
+  useEffect(() => {
+    if (onSitePaymentBlocked && checkoutMode === "CASH_ON_SITE") setCheckoutMode("ONLINE");
+  }, [onSitePaymentBlocked, checkoutMode]);
+
   const toggleService = (id: number) => {
     // Express (add-on) can't be added on its own — guard in case the disabled state is bypassed.
     const svc = services.find((s) => s.id === id);
@@ -1033,16 +1042,31 @@ const NewOrderPage = () => {
                   </label>
                   <label
                     htmlFor="checkout-onsite"
-                    className={`flex cursor-pointer flex-col gap-2 rounded-xl border-2 p-4 transition-all ${
-                      checkoutMode === "CASH_ON_SITE" ? "border-primary bg-primary/5 shadow-sm" : "border-border hover:border-primary/40"
+                    aria-disabled={onSitePaymentBlocked}
+                    className={`flex flex-col gap-2 rounded-xl border-2 p-4 transition-all ${
+                      onSitePaymentBlocked
+                        ? "cursor-not-allowed border-border bg-muted/30 opacity-60"
+                        : checkoutMode === "CASH_ON_SITE"
+                          ? "cursor-pointer border-primary bg-primary/5 shadow-sm"
+                          : "cursor-pointer border-border hover:border-primary/40"
                     }`}
                   >
                     <div className="flex items-start gap-3">
-                      <RadioGroupItem value="CASH_ON_SITE" id="checkout-onsite" className="mt-1" />
+                      <RadioGroupItem
+                        value="CASH_ON_SITE"
+                        id="checkout-onsite"
+                        className="mt-1"
+                        disabled={onSitePaymentBlocked}
+                      />
                       <Banknote className="h-6 w-6 shrink-0 text-primary" aria-hidden />
                       <div className="min-w-0 flex-1 text-left">
                         <p className="text-sm font-semibold text-foreground">{t("newOrder.payOnSiteTitle")}</p>
                         <p className="mt-1 text-xs text-muted-foreground">{t("newOrder.payOnSiteDesc")}</p>
+                        {onSitePaymentBlocked && (
+                          <p className="mt-2 text-xs font-medium text-foreground">
+                            {t("newOrder.payOnSiteHomeDeliveryBlocked")}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </label>

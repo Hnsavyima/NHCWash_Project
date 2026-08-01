@@ -246,7 +246,12 @@ public class DemoDataSeeder implements CommandLineRunner {
             }
 
             FulfillmentMode fulfillment = rnd.nextInt(100) < 70 ? FulfillmentMode.HOME_DELIVERY : FulfillmentMode.IN_STORE;
-            CheckoutPaymentMode payMode = rnd.nextInt(100) < 65 ? CheckoutPaymentMode.ONLINE : CheckoutPaymentMode.CASH_ON_SITE;
+            // Le paiement sur place n'existe que pour un dépôt en atelier : la collecte et la livraison à
+            // domicile exigent un règlement en ligne (règle appliquée par OrderService.createOrder). Le jeu
+            // de démonstration s'écrit directement en base, il doit donc respecter la règle lui-même.
+            CheckoutPaymentMode payMode = fulfillment == FulfillmentMode.HOME_DELIVERY || rnd.nextInt(100) < 65
+                    ? CheckoutPaymentMode.ONLINE
+                    : CheckoutPaymentMode.CASH_ON_SITE;
             String lang = client.getPreferredLanguage() != null ? client.getPreferredLanguage().toLowerCase() : "fr";
 
             com.nhcwash.backend.models.entities.Order order = new com.nhcwash.backend.models.entities.Order();

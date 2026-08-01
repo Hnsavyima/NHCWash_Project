@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
-import { Package, Search } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Package, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -10,6 +10,8 @@ import { getOrders } from "@/services/orders";
 import { orderPaymentModeLabel } from "@/lib/orderPaymentMode";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
 import { Pagination } from "@/components/ui/pagination";
+import { isInSameLocalMonth } from "@/utils/orderMetrics";
+import { isOrderActiveClient, isOrderPendingClient, normalizeOrderStatus } from "@/utils/orderStatus";
 
 /** Row badge: refunds override fulfillment; cancelled next; otherwise fulfillment status. */
 function clientOrdersRowBadgeStatus(order: OrderDto): string {
@@ -19,11 +21,48 @@ function clientOrdersRowBadgeStatus(order: OrderDto): string {
   return order.status;
 }
 
+/** Filtres pilotés par `?filter=` depuis les cartes du tableau de bord client. */
+const CLIENT_ORDER_FILTERS = ["active", "pending", "delivered-month"] as const;
+type ClientOrderFilter = (typeof CLIENT_ORDER_FILTERS)[number];
+
+function parseClientOrderFilter(raw: string | null): ClientOrderFilter | null {
+  return CLIENT_ORDER_FILTERS.includes(raw as ClientOrderFilter) ? (raw as ClientOrderFilter) : null;
+}
+
+/**
+ * Prédicats repris À L'IDENTIQUE des cartes du tableau de bord (ClientDashboard), et appliqués au
+ * même jeu de données (même requête `["orders", lang]`) : le nombre affiché sur la carte et le
+ * nombre de commandes listées ici sont donc égaux par construction.
+ */
+function clientOrderMatchesFilter(order: OrderDto, filter: ClientOrderFilter | null): boolean {
+  if (!filter) return true;
+  if (filter === "active") return isOrderActiveClient(order.status);
+  if (filter === "pending") return isOrderPendingClient(order.status);
+  const s = normalizeOrderStatus(order.status);
+  return (s === "DELIVERED" || s === "PAID") && isInSameLocalMonth(order.createdAt);
+}
+
+const FILTER_LABEL_KEYS: Record<ClientOrderFilter, string> = {
+  active: "orders.filterActive",
+  pending: "orders.filterPending",
+  "delivered-month": "orders.filterDeliveredMonth",
+};
+
 const OrdersPage = () => {
   const { t, i18n } = useTranslation();
   const lang = (i18n.language || "fr").slice(0, 2);
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  // L'URL est l'unique source de vérité du filtre : lu au montage, et le retour arrière du
+  // navigateur reste cohérent avec la puce affichée.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter = parseClientOrderFilter(searchParams.get("filter"));
+
+  const clearFilter = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("filter");
+    setSearchParams(next, { replace: true });
+  };
 
   const { data: orders = [], isLoading, error } = useQuery({
     queryKey: ["orders", lang],
@@ -33,6 +72,7 @@ const OrdersPage = () => {
 
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
+      if (!clientOrderMatchesFilter(o, filter)) return false;
       if (!search) return true;
       const cmd = `CMD-${String(o.id).padStart(3, "0")}`;
       return (
@@ -40,11 +80,11 @@ const OrdersPage = () => {
         String(o.id).includes(search)
       );
     });
-  }, [orders, search]);
+  }, [orders, search, filter]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search]);
+  }, [search, filter]);
 
   const ITEMS_PER_PAGE = 10;
   const totalPages = Math.ceil(filteredOrders.length / ITEMS_PER_PAGE);
@@ -74,14 +114,30 @@ const OrdersPage = () => {
           </p>
         )}
 
-        <div className="relative max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder={t("orders.searchPlaceholder")}
-            className="pl-10"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full max-w-sm">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder={t("orders.searchPlaceholder")}
+              className="pl-10"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          {filter && (
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 py-1 pl-3 pr-1 text-sm font-medium text-primary">
+              {t(FILTER_LABEL_KEYS[filter])} · {filteredOrders.length}
+              <button
+                type="button"
+                onClick={clearFilter}
+                aria-label={t("orders.clearFilter")}
+                title={t("orders.clearFilter")}
+                className="rounded-full p-1 transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          )}
         </div>
 
         {isLoading && <div className="text-sm text-muted-foreground">…</div>}
