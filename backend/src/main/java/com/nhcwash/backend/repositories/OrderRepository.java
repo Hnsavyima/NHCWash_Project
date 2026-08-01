@@ -1,6 +1,8 @@
 package com.nhcwash.backend.repositories;
 
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -11,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.models.enumerations.OrderStatus;
+import com.nhcwash.backend.models.enumerations.PaymentStatus;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
@@ -42,6 +45,41 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @EntityGraph(attributePaths = {"client", "payments", "invoice"})
     @Query("SELECT o FROM Order o WHERE o.orderId = :id")
     Optional<Order> findWithNotificationDetailsById(@Param("id") Long id);
+
+    /**
+     * Abandoned checkouts: orders left behind between {@code POST /api/orders} and the two
+     * {@code POST /api/appointments} calls that should follow it. Such an order can never be fulfilled — it
+     * has no pickup and no delivery — yet it stays visible as live work forever, since nothing else in the
+     * application ever cancels it.
+     *
+     * <p>The "no appointment at all" predicate is a correlated {@code NOT EXISTS}, evaluated by the database:
+     * scanning every order and filtering in Java would load the whole table to keep a handful of rows.
+     *
+     * <p><b>Two independent guards keep paid orders out, and both are mandatory.</b> {@code :statuses} never
+     * contains {@code PAID} (see {@code OrderService.CLEANABLE_ABANDONED_STATUSES}), and the second
+     * {@code NOT EXISTS} additionally rejects any order carrying a {@code SUCCEEDED} payment whatever its
+     * status. The reason is a real business case, not defensive coding: a <b>walk-in customer</b> who drops
+     * their laundry at the counter and pays there has no pickup and no delivery to schedule, so their order
+     * legitimately and permanently has <b>zero appointments</b>. It is indistinguishable from an abandoned
+     * checkout on the appointment count alone — only "has it been paid" separates the two. Sweeping such an
+     * order would cancel a completed, settled sale.
+     *
+     * <p>Returns ids rather than entities: each order is then re-loaded and re-checked inside its own
+     * cancellation transaction (see {@link com.nhcwash.backend.services.OrderService#cancelAbandonedOrder}),
+     * so nothing acts on a snapshot that may have gone stale between the two.
+     */
+    @Query("""
+            SELECT o.orderId FROM Order o
+            WHERE o.status IN :statuses
+              AND o.createdAt < :createdBefore
+              AND NOT EXISTS (SELECT 1 FROM Appointment a WHERE a.order = o)
+              AND NOT EXISTS (SELECT 1 FROM Payment p WHERE p.order = o AND p.status = :succeededStatus)
+            ORDER BY o.orderId ASC
+            """)
+    List<Long> findAbandonedOrderIdsWithoutAppointments(
+            @Param("statuses") Collection<OrderStatus> statuses,
+            @Param("createdBefore") LocalDateTime createdBefore,
+            @Param("succeededStatus") PaymentStatus succeededStatus);
 
     /**
      * Single round-trip fetch for transactional email rendering (items, services, client, payments).

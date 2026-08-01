@@ -49,6 +49,23 @@ public class OrderService {
 
     private static final String DELIVERY_FEE_CODE = "DELIVERY_FEE";
 
+    /**
+     * The only statuses an abandoned checkout can still be sitting in — the two initial states set by
+     * {@link #createOrder}: {@code PENDING} for a pay-on-site order, {@code RECEIVED} for an online one.
+     * Anything further along the chain has been touched by staff and is never swept, whatever its
+     * appointments. Shared with {@link AbandonedOrderCleanupService} so the sweep's query and the
+     * re-check inside {@link #cancelAbandonedOrder} can never select on different sets.
+     *
+     * <p><b>{@code PAID} is deliberately absent, and must stay absent.</b> A paid order with zero
+     * appointments is not an abandoned checkout — it is the <b>walk-in customer</b>: someone who comes to
+     * the counter, hands over their laundry and pays on the spot, so there is nothing to pick up and
+     * nothing to deliver. That order is legitimate, complete and already settled; cancelling it would
+     * destroy a real, paid sale. It matches the "zero appointments" shape by nature, never by accident,
+     * which is precisely why the status whitelist — not the appointment count — is what bounds this sweep.
+     */
+    public static final Set<OrderStatus> CLEANABLE_ABANDONED_STATUSES =
+            Set.of(OrderStatus.PENDING, OrderStatus.RECEIVED);
+
     private final OrderRepository orderRepository;
     private final ServiceRepository serviceRepository;
     private final UserRepository userRepository;
@@ -279,6 +296,67 @@ public class OrderService {
         if (order == null || order.getStatus() == OrderStatus.CANCELLED) {
             return;
         }
+        cancelReleasingAppointments(order);
+        AuditLog.info("AUDIT order-auto-cancelled (booking-failed) orderId={} by={}",
+                orderId, SecurityUtils.currentUserEmailOrNull());
+    }
+
+    /**
+     * Cancels an <b>abandoned checkout</b>: an order created by {@code POST /api/orders} whose two
+     * {@code POST /api/appointments} calls never followed (tab closed, network lost, booking rejected and
+     * never retried). Such an order has no pickup and no delivery, so it can never be fulfilled, yet nothing
+     * else in the application ever cancels it — it stays visible as live work indefinitely.
+     *
+     * <p>Selected by {@link com.nhcwash.backend.repositories.OrderRepository#findAbandonedOrderIdsWithoutAppointments},
+     * then re-checked here <b>inside this transaction</b>: the scheduled sweep reads its candidate list
+     * outside any transaction, so an order may have been paid, cancelled or finally given its appointments
+     * in between. Each guard below re-establishes, under lock, the exact condition the sweep selected on —
+     * an order that gained appointments meanwhile is a live booking and is left strictly alone.
+     *
+     * <p>Runs in its OWN transaction ({@link Propagation#REQUIRES_NEW}) so one problematic order cannot
+     * abort the whole sweep. Shares {@link #cancelReleasingAppointments} with the booking-failure path, so
+     * the cancellation semantics are identical, but logs a <b>distinct</b> audit action
+     * ({@code abandoned-no-appointment} vs {@code booking-failed}) — the two causes must stay tellable apart
+     * in {@code audit.log}.
+     *
+     * <p>No status-update email is sent: this is housekeeping on a checkout the customer already walked away
+     * from, not a user-initiated cancellation.
+     *
+     * @return {@code true} if this call cancelled the order, {@code false} if it was skipped
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean cancelAbandonedOrder(Long orderId, long graceMinutes) {
+        Order order = orderRepository.findById(orderId).orElse(null);
+        if (order == null || order.getStatus() == OrderStatus.CANCELLED) {
+            return false;
+        }
+        if (!CLEANABLE_ABANDONED_STATUSES.contains(order.getStatus())) {
+            // Notably excludes PAID: a paid order with zero appointments is the walk-in customer who paid at
+            // the counter, not an abandoned checkout. See CLEANABLE_ABANDONED_STATUSES.
+            return false;
+        }
+        if (!order.getAppointments().isEmpty()) {
+            // Booked between the sweep's query and now: a real reservation, never ours to cancel.
+            return false;
+        }
+        if (paymentRepository.existsByOrder_OrderIdAndStatus(orderId, PaymentStatus.SUCCEEDED)) {
+            // Second, independent guard on the same business case: paid on site between the sweep's query
+            // and now, or paid while the status lags behind. Money changed hands — hands off.
+            return false;
+        }
+        cancelReleasingAppointments(order);
+        AuditLog.info("AUDIT order-auto-cancelled (abandoned-no-appointment) orderId={} createdAt={} graceMinutes={}",
+                orderId, order.getCreatedAt(), graceMinutes);
+        return true;
+    }
+
+    /**
+     * The single cancellation body shared by every automatic cancel path: mark each non-cancelled appointment
+     * CANCELLED (occupancy is derived — {@code SlotCapacityService} counts status != CANCELLED — so this frees
+     * capacity with no counter to touch), then historise the transition via {@link Order#changeStatus}. The
+     * caller owns the audit line, so each cause keeps its own distinguishable action name.
+     */
+    private void cancelReleasingAppointments(Order order) {
         for (Appointment appointment : order.getAppointments()) {
             if (appointment.getStatus() != AppointmentStatus.CANCELLED) {
                 appointment.setStatus(AppointmentStatus.CANCELLED);
@@ -287,8 +365,6 @@ public class OrderService {
         order.getStatusHistory().size(); // initialise the lazy trail before appending (orphanRemoval safety)
         order.changeStatus(OrderStatus.CANCELLED, SecurityUtils.currentUserEmailOrNull());
         orderRepository.save(order);
-        AuditLog.info("AUDIT order-auto-cancelled (booking-failed) orderId={} by={}",
-                orderId, SecurityUtils.currentUserEmailOrNull());
     }
 
     private void scheduleOrderStatusNotification(Long orderId) {
