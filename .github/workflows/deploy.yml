@@ -1,0 +1,99 @@
+name: Deploiement production
+
+on:
+  push:
+    branches: [main]
+  # Permet de rejouer un deploiement a l'identique sans nouveau commit.
+  workflow_dispatch:
+
+# Deux deploiements ne doivent jamais se chevaucher : le second attend la fin du premier
+# au lieu de l'annuler (cancel-in-progress: false), sinon un docker load pourrait etre
+# interrompu en plein transfert et laisser une image incomplete sur le serveur.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, transfert et deploiement
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image backend
+        run: docker build -t nhcwash-backend:latest ./backend
+
+      # Vite fige VITE_API_BASE_URL dans le bundle a la COMPILATION : l'URL doit donc etre
+      # fournie ici, aucune variable d'environnement du serveur ne pourra la corriger apres coup.
+      # Le suffixe /api est OBLIGATOIRE : src/lib/avatarUrl.ts le retire pour reconstituer
+      # l'origine du backend ; sans lui les avatars pointent vers une URL invalide.
+      - name: Build image frontend
+        run: |
+          docker build \
+            --build-arg VITE_API_BASE_URL=https://api.nhcwash.com/api \
+            -t nhcwash-frontend:latest \
+            ./frontend
+
+      - name: Export des images
+        run: |
+          docker save nhcwash-backend:latest | gzip > backend.tar.gz
+          docker save nhcwash-frontend:latest | gzip > frontend.tar.gz
+          ls -lh backend.tar.gz frontend.tar.gz
+
+      - name: Preparation SSH
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          echo "${{ secrets.SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H ${{ secrets.HOST }} >> ~/.ssh/known_hosts
+
+      # .env.prod n'est JAMAIS transfere : il vit uniquement sur le serveur et contient
+      # les secrets de production. L'ecraser couperait MySQL et le backend.
+      - name: Transfert des archives et du compose
+        run: |
+          scp -i ~/.ssh/deploy_key \
+            backend.tar.gz \
+            frontend.tar.gz \
+            deploy/docker-compose.prod.yml \
+            ${{ secrets.SSH_USER }}@${{ secrets.HOST }}:/home/ec2-user/nhcwash/
+
+      # Heredoc QUOTE ('ENDSSH') : le runner n'interprete rien : $code, $i et consorts
+      # arrivent intacts sur le serveur et sont evalues par le bash distant.
+      - name: Deploiement et verification de sante
+        run: |
+          ssh -i ~/.ssh/deploy_key ${{ secrets.SSH_USER }}@${{ secrets.HOST }} 'bash -s' <<'ENDSSH'
+          set -euo pipefail
+
+          cd /home/ec2-user/nhcwash
+
+          docker load < backend.tar.gz
+          docker load < frontend.tar.gz
+
+          # --env-file .env.prod est OBLIGATOIRE sur CHAQUE commande compose : sans lui
+          # l'interpolation des ${VAR} du fichier donne des valeurs vides et MySQL
+          # comme le backend refusent de demarrer.
+          docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+
+          docker image prune -f
+
+          # Pas d'actuator dans ce projet : /api/services est public et interroge la base,
+          # un 200 atteste donc du HTTP ET de la connexion MySQL.
+          echo "Attente du backend (30 tentatives, 5 s d'intervalle)..."
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/services || true)
+            if [ "$code" = "200" ]; then
+              echo "Backend operationnel (HTTP $code) apres $i tentative(s)."
+              front=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8082/ || true)
+              echo "Frontend : HTTP $front"
+              exit 0
+            fi
+            echo "Tentative $i/30 : HTTP $code"
+            sleep 5
+          done
+
+          echo "ECHEC : le backend n'a pas repondu 200 apres 150 secondes."
+          docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail=50 backend
+          exit 1
+          ENDSSH

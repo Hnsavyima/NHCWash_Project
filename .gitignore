@@ -31,3 +31,6 @@ docs/
 # === OS files ===
 Thumbs.db
 .DS_Store
+
+# Archives d'images produites par build-and-ship.ps1
+deploy/artifacts/
