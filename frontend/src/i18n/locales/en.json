@@ -933,6 +933,9 @@
     "pending": "Pending",
     "completed": "Completed",
     "dailyRevenue": "Daily revenue",
+    "dashboardFilter": {
+      "clear": "Clear filter"
+    },
     "recentOrders": "Recent orders",
     "all": "All",
     "id": "ID",

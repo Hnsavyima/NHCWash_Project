@@ -933,6 +933,9 @@
     "pending": "In afwachting",
     "completed": "Voltooid",
     "dailyRevenue": "Omzet vandaag",
+    "dashboardFilter": {
+      "clear": "Filter wissen"
+    },
     "recentOrders": "Recente bestellingen",
     "all": "Alle",
     "id": "ID",

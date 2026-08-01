@@ -933,6 +933,9 @@
     "pending": "En attente",
     "completed": "Terminées",
     "dailyRevenue": "Revenu du jour",
+    "dashboardFilter": {
+      "clear": "Retirer le filtre"
+    },
     "recentOrders": "Commandes récentes",
     "all": "Tous",
     "id": "ID",

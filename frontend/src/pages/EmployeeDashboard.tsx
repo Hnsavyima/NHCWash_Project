@@ -1,52 +1,67 @@
 import { useEffect, useMemo, useState } from "react";
-import { ClipboardList, Truck, PackageCheck, Store } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ClipboardList, Truck, PackageCheck, Store, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStaffOrders } from "@/hooks/useStaffOrders";
 import { ORDER_STATUS_CONFIG, orderClientDisplayName, orderDisplayTotal, orderServiceSummary } from "@/types";
-import { isSameLocalCalendarDay } from "@/utils/orderMetrics";
-import { isPriorityQueueOrder, needsStaffAction, normalizeOrderStatus } from "@/utils/orderStatus";
+import { isPriorityQueueOrder } from "@/utils/orderStatus";
 import { ApiError } from "@/lib/api";
 import { Pagination } from "@/components/ui/pagination";
+import {
+  EMPLOYEE_CARD_FILTERS,
+  ordersForCardFilter,
+  parseDashboardCardFilter,
+} from "@/lib/dashboardCardFilters";
 
 export default function EmployeeDashboard() {
   const { t } = useTranslation();
   const { data: orders = [], isLoading, error } = useStaffOrders();
   const [currentPage, setCurrentPage] = useState(1);
 
-  const { stats, priorityOrders } = useMemo(() => {
+  // Même convention que le tableau de bord client : l'URL porte le filtre actif.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const cardFilterKey = parseDashboardCardFilter(searchParams.get("card"), EMPLOYEE_CARD_FILTERS);
+  const cardFilter = cardFilterKey ? EMPLOYEE_CARD_FILTERS[cardFilterKey] : null;
+
+  const clearCardFilter = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("card");
+    setSearchParams(next, { replace: true });
+  };
+
+  const { stats, priorityOrders, cardFilteredOrders } = useMemo(() => {
     const today = new Date();
-    const toProcess = orders.filter((o) => needsStaffAction(o.status)).length;
-    const readyPickup = orders.filter((o) => normalizeOrderStatus(o.status) === "READY").length;
-    const pickupsToday = orders.filter(
-      (o) => isSameLocalCalendarDay(o.createdAt, today) && normalizeOrderStatus(o.status) !== "CANCELLED"
-    ).length;
-    const deliveriesToday = orders.filter((o) => {
-      const s = normalizeOrderStatus(o.status);
-      return s === "READY" || s === "DELIVERED";
-    }).length;
+
+    // Le compteur de chaque carte est calculé avec le prédicat qui filtrera la liste.
+    const countFor = (key: string) =>
+      orders.filter((o) => EMPLOYEE_CARD_FILTERS[key].predicate(o, today)).length;
 
     const statsRow = [
       {
-        label: t("backoffice.employee.toProcessToday"),
-        value: String(toProcess),
+        cardKey: "to-process",
+        label: t(EMPLOYEE_CARD_FILTERS["to-process"].labelKey),
+        value: String(countFor("to-process")),
         icon: ClipboardList,
         color: "text-warning",
       },
       {
-        label: t("backoffice.employee.pickupsToday"),
-        value: String(pickupsToday),
+        cardKey: "pickups-today",
+        label: t(EMPLOYEE_CARD_FILTERS["pickups-today"].labelKey),
+        value: String(countFor("pickups-today")),
         icon: Truck,
         color: "text-primary",
       },
       {
-        label: t("backoffice.employee.deliveriesToday"),
-        value: String(deliveriesToday),
+        cardKey: "deliveries-today",
+        label: t(EMPLOYEE_CARD_FILTERS["deliveries-today"].labelKey),
+        value: String(countFor("deliveries-today")),
         icon: PackageCheck,
         color: "text-info",
       },
       {
-        label: t("backoffice.employee.readyInStore"),
-        value: String(readyPickup),
+        cardKey: "ready-in-store",
+        label: t(EMPLOYEE_CARD_FILTERS["ready-in-store"].labelKey),
+        value: String(countFor("ready-in-store")),
         icon: Store,
         color: "text-success",
       },
@@ -54,14 +69,20 @@ export default function EmployeeDashboard() {
 
     const priority = orders.filter((o) => isPriorityQueueOrder(o.status));
 
-    return { stats: statsRow, priorityOrders: priority };
-  }, [orders, t]);
+    return {
+      stats: statsRow,
+      priorityOrders: priority,
+      // La file prioritaire exclut DELIVERED et CANCELLED : les cartes qui les comptent ne
+      // pourraient jamais y être reproduites. Le filtre s'applique donc au tableau COMPLET.
+      cardFilteredOrders: cardFilter ? ordersForCardFilter(orders, cardFilter, today) : [],
+    };
+  }, [orders, t, cardFilter]);
 
-  const sourceData = priorityOrders;
+  const sourceData = cardFilter ? cardFilteredOrders : priorityOrders;
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [priorityOrders.length]);
+  }, [priorityOrders.length, cardFilterKey]);
 
   const ITEMS_PER_PAGE = 10;
   const totalPages = Math.ceil(sourceData.length / ITEMS_PER_PAGE);
@@ -82,31 +103,61 @@ export default function EmployeeDashboard() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <div key={stat.label} className="rounded-xl border border-border bg-card p-5 shadow-card">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">{stat.label}</span>
-              <stat.icon className={`h-5 w-5 ${stat.color}`} />
-            </div>
-            <p className="mt-2 font-display text-2xl font-bold text-foreground">
-              {isLoading ? "…" : stat.value}
-            </p>
-          </div>
-        ))}
+        {stats.map((stat) => {
+          const isActive = stat.cardKey === cardFilterKey;
+          // Recliquer la carte active pointe vers /backoffice sans paramètre : le filtre est retiré.
+          return (
+            <Link
+              key={stat.label}
+              to={isActive ? "/backoffice" : `/backoffice?card=${stat.cardKey}`}
+              aria-pressed={isActive}
+              className={`block rounded-xl border border-border bg-card p-5 shadow-card transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                isActive ? "border-primary/50 ring-2 ring-primary/30" : ""
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">{stat.label}</span>
+                <stat.icon className={`h-5 w-5 ${stat.color}`} />
+              </div>
+              <p className="mt-2 font-display text-2xl font-bold text-foreground">
+                {isLoading ? "…" : stat.value}
+              </p>
+            </Link>
+          );
+        })}
       </div>
 
       <div className="rounded-xl border border-border bg-card shadow-card">
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
-          <h3 className="font-display text-base font-semibold text-foreground">{t("backoffice.employee.priorityOrders")}</h3>
+          {cardFilter ? (
+            // Le titre « Commandes prioritaires » ne décrirait plus la liste (elle peut contenir
+            // des commandes livrées) : la puce du filtre le remplace.
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 py-1 pl-3 pr-1 text-sm font-medium text-primary">
+              {t(cardFilter.labelKey)} · {sourceData.length}
+              <button
+                type="button"
+                onClick={clearCardFilter}
+                aria-label={t("backoffice.dashboardFilter.clear")}
+                title={t("backoffice.dashboardFilter.clear")}
+                className="rounded-full p-1 transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </span>
+          ) : (
+            <h3 className="font-display text-base font-semibold text-foreground">{t("backoffice.employee.priorityOrders")}</h3>
+          )}
         </div>
         <div className="overflow-x-auto">
           {isLoading && (
             <div className="px-6 py-8 text-center text-sm text-muted-foreground">…</div>
           )}
-          {!isLoading && priorityOrders.length === 0 && (
-            <div className="px-6 py-8 text-center text-sm text-muted-foreground">{t("backoffice.employee.noPriority")}</div>
+          {!isLoading && sourceData.length === 0 && (
+            <div className="px-6 py-8 text-center text-sm text-muted-foreground">
+              {cardFilter ? t("backoffice.ordersManagement.noMatches") : t("backoffice.employee.noPriority")}
+            </div>
           )}
-          {!isLoading && priorityOrders.length > 0 && (
+          {!isLoading && sourceData.length > 0 && (
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -152,7 +203,7 @@ export default function EmployeeDashboard() {
               </tbody>
             </table>
           )}
-          {!isLoading && priorityOrders.length > 0 && totalPages > 1 ? (
+          {!isLoading && sourceData.length > 0 && totalPages > 1 ? (
             <div className="mt-4 border-t border-gray-100 px-4 pt-4 pb-2 dark:border-gray-800 sm:px-6">
               <Pagination
                 className="border-t-0 bg-transparent"

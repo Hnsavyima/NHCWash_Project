@@ -933,6 +933,9 @@
     "pending": "Ausstehend",
     "completed": "Abgeschlossen",
     "dailyRevenue": "Tagesumsatz",
+    "dashboardFilter": {
+      "clear": "Filter entfernen"
+    },
     "recentOrders": "Letzte Bestellungen",
     "all": "Alle",
     "id": "ID",
