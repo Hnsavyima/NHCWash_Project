@@ -946,6 +946,22 @@
     "date": "Date",
     "actions": "Actions",
     "view": "Voir",
+    "notifications": {
+      "open": "Notifications",
+      "title": "Notifications",
+      "sectionNotifications": "Notifications",
+      "sectionRecentOrders": "Dernières commandes",
+      "ordersEmpty": "Aucune commande en cours.",
+      "unread_zero": "Aucune notification non lue",
+      "unread_one": "{{count}} notification non lue",
+      "unread_other": "{{count}} notifications non lues",
+      "markAllRead": "Tout marquer comme lu",
+      "stateUnread": "Non lue",
+      "stateRead": "Lue",
+      "empty": "Aucune notification pour le moment.",
+      "loading": "Chargement des notifications…",
+      "error": "Notifications indisponibles pour le moment."
+    },
     "orderScanner": {
       "openButton": "Scanner une commande",
       "title": "Scanner une commande",

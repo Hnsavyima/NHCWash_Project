@@ -24,4 +24,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByPhoneAndUserIdNot(String phone, Long userId);
 
     java.util.List<User> findByRole_NameAndSubRoleIsNull(String roleName);
+
+    /** Tous les comptes portant l'un des rôles donnés — destinataires des notifications back-office. */
+    List<User> findByRole_NameIn(java.util.Collection<String> roleNames);
 }

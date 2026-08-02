@@ -133,6 +133,12 @@ public class WebSecurityConfig {
                                 .hasAnyAuthority("ROLE_ADMIN", "ADMIN", "ROLE_Admin", "Admin")
                         // Broad admin API (after specific /api/admin/orders/* and admin services GET rules above).
                         .requestMatchers("/api/admin/**").hasAnyAuthority(RoleNames.ADMIN, "ADMIN")
+                        // Cloche du back-office. Couverte par la règle /api/employee/** juste en dessous ;
+                        // déclarée explicitement pour que la restriction au personnel reste lisible ici
+                        // même si le préfixe des notifications changeait un jour. Doublée d'un
+                        // @PreAuthorize sur chaque méthode de StaffNotificationController.
+                        .requestMatchers("/api/employee/notifications", "/api/employee/notifications/**")
+                                .hasAnyAuthority(RoleNames.ADMIN, "ADMIN", RoleNames.EMPLOYEE, "EMPLOYEE")
                         .requestMatchers("/api/employee/**")
                                 .hasAnyAuthority(RoleNames.ADMIN, "ADMIN", RoleNames.EMPLOYEE, "EMPLOYEE")
                         // Reviews: the public wall is open; posting/editing/deleting is a CLIENT right.

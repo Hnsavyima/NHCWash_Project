@@ -25,6 +25,7 @@ import { useAuth } from "@/auth/AuthContext";
 import type { AppRole } from "@/auth/roles";
 import { hasAnyAppRole, isAdmin } from "@/auth/roles";
 import { OrderScanner } from "@/components/backoffice/OrderScanner";
+import OrderNotificationsBell from "@/components/backoffice/OrderNotificationsBell";
 import { CompanyBrandName } from "@/components/CompanyBrandName";
 
 type NavSection = "operations" | "administration";
@@ -281,6 +282,8 @@ const BackOfficeLayout = ({ children }: BackOfficeLayoutProps) => {
                 <Camera className="h-4 w-4" aria-hidden />
               </button>
             ) : null}
+            {/* Immédiatement avant le sélecteur de langue, sur toutes les tailles d'écran. */}
+            {hasAnyAppRole(user?.roles, ["ADMIN", "EMPLOYEE"]) ? <OrderNotificationsBell /> : null}
             <LanguageSwitcher />
             <UserAccountMenu variant="backoffice" />
           </div>

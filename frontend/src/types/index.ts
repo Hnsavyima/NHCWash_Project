@@ -182,6 +182,26 @@ export interface ContactMessageDto {
   read: boolean;
 }
 
+/** GET /api/employee/notifications — StaffNotificationDTO (one row per recipient). */
+export interface StaffNotificationDto {
+  id: number;
+  type: string;
+  orderId: number | null;
+  orderReference: string | null;
+  clientName: string | null;
+  totalAmount: number | null;
+  orderStatus: string | null;
+  createdAt: string | null;
+  /** Read timestamp of the CURRENT user; null when unread. Never another user's state. */
+  readAt: string | null;
+}
+
+/** GET /api/employee/notifications — StaffNotificationListDTO */
+export interface StaffNotificationListDto {
+  items: StaffNotificationDto[];
+  unreadCount: number;
+}
+
 export function orderLineSubtotal(item: OrderItemDto): number {
   const u = item.unitPrice ?? 0;
   return u * item.quantity;

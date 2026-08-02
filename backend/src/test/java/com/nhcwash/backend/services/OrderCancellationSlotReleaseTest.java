@@ -46,6 +46,7 @@ class OrderCancellationSlotReleaseTest {
     @Mock private NotificationService notificationService;
     @Mock private MailService mailService;
     @Mock private GlobalSettingsService globalSettingsService;
+    @Mock private StaffNotificationService staffNotificationService;
 
     private OrderService orderService;
     private SlotCapacityService slotCapacityService;
@@ -68,7 +69,8 @@ class OrderCancellationSlotReleaseTest {
     @BeforeEach
     void setUp() {
         orderService = new OrderService(orderRepository, serviceRepository, userRepository, paymentRepository,
-                stripeService, paymentService, notificationService, mailService, globalSettingsService);
+                stripeService, paymentService, notificationService, mailService, globalSettingsService,
+                staffNotificationService);
         slotCapacityService = new SlotCapacityService(appointmentRepository);
 
         slot = new TimeSlot();

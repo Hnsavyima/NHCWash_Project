@@ -946,6 +946,22 @@
     "date": "Date",
     "actions": "Actions",
     "view": "View",
+    "notifications": {
+      "open": "Notifications",
+      "title": "Notifications",
+      "sectionNotifications": "Notifications",
+      "sectionRecentOrders": "Latest orders",
+      "ordersEmpty": "No active orders.",
+      "unread_zero": "No unread notifications",
+      "unread_one": "{{count}} unread notification",
+      "unread_other": "{{count}} unread notifications",
+      "markAllRead": "Mark all as read",
+      "stateUnread": "Unread",
+      "stateRead": "Read",
+      "empty": "No notifications yet.",
+      "loading": "Loading notifications…",
+      "error": "Notifications are unavailable right now."
+    },
     "orderScanner": {
       "openButton": "Scan an order",
       "title": "Scan an order",

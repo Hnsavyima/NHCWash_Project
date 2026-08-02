@@ -51,6 +51,7 @@ class AbandonedOrderCleanupServiceTest {
     @Mock private NotificationService notificationService;
     @Mock private MailService mailService;
     @Mock private GlobalSettingsService globalSettingsService;
+    @Mock private StaffNotificationService staffNotificationService;
 
     private AbandonedOrderCleanupService cleanupService;
 
@@ -98,7 +99,7 @@ class AbandonedOrderCleanupServiceTest {
     void setUp() {
         OrderService orderService = new OrderService(orderRepository, serviceRepository, userRepository,
                 paymentRepository, stripeService, paymentService, notificationService, mailService,
-                globalSettingsService);
+                globalSettingsService, staffNotificationService);
         cleanupService = new AbandonedOrderCleanupService(orderRepository, orderService);
         ReflectionTestUtils.setField(cleanupService, "graceMinutes", GRACE_MINUTES);
 

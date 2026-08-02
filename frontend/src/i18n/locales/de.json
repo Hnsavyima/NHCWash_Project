@@ -946,6 +946,22 @@
     "date": "Datum",
     "actions": "Aktionen",
     "view": "Ansehen",
+    "notifications": {
+      "open": "Benachrichtigungen",
+      "title": "Benachrichtigungen",
+      "sectionNotifications": "Benachrichtigungen",
+      "sectionRecentOrders": "Neueste Bestellungen",
+      "ordersEmpty": "Keine laufenden Bestellungen.",
+      "unread_zero": "Keine ungelesenen Benachrichtigungen",
+      "unread_one": "{{count}} ungelesene Benachrichtigung",
+      "unread_other": "{{count}} ungelesene Benachrichtigungen",
+      "markAllRead": "Alle als gelesen markieren",
+      "stateUnread": "Ungelesen",
+      "stateRead": "Gelesen",
+      "empty": "Noch keine Benachrichtigungen.",
+      "loading": "Benachrichtigungen werden geladen…",
+      "error": "Benachrichtigungen sind derzeit nicht verfügbar."
+    },
     "orderScanner": {
       "openButton": "Bestellung scannen",
       "title": "Bestellung scannen",

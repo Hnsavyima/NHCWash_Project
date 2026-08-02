@@ -21,6 +21,7 @@ import com.nhcwash.backend.models.dtos.OrderItemDTO;
 import com.nhcwash.backend.models.dtos.OrderStatusHistoryDTO;
 import com.nhcwash.backend.models.dtos.PaymentDTO;
 import com.nhcwash.backend.models.dtos.ServiceDTO;
+import com.nhcwash.backend.models.dtos.StaffNotificationDTO;
 import com.nhcwash.backend.models.dtos.TimeSlotDTO;
 import com.nhcwash.backend.models.dtos.UserAddressDTO;
 import com.nhcwash.backend.models.dtos.UserDTO;
@@ -35,6 +36,7 @@ import com.nhcwash.backend.models.entities.Payment;
 import com.nhcwash.backend.models.enumerations.OrderStatus;
 import com.nhcwash.backend.models.enumerations.PaymentStatus;
 import com.nhcwash.backend.models.entities.Service;
+import com.nhcwash.backend.models.entities.StaffNotification;
 import com.nhcwash.backend.models.entities.TimeSlot;
 import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.models.entities.UserAddress;
@@ -429,5 +431,41 @@ public class DtoConverter {
         dto.setCreatedAt(c.getCreatedAt() != null ? c.getCreatedAt().toString() : null);
         dto.setRead(Boolean.TRUE.equals(c.getIsRead()));
         return dto;
+    }
+
+    /**
+     * Notification back-office. {@code readAt} est celui de la ligne du destinataire : ce DTO ne peut donc
+     * pas véhiculer l'état de lecture d'un autre membre du personnel.
+     *
+     * <p>Les données client se limitent au nom d'affichage déjà montré par la liste déroulante, avec le même
+     * repli que {@link #toOrderDto} (nom complet, sinon email).
+     */
+    public StaffNotificationDTO toStaffNotificationDto(StaffNotification n) {
+        StaffNotificationDTO dto = new StaffNotificationDTO();
+        dto.setId(n.getNotificationId());
+        dto.setType(n.getType() != null ? n.getType().name() : null);
+        dto.setCreatedAt(n.getCreatedAt() != null ? n.getCreatedAt().toString() : null);
+        dto.setReadAt(n.getReadAt() != null ? n.getReadAt().toString() : null);
+
+        Order order = n.getOrder();
+        if (order != null) {
+            dto.setOrderId(order.getOrderId());
+            dto.setOrderReference(orderReference(order.getOrderId()));
+            dto.setTotalAmount(order.getTotalAmount());
+            dto.setOrderStatus(order.getStatus() != null ? order.getStatus().name() : null);
+            User c = order.getClient();
+            if (c != null) {
+                String fn = c.getFirstName() != null ? c.getFirstName().trim() : "";
+                String ln = c.getLastName() != null ? c.getLastName().trim() : "";
+                String full = (fn + " " + ln).trim();
+                dto.setClientName(full.isEmpty() ? c.getEmail() : full);
+            }
+        }
+        return dto;
+    }
+
+    /** Référence publique d'une commande — même format que les PDF de facture ({@code CMD-007}). */
+    private static String orderReference(Long orderId) {
+        return orderId != null ? "CMD-" + String.format("%03d", orderId) : null;
     }
 }

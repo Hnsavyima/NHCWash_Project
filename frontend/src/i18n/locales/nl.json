@@ -946,6 +946,22 @@
     "date": "Datum",
     "actions": "Acties",
     "view": "Bekijken",
+    "notifications": {
+      "open": "Meldingen",
+      "title": "Meldingen",
+      "sectionNotifications": "Meldingen",
+      "sectionRecentOrders": "Laatste bestellingen",
+      "ordersEmpty": "Geen lopende bestellingen.",
+      "unread_zero": "Geen ongelezen meldingen",
+      "unread_one": "{{count}} ongelezen melding",
+      "unread_other": "{{count}} ongelezen meldingen",
+      "markAllRead": "Alles als gelezen markeren",
+      "stateUnread": "Ongelezen",
+      "stateRead": "Gelezen",
+      "empty": "Nog geen meldingen.",
+      "loading": "Meldingen laden…",
+      "error": "Meldingen zijn momenteel niet beschikbaar."
+    },
     "orderScanner": {
       "openButton": "Bestelling scannen",
       "title": "Bestelling scannen",

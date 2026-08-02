@@ -75,6 +75,7 @@ public class OrderService {
     private final NotificationService notificationService;
     private final MailService mailService;
     private final GlobalSettingsService globalSettingsService;
+    private final StaffNotificationService staffNotificationService;
 
     /**
      * Création de commande : validation des lignes, règles économiques (minimum de commande, frais de
@@ -210,7 +211,60 @@ public class OrderService {
         // réservation de créneau échouait juste après recevait quand même ses instructions de paiement pour
         // une commande inutilisable. L'envoi est déclenché par AppointmentService, une fois le dernier
         // rendez-vous confirmé. Le parcours en ligne (Stripe) est inchangé : son reçu suit le paiement.
-        return orderRepository.save(order);
+        Order saved = orderRepository.save(order);
+        scheduleOrderPlacedStaffNotification(saved.getOrderId());
+        return saved;
+    }
+
+    /**
+     * Prévient le personnel qu'une commande vient d'être passée — <b>après le commit</b>, et sans jamais
+     * pouvoir faire échouer la création.
+     *
+     * <p>C'est ici, et uniquement ici, que naît une notification {@code ORDER_PLACED} : {@code createOrder}
+     * est l'unique point de création d'une commande, pour les deux modes de paiement (CASH_ON_SITE →
+     * {@code PENDING}, ONLINE → {@code RECEIVED}) comme pour les deux modes de retrait. Ni le webhook
+     * Stripe ni l'encaissement au comptoir ne créent de commande — ils règlent une commande existante — donc
+     * aucun d'eux n'est instrumenté et aucune commande ne peut être notifiée deux fois.
+     *
+     * <p>Deux protections, indépendantes l'une de l'autre :
+     * <ul>
+     *   <li>l'écriture est différée en {@code afterCommit} : la transaction de la commande est déjà validée
+     *       quand elle s'exécute, elle ne peut donc plus l'annuler ;</li>
+     *   <li>toute exception est capturée et journalisée, jamais propagée : Spring appelle ce rappel hors du
+     *       périmètre transactionnel de la commande, mais une exception qui s'en échapperait remonterait
+     *       tout de même au client HTTP. Le {@code catch} garantit que le parcours d'achat se termine
+     *       exactement comme aujourd'hui, notification ou pas.</li>
+     * </ul>
+     *
+     * <p>Conséquence assumée : une commande ensuite abandonnée puis annulée automatiquement
+     * ({@link AbandonedOrderCleanupService}) <b>conserve</b> sa notification. Celle-ci enregistre un fait —
+     * « une commande a été passée » — et non l'état courant ; c'est le détail de commande qui montre
+     * l'annulation.
+     *
+     * <p>Même structure que {@link #scheduleOrderStatusNotification} : hors transaction (test unitaire),
+     * l'appel est exécuté immédiatement.
+     */
+    private void scheduleOrderPlacedStaffNotification(Long orderId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    notifyStaffOrderPlacedSafely(orderId);
+                }
+            });
+        } else {
+            notifyStaffOrderPlacedSafely(orderId);
+        }
+    }
+
+    /** Filet unique : la notification est un confort d'exploitation, jamais une condition de la commande. */
+    private void notifyStaffOrderPlacedSafely(Long orderId) {
+        try {
+            staffNotificationService.createOrderPlacedNotifications(orderId);
+        } catch (Exception e) {
+            AuditLog.warn("AUDIT staff-notification-failed orderId={} error={}", orderId, e.toString());
+            log.warn("Notification personnel non créée pour la commande {} (commande inchangée)", orderId, e);
+        }
     }
 
     @Transactional(readOnly = true)
