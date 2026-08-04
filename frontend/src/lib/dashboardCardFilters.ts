@@ -1,5 +1,5 @@
 import type { OrderDto } from "@/types";
-import { isSameLocalCalendarDay } from "@/utils/orderMetrics";
+import { isDeliveredInMonth, isDeliveredOnDay, isSameLocalCalendarDay } from "@/utils/orderMetrics";
 import { needsStaffAction, normalizeOrderStatus } from "@/utils/orderStatus";
 
 /**
@@ -30,7 +30,9 @@ export const ADMIN_CARD_FILTERS: Record<string, DashboardCardFilter> = {
   },
   completed: {
     labelKey: "backoffice.completed",
-    predicate: (o) => normalizeOrderStatus(o.status) === "DELIVERED",
+    // Fenêtre mensuelle ajoutée : sans elle, la carte cumulait TOUTES les livraisons depuis
+    // toujours sous un libellé qui laisse entendre le contraire.
+    predicate: (o, today) => isDeliveredInMonth(o, today),
   },
 };
 
@@ -53,10 +55,9 @@ export const EMPLOYEE_CARD_FILTERS: Record<string, DashboardCardFilter> = {
   },
   "deliveries-today": {
     labelKey: "backoffice.employee.deliveriesToday",
-    predicate: (o) => {
-      const s = normalizeOrderStatus(o.status);
-      return s === "READY" || s === "DELIVERED";
-    },
+    // READY retiré (prêt n'est pas livré) et fenêtre du JOUR appliquée à la transition réelle vers
+    // DELIVERED : la carte compte désormais les livraisons effectuées aujourd'hui.
+    predicate: (o, today) => isDeliveredOnDay(o, today),
   },
   "ready-in-store": {
     labelKey: "backoffice.employee.readyInStore",

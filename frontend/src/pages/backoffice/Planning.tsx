@@ -98,7 +98,12 @@ export default function Planning() {
     return map;
   }, [rows]);
 
-  const sourceData = rows;
+  // Liste paginée uniquement : les rendez-vous les plus récents d'abord, sinon un rendez-vous qui
+  // vient d'être pris n'apparaît qu'en dernière page. Une COPIE est inversée à dessein — `rows` reste
+  // dans l'ordre chronologique croissant renvoyé par le serveur, dont dépend la grille hebdomadaire
+  // ci-dessus (byDayIndex). Inverser en place, ou inverser l'ORDER BY du repository, retournerait
+  // aussi la grille.
+  const sourceData = useMemo(() => [...rows].reverse(), [rows]);
 
   useEffect(() => {
     setListPage(1);

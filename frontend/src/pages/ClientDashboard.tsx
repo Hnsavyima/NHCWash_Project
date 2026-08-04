@@ -9,7 +9,7 @@ import { getOrders } from "@/services/orders";
 import { getMyAppointments } from "@/services/appointments";
 import { getTimeSlots } from "@/services/timeslots";
 import { orderDisplayTotal, orderServiceSummary, statusBadgeClass } from "@/types";
-import { isInSameLocalMonth } from "@/utils/orderMetrics";
+import { isDeliveredInMonth } from "@/utils/orderMetrics";
 import {
   isOrderActiveClient,
   isOrderPendingClient,
@@ -44,10 +44,11 @@ const ClientDashboard = () => {
   const { activeCount, pendingCount, deliveredMonthCount } = useMemo(() => {
     const activeCount = orders.filter((o) => isOrderActiveClient(o.status)).length;
     const pendingCount = orders.filter((o) => isOrderPendingClient(o.status)).length;
-    const deliveredMonthCount = orders.filter((o) => {
-      const s = normalizeOrderStatus(o.status);
-      return (s === "DELIVERED" || s === "PAID") && isInSameLocalMonth(o.createdAt);
-    }).length;
+    // « Livrées ce mois » = livraisons SURVENUES ce mois-ci. Le prédicat s'appuie sur la transition
+    // vers DELIVERED enregistrée dans le journal de statuts. L'ancienne version comptait
+    // (DELIVERED OU PAID) à la date de CRÉATION : une commande payée à l'instant s'y ajoutait
+    // immédiatement, sans qu'aucune livraison ait eu lieu.
+    const deliveredMonthCount = orders.filter((o) => isDeliveredInMonth(o)).length;
     return { activeCount, pendingCount, deliveredMonthCount };
   }, [orders]);
 
@@ -193,21 +194,24 @@ const ClientDashboard = () => {
                   <Link
                     key={order.id}
                     to={`/dashboard/orders/${order.id}`}
-                    className="flex items-center justify-between px-6 py-4 transition-colors hover:bg-muted/50"
+                    className="flex items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-muted/50"
                   >
-                    <div className="flex items-center gap-4">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/5">
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/5">
                         <Package className="h-5 w-5 text-primary" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-sm font-medium text-foreground">CMD-{String(order.id).padStart(3, "0")}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {orderServiceSummary(order)} • {formatDate(order.createdAt)}
+                        {/* La liste des services est tronquée, la date ne l'est jamais : une commande à dix
+                            services ne doit pas repousser le badge et le montant hors de la ligne. */}
+                        <p className="flex min-w-0 items-baseline gap-1 text-xs text-muted-foreground">
+                          <span className="min-w-0 truncate">{orderServiceSummary(order)}</span>
+                          <span className="shrink-0">• {formatDate(order.createdAt)}</span>
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-4">
-                      <span className={`rounded-full px-3 py-1 text-xs font-medium ${badgeClass}`}>
+                    <div className="flex shrink-0 items-center gap-4">
+                      <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${badgeClass}`}>
                         {t(`status.${order.status}`, { defaultValue: order.status })}
                       </span>
                       <span className="text-sm font-semibold text-foreground">

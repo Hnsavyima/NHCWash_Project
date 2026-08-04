@@ -14,6 +14,11 @@ const item = (name: string): OrderItemDto => ({
   unitPrice: 10,
 });
 
+/** Journal de statuts minimal : seule la transition vers DELIVERED est lue par les prédicats. */
+const deliveredAt = (changedAt: string) => [
+  { oldStatus: "READY", newStatus: "DELIVERED", changedBy: "employee@nhcwash.test", changedAt },
+];
+
 const order = (over: Partial<OrderDto>): OrderDto => ({
   id: over.id ?? 1,
   status: over.status ?? "PENDING",
@@ -22,6 +27,7 @@ const order = (over: Partial<OrderDto>): OrderDto => ({
   instructions: null,
   items: over.items ?? [item("Repassage")],
   paymentStatus: over.paymentStatus ?? "PENDING",
+  statusHistory: over.statusHistory ?? null,
   ...over,
 });
 
@@ -34,13 +40,15 @@ const orders: OrderDto[] = [
   order({ id: 3, status: "PROCESSING", createdAt: "2026-05-20T10:00:00" }),
   order({ id: 4, status: "PAID", createdAt: "2026-05-20T11:00:00" }),
   order({ id: 5, status: "READY", createdAt: "2026-05-20T12:00:00" }),
-  order({ id: 6, status: "DELIVERED", createdAt: "2026-05-20T13:00:00" }),
+  order({ id: 6, status: "DELIVERED", createdAt: "2026-05-20T13:00:00", statusHistory: deliveredAt("2026-05-20T13:30:00") }),
   order({ id: 7, status: "CANCELLED", createdAt: "2026-05-20T14:00:00" }),
   order({ id: 8, status: "PENDING", createdAt: "2026-05-02T08:00:00" }),
   order({ id: 9, status: "READY", createdAt: "2026-05-02T09:00:00" }),
-  order({ id: 10, status: "DELIVERED", createdAt: "2026-05-02T10:00:00" }),
+  order({ id: 10, status: "DELIVERED", createdAt: "2026-05-02T10:00:00", statusHistory: deliveredAt("2026-05-02T10:30:00") }),
   order({ id: 11, status: "CANCELLED", createdAt: "2026-05-02T11:00:00" }),
   order({ id: 12, status: "RECEIVED", createdAt: null }),
+  // Livrée le MOIS DERNIER : doit sortir de la fenêtre mensuelle comme de celle du jour.
+  order({ id: 13, status: "DELIVERED", createdAt: "2026-04-15T09:00:00", statusHistory: deliveredAt("2026-04-15T10:00:00") }),
 ];
 
 /**
@@ -69,7 +77,8 @@ describe("admin predicates", () => {
   it("pending is PENDING + RECEIVED, any date", () => {
     expect(ids("pending").sort((a, b) => a - b)).toEqual([1, 2, 8, 12]);
   });
-  it("completed is DELIVERED only", () => {
+  it("completed counts orders whose DELIVERED transition falls in the current month", () => {
+    // 6 et 10 sont livrées en mai ; 13 l'a été en avril et doit être exclue.
     expect(ids("completed").sort((a, b) => a - b)).toEqual([6, 10]);
   });
 });
@@ -83,8 +92,10 @@ describe("employee predicates", () => {
   it("pickups-today excludes cancelled orders", () => {
     expect(ids("pickups-today").sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6]);
   });
-  it("deliveries-today is READY + DELIVERED, any date", () => {
-    expect(ids("deliveries-today").sort((a, b) => a - b)).toEqual([5, 6, 9, 10]);
+  it("deliveries-today counts orders whose DELIVERED transition happened today", () => {
+    // Seule 6 est livrée aujourd'hui. 5 et 9 sont READY (prêt n'est pas livré), 10 est livrée
+    // plus tôt dans le mois et 13 le mois dernier.
+    expect(ids("deliveries-today")).toEqual([6]);
   });
   it("ready-in-store is READY only", () => {
     expect(ids("ready-in-store").sort((a, b) => a - b)).toEqual([5, 9]);

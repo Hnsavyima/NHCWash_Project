@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ClipboardList, Truck, PackageCheck, Store, X } from "lucide-react";
+import { ClipboardList, Eye, Truck, PackageCheck, Store, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 import { useStaffOrders } from "@/hooks/useStaffOrders";
 import { ORDER_STATUS_CONFIG, orderClientDisplayName, orderDisplayTotal, orderServiceSummary } from "@/types";
 import { isPriorityQueueOrder } from "@/utils/orderStatus";
@@ -181,7 +182,10 @@ export default function EmployeeDashboard() {
                         CMD-{String(order.id).padStart(3, "0")}
                       </td>
                       <td className="px-6 py-4 text-sm text-foreground">{orderClientDisplayName(order)}</td>
-                      <td className="px-6 py-4 text-sm text-muted-foreground">
+                      <td
+                        className="max-w-[220px] truncate px-6 py-4 text-sm text-muted-foreground"
+                        title={orderServiceSummary(order)}
+                      >
                         {orderServiceSummary(order)}
                       </td>
                       <td className="px-6 py-4 text-sm font-medium text-foreground">
@@ -192,10 +196,17 @@ export default function EmployeeDashboard() {
                           {t(`status.${order.status}`, { defaultValue: order.status })}
                         </span>
                       </td>
+                      {/* Ce contrôle était un <button> sans handler : il ne naviguait nulle part. Même
+                          motif que AdminDashboard et OrdersManagement — l'employé est autorisé sur
+                          /backoffice/orders/:id (ProtectedRoute ADMIN+EMPLOYEE) et sur
+                          GET /api/employee/orders/{id}. */}
                       <td className="px-6 py-4">
-                        <button type="button" className="text-sm font-medium text-primary hover:underline">
-                          {t("backoffice.view")}
-                        </button>
+                        <Button variant="outline" size="sm" className="gap-1.5" asChild>
+                          <Link to={`/backoffice/orders/${order.id}`}>
+                            <Eye className="h-4 w-4" />
+                            {t("backoffice.view")}
+                          </Link>
+                        </Button>
                       </td>
                     </tr>
                   );

@@ -273,7 +273,10 @@ export default function AdminDashboard() {
                       CMD-{String(order.id).padStart(3, "0")}
                     </td>
                     <td className="px-6 py-4 text-sm text-foreground">{orderClientDisplayName(order)}</td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">
+                    <td
+                      className="max-w-[220px] truncate px-6 py-4 text-sm text-muted-foreground"
+                      title={orderServiceSummary(order)}
+                    >
                       {orderServiceSummary(order)}
                     </td>
                     <td className="px-6 py-4 text-sm font-medium text-foreground">

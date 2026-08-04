@@ -10,7 +10,7 @@ import { getOrders } from "@/services/orders";
 import { orderPaymentModeLabel } from "@/lib/orderPaymentMode";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
 import { Pagination } from "@/components/ui/pagination";
-import { isInSameLocalMonth } from "@/utils/orderMetrics";
+import { isDeliveredInMonth } from "@/utils/orderMetrics";
 import { isOrderActiveClient, isOrderPendingClient, normalizeOrderStatus } from "@/utils/orderStatus";
 
 /** Row badge: refunds override fulfillment; cancelled next; otherwise fulfillment status. */
@@ -38,8 +38,10 @@ function clientOrderMatchesFilter(order: OrderDto, filter: ClientOrderFilter | n
   if (!filter) return true;
   if (filter === "active") return isOrderActiveClient(order.status);
   if (filter === "pending") return isOrderPendingClient(order.status);
-  const s = normalizeOrderStatus(order.status);
-  return (s === "DELIVERED" || s === "PAID") && isInSameLocalMonth(order.createdAt);
+  // Repris À L'IDENTIQUE de la carte du tableau de bord (voir ClientDashboard) : même helper
+  // partagé, donc le nombre affiché sur la carte et le nombre de lignes listées ici restent égaux
+  // par construction.
+  return isDeliveredInMonth(order);
 }
 
 const FILTER_LABEL_KEYS: Record<ClientOrderFilter, string> = {
@@ -159,21 +161,24 @@ const OrdersPage = () => {
                     <Link
                       key={order.id}
                       to={`/dashboard/orders/${order.id}`}
-                      className="flex items-center justify-between px-6 py-4 transition-colors hover:bg-muted/50"
+                      className="flex items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-muted/50"
                     >
-                      <div className="flex items-center gap-4">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/5">
+                      <div className="flex min-w-0 items-center gap-4">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/5">
                           <Package className="h-5 w-5 text-primary" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-sm font-medium text-foreground">CMD-{String(order.id).padStart(3, "0")}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {orderServiceSummary(order)} • {formatDate(order.createdAt)}
+                          {/* La liste des services est tronquée, la date ne l'est jamais : une commande à dix
+                              services ne doit pas repousser le badge et le montant hors de la ligne. */}
+                          <p className="flex min-w-0 items-baseline gap-1 text-xs text-muted-foreground">
+                            <span className="min-w-0 truncate">{orderServiceSummary(order)}</span>
+                            <span className="shrink-0">• {formatDate(order.createdAt)}</span>
                           </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">{orderPaymentModeLabel(t, order)}</p>
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">{orderPaymentModeLabel(t, order)}</p>
                         </div>
                       </div>
-                      <div className="flex min-w-0 flex-1 items-center justify-end gap-6">
+                      <div className="flex shrink-0 items-center justify-end gap-6">
                         <div className="shrink-0">
                           <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${badgeClass}`}>
                             {t(`status.${rowStatus}`, { defaultValue: rowStatus })}
