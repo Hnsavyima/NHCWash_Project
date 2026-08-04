@@ -269,12 +269,31 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<Order> findOrdersForClient(Long clientId) {
-        return orderRepository.findByClient_UserIdOrderByCreatedAtDesc(clientId);
+        return withStatusHistory(orderRepository.findByClient_UserIdOrderByCreatedAtDesc(clientId));
     }
 
     @Transactional(readOnly = true)
     public List<Order> findAllOrdersForStaff() {
-        return orderRepository.findAllByOrderByCreatedAtDesc();
+        return withStatusHistory(orderRepository.findAllByOrderByCreatedAtDesc());
+    }
+
+    /**
+     * Initialise {@code statusHistory} sur toute la liste en UNE requête supplémentaire.
+     *
+     * <p>Sans cela, la collection reste paresseuse et {@code DtoConverter} la laisse à null (il teste
+     * {@code Hibernate.isInitialized}) : le journal n'arrive jamais au client. Les tableaux de bord
+     * en ont besoin pour dater une livraison à sa transition réelle vers DELIVERED, et non à la date
+     * de création de la commande.
+     *
+     * <p>Deux requêtes fixes, quel que soit le nombre de commandes — pas de N+1. Les entités du lot
+     * sont déjà managées, la seconde requête ne fait qu'initialiser leurs collections.
+     */
+    private List<Order> withStatusHistory(List<Order> orders) {
+        if (orders.isEmpty()) {
+            return orders;
+        }
+        orderRepository.fetchStatusHistoryFor(orders.stream().map(Order::getOrderId).toList());
+        return orders;
     }
 
     @Transactional(readOnly = true)

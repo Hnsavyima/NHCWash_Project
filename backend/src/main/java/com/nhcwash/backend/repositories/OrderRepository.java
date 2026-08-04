@@ -27,6 +27,19 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> findByStatus(OrderStatus status);
 
+    /**
+     * Initialise le journal de statuts d'un LOT de commandes en UNE requête.
+     *
+     * <p>Volontairement séparé des {@code @EntityGraph} des listes : ajouter {@code statusHistory}
+     * à un graphe qui charge déjà {@code items} et {@code payments} produirait un produit cartésien
+     * (même piège que celui déjà documenté plus bas pour {@code invoice.lines}). Ici, une seule
+     * collection est jointe, sur des entités DÉJÀ managées par le contexte de persistance : les
+     * instances retournées sont les mêmes, leurs collections deviennent initialisées, et
+     * {@code DtoConverter} peut alors les sérialiser. Une requête au total — jamais une par ligne.
+     */
+    @Query("SELECT DISTINCT o FROM Order o LEFT JOIN FETCH o.statusHistory WHERE o.orderId IN :ids")
+    List<Order> fetchStatusHistoryFor(@Param("ids") Collection<Long> ids);
+
     /** Review gate: has this client ever had an order in the given status (e.g. DELIVERED)? */
     boolean existsByClient_UserIdAndStatus(Long clientId, OrderStatus status);
 
