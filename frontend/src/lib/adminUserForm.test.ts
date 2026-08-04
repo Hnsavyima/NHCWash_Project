@@ -67,13 +67,3 @@ describe("validateAdminUserForm (employee sub-role)", () => {
     expect(validateAdminUserForm({ ...base, role: "CLIENT", subRole: "" }, CREATE)).toEqual({});
   });
 });
-
-describe("validateAdminUserForm (edit — nothing required beyond names)", () => {
-  it("ignores email and phone entirely", () => {
-    expect(validateAdminUserForm({ ...base, email: "", phone: "" }, EDIT)).toEqual({});
-    expect(validateAdminUserForm({ ...base, email: "bad", phone: "bad" }, EDIT)).toEqual({});
-  });
-  it("still requires names", () => {
-    expect(validateAdminUserForm({ ...base, firstName: "" }, EDIT)).toEqual({ firstName: "required" });
-  });
-});

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { KeyRound, Loader2, Pencil, RotateCcw, Trash2, UserPlus } from "lucide-react";
+import { KeyRound, Loader2, RotateCcw, Search, Trash2, UserPlus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import BackOfficeLayout from "@/components/layouts/BackOfficeLayout";
 import { DataFetchState } from "@/components/backoffice/DataFetchState";
@@ -29,6 +29,7 @@ import { toast } from "@/components/ui/sonner";
 import { Pagination } from "@/components/ui/pagination";
 import { useAuth } from "@/auth/AuthContext";
 import { ApiError } from "@/lib/api";
+import { matchesUserSearch } from "@/lib/userSearch";
 import {
   createAdminUser,
   deleteAdminUserSoft,
@@ -36,7 +37,6 @@ import {
   patchAdminUserActive,
   postAdminUserRestore,
   resetAdminUserPassword,
-  updateAdminUser,
   type AdminUserRowDto,
 } from "@/services/adminUsers";
 import {
@@ -56,11 +56,6 @@ const EMPTY_FORM: AdminUserFormValues = {
   role: "CLIENT",
   subRole: "",
 };
-
-/** True when a listed user carries the EMPLOYEE authority. */
-function isEmployeeRow(u: AdminUserRowDto): boolean {
-  return (u.roles ?? []).some((r) => r.toUpperCase().replace(/^ROLE_/, "") === "EMPLOYEE");
-}
 
 function normalizeRow(u: AdminUserRowDto): AdminUserRowDto {
   return {
@@ -97,6 +92,7 @@ export default function UsersManagement() {
   const [suspendDialogUserId, setSuspendDialogUserId] = useState<number | null>(null);
   const [suspendReasonDraft, setSuspendReasonDraft] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
     setError(null);
@@ -105,24 +101,33 @@ export default function UsersManagement() {
       const data = await getAdminUsers();
       setUsers(data.map(normalizeRow));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Impossible de charger les utilisateurs.");
+      setError(e instanceof ApiError ? e.message : t("backoffice.userManagement.loadError"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  // Le filtre porte sur la liste COMPLÈTE (l'API renvoie tous les comptes, la pagination est
+  // calculée ensuite) : la recherche couvre donc tous les utilisateurs, pas seulement la page 1.
   const filteredData = useMemo(
-    () => users.filter((u) => currentUser == null || u.id !== currentUser.id),
-    [users, currentUser?.id],
+    () =>
+      users
+        .filter((u) => currentUser == null || u.id !== currentUser.id)
+        .filter((u) =>
+          // Téléphone et adresse ne sont plus dans la charge utile de cet écran (ils sont lus, et
+          // tracés, depuis l'annuaire client) : les chercher ici ne trouverait jamais rien.
+          matchesUserSearch([u.id, u.firstName, u.lastName, u.email], search),
+        ),
+    [users, currentUser?.id, search],
   );
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [filteredData.length, currentUser?.id]);
+  }, [filteredData.length, currentUser?.id, search]);
 
   const ITEMS_PER_PAGE = 10;
   const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
@@ -172,7 +177,7 @@ export default function UsersManagement() {
       setUsers((prev) => prev.map((u) => (u.id === id ? normalizeRow(updated) : u)));
       toast.success(t("toast.userSoftDeleted"));
     } catch (e) {
-      const msg = e instanceof ApiError ? e.message : "Archivage impossible.";
+      const msg = e instanceof ApiError ? e.message : t("backoffice.userManagement.archiveError");
       setError(msg);
       toast.error(msg);
     } finally {
@@ -190,7 +195,7 @@ export default function UsersManagement() {
       );
       toast.success(t("toast.userRestored"));
     } catch (e) {
-      const msg = e instanceof ApiError ? e.message : "Restauration impossible.";
+      const msg = e instanceof ApiError ? e.message : t("backoffice.userManagement.restoreError");
       setError(msg);
       toast.error(msg);
     } finally {
@@ -207,16 +212,11 @@ export default function UsersManagement() {
     await setActive(id, false, reason);
   };
 
-  // --- Create / edit / reset-password (A1) ---
+  // --- Create / reset-password (A1) ---
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState<AdminUserFormValues>(EMPTY_FORM);
   const [createErrors, setCreateErrors] = useState<AdminUserFormErrors>({});
   const [createSubmitting, setCreateSubmitting] = useState(false);
-
-  const [editUser, setEditUser] = useState<AdminUserRowDto | null>(null);
-  const [editForm, setEditForm] = useState<AdminUserFormValues>(EMPTY_FORM);
-  const [editErrors, setEditErrors] = useState<AdminUserFormErrors>({});
-  const [editSubmitting, setEditSubmitting] = useState(false);
 
   const [resetTarget, setResetTarget] = useState<AdminUserRowDto | null>(null);
   const [resetSubmitting, setResetSubmitting] = useState(false);
@@ -258,45 +258,6 @@ export default function UsersManagement() {
       toast.error(e instanceof ApiError ? e.message : t("backoffice.userManagement.createError"));
     } finally {
       setCreateSubmitting(false);
-    }
-  };
-
-  const openEdit = (u: AdminUserRowDto) => {
-    const employee = isEmployeeRow(u);
-    setEditUser(u);
-    setEditForm({
-      firstName: u.firstName ?? "",
-      lastName: u.lastName ?? "",
-      email: u.email ?? "",
-      phone: u.phone ?? "",
-      preferredLanguage: (u.preferredLanguage ?? "FR").toUpperCase(),
-      role: employee ? "EMPLOYEE" : "CLIENT",
-      subRole: (u.subRole as "RECEPTION" | "LIVRAISON" | null) ?? "",
-    });
-    setEditErrors({});
-  };
-
-  const submitEdit = async () => {
-    if (!editUser) return;
-    const errors = validateAdminUserForm(editForm, { requireEmail: false, requirePhone: false });
-    setEditErrors(errors);
-    if (Object.keys(errors).length > 0) return;
-    setEditSubmitting(true);
-    try {
-      const updated = await updateAdminUser(editUser.id, {
-        firstName: editForm.firstName,
-        lastName: editForm.lastName,
-        phone: editForm.phone,
-        preferredLanguage: editForm.preferredLanguage,
-        subRole: editForm.role === "EMPLOYEE" ? editForm.subRole || undefined : undefined,
-      });
-      setUsers((prev) => prev.map((u) => (u.id === editUser.id ? normalizeRow(updated) : u)));
-      toast.success(t("backoffice.userManagement.editSuccess"));
-      setEditUser(null);
-    } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : t("backoffice.userManagement.editError"));
-    } finally {
-      setEditSubmitting(false);
     }
   };
 
@@ -361,10 +322,10 @@ export default function UsersManagement() {
                 setSuspendReasonDraft("");
               }}
             >
-              Annuler
+              {t("backoffice.userManagement.cancel")}
             </Button>
             <Button type="button" variant="destructive" onClick={() => void confirmSuspend()}>
-              Désactiver
+              {t("backoffice.userManagement.deactivate")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -502,103 +463,6 @@ export default function UsersManagement() {
         </DialogContent>
       </Dialog>
 
-      {/* Edit account */}
-      <Dialog open={editUser != null} onOpenChange={(open) => !editSubmitting && !open && setEditUser(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("backoffice.userManagement.editTitle")}</DialogTitle>
-            <DialogDescription>{t("backoffice.userManagement.editDescription")}</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-2">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-first">{t("backoffice.userManagement.firstName")}</Label>
-                <Input
-                  id="edit-first"
-                  value={editForm.firstName}
-                  onChange={(e) => setEditForm((f) => ({ ...f, firstName: e.target.value }))}
-                />
-                {fieldError(editErrors.firstName) && (
-                  <p className="text-xs text-destructive">{fieldError(editErrors.firstName)}</p>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-last">{t("backoffice.userManagement.lastName")}</Label>
-                <Input
-                  id="edit-last"
-                  value={editForm.lastName}
-                  onChange={(e) => setEditForm((f) => ({ ...f, lastName: e.target.value }))}
-                />
-                {fieldError(editErrors.lastName) && (
-                  <p className="text-xs text-destructive">{fieldError(editErrors.lastName)}</p>
-                )}
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-email">{t("backoffice.userManagement.email")}</Label>
-              <Input id="edit-email" value={editForm.email} readOnly disabled className="bg-muted" />
-              <p className="text-xs text-muted-foreground">{t("backoffice.userManagement.emailReadonly")}</p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-phone">{t("backoffice.userManagement.phoneOptional")}</Label>
-              <Input
-                id="edit-phone"
-                type="tel"
-                value={editForm.phone}
-                onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-lang">{t("backoffice.userManagement.language")}</Label>
-              <Select
-                value={editForm.preferredLanguage}
-                onValueChange={(v) => setEditForm((f) => ({ ...f, preferredLanguage: v }))}
-              >
-                <SelectTrigger id="edit-lang">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {LANGUAGE_OPTIONS.map((l) => (
-                    <SelectItem key={l} value={l}>
-                      {l}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {editForm.role === "EMPLOYEE" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-subrole">{t("backoffice.userManagement.subRoleLabel")}</Label>
-                <Select
-                  value={editForm.subRole || undefined}
-                  onValueChange={(v) => setEditForm((f) => ({ ...f, subRole: v as "RECEPTION" | "LIVRAISON" }))}
-                >
-                  <SelectTrigger id="edit-subrole">
-                    <SelectValue placeholder={t("backoffice.userManagement.subRolePlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SUB_ROLE_OPTIONS.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {t(`backoffice.userManagement.subRole_${s}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" variant="outline" disabled={editSubmitting} onClick={() => setEditUser(null)}>
-              {t("backoffice.userManagement.cancel")}
-            </Button>
-            <Button type="button" disabled={editSubmitting} onClick={() => void submitEdit()}>
-              {editSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-              {t("backoffice.userManagement.editConfirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       {/* Reset password confirm */}
       <Dialog open={resetTarget != null} onOpenChange={(open) => !resetSubmitting && !open && setResetTarget(null)}>
         <DialogContent className="sm:max-w-md">
@@ -628,13 +492,41 @@ export default function UsersManagement() {
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="font-display text-2xl font-bold text-foreground">Gestion des utilisateurs</h1>
-            <p className="text-sm text-muted-foreground">Gestion des comptes utilisateurs et de leur accès.</p>
+            <h1 className="font-display text-2xl font-bold text-foreground">{t("backoffice.userManagement.title")}</h1>
+            <p className="text-sm text-muted-foreground">{t("backoffice.userManagement.subtitle")}</p>
           </div>
           <Button type="button" className="shrink-0 gap-2" onClick={openCreate}>
             <UserPlus className="h-4 w-4" aria-hidden />
             {t("backoffice.userManagement.createButton")}
           </Button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full max-w-sm">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="pl-10 pr-10"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t("backoffice.userManagement.searchPlaceholder")}
+              aria-label={t("backoffice.userManagement.searchPlaceholder")}
+            />
+            {search ? (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label={t("backoffice.customerDirectory.clearSearch")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+          {search ? (
+            <span className="text-sm text-muted-foreground">
+              {t("backoffice.customerDirectory.resultCount", { count: filteredData.length })}
+            </span>
+          ) : null}
         </div>
 
         <DataFetchState loading={loading} error={error} empty={!loading && !error && filteredData.length === 0}>
@@ -643,11 +535,11 @@ export default function UsersManagement() {
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    <th className="px-6 py-3">Utilisateur</th>
-                    <th className="px-6 py-3">Email</th>
-                    <th className="px-6 py-3">Rôle</th>
-                    <th className="px-6 py-3">Statut</th>
-                    <th className="px-6 py-3 text-right">Actions</th>
+                    <th className="px-6 py-3">{t("backoffice.userManagement.colUser")}</th>
+                    <th className="px-6 py-3">{t("backoffice.userManagement.email")}</th>
+                    <th className="px-6 py-3">{t("backoffice.userManagement.roleLabel")}</th>
+                    <th className="px-6 py-3">{t("backoffice.status")}</th>
+                    <th className="px-6 py-3 text-right">{t("backoffice.actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -723,17 +615,6 @@ export default function UsersManagement() {
                                   }}
                                   aria-label={t("backoffice.userManagement.toggleActiveAria")}
                                 />
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  className="text-muted-foreground hover:text-foreground"
-                                  disabled={busy}
-                                  onClick={() => openEdit(u)}
-                                  aria-label={t("backoffice.userManagement.editAria")}
-                                >
-                                  <Pencil className="h-4 w-4" />
-                                </Button>
                                 <Button
                                   type="button"
                                   variant="ghost"
