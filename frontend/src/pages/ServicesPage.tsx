@@ -12,6 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { PageSeo } from "@/components/seo/PageSeo";
 import { PublicNavbar } from "@/components/PublicNavbar";
+import { Footer } from "@/components/Footer";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getServices } from "@/services/services";
@@ -201,6 +202,8 @@ const ServicesPage = () => {
           )
         )}
       </main>
+
+      <Footer />
     </div>
   );
 };

@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/sonner";
 import { PublicNavbar } from "@/components/PublicNavbar";
+import { Footer } from "@/components/Footer";
 import { useAuth } from "@/auth/AuthContext";
 import { isStaff } from "@/auth/roles";
 import { ApiError } from "@/lib/api";
@@ -175,6 +176,8 @@ export default function ReviewPage() {
           )}
         </div>
       </main>
+
+      <Footer />
     </div>
   );
 }

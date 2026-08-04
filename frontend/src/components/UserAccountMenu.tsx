@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LogOut, UserRound } from "lucide-react";
+import { Globe, LogOut, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { resolveAvatarUrl } from "@/lib/avatarUrl";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/auth/AuthContext";
+import { isStaff } from "@/auth/roles";
 import { getProfilePath } from "@/auth/profilePath";
 
 type Variant = "client" | "backoffice";
@@ -83,6 +84,18 @@ export default function UserAccountMenu({ variant = "client" }: Props) {
             {t("nav.myProfile")}
           </Link>
         </DropdownMenuItem>
+        {/* Retour au site public — PERSONNEL UNIQUEMENT. Côté client, la marque (barre latérale et
+            en-tête mobile) pointe déjà vers "/", donc cette entrée ferait doublon. Côté back-office
+            elle reste indispensable : la marque y pointe volontairement vers /backoffice, et sans
+            cette entrée le personnel n'aurait aucun chemin vers le site public. */}
+        {isStaff(user?.roles) ? (
+          <DropdownMenuItem asChild>
+            <Link to="/" className="flex cursor-pointer items-center gap-2">
+              <Globe className="h-4 w-4" />
+              {t("nav.publicSite", { defaultValue: "Voir le site public" })}
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className="cursor-pointer text-destructive focus:text-destructive"

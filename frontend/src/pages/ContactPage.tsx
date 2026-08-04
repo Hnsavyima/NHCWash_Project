@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from "react-i18next";
 import { PageSeo } from "@/components/seo/PageSeo";
 import { PublicNavbar } from "@/components/PublicNavbar";
+import { Footer } from "@/components/Footer";
 import { usePublicGlobalSettings } from "@/hooks/usePublicGlobalSettings";
 import { submitContactForm } from "@/services/contact";
 import { ApiError } from "@/lib/api";
@@ -200,6 +201,8 @@ export default function ContactPage() {
           </Button>
         </p>
       </main>
+
+      <Footer />
     </div>
   );
 }
