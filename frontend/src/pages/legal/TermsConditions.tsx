@@ -16,6 +16,8 @@ export default function TermsConditions() {
       <main className="container mx-auto max-w-3xl flex-1 px-4 py-10 md:py-14">
         <article className="prose prose-neutral max-w-none dark:prose-invert prose-headings:font-display prose-p:text-foreground/90 prose-li:text-foreground/90">
           <h1 className="text-foreground">{t("cgv.title")}</h1>
+          <h2>{t("cgv.publisherTitle")}</h2>
+          <p>{t("cgv.publisherBody")}</p>
           <h2>{t("cgv.art1Title")}</h2>
           <p>{t("cgv.art1Body")}</p>
           <h2>{t("cgv.art2Title")}</h2>
@@ -39,6 +41,8 @@ export default function TermsConditions() {
           <p>{t("cgv.art10Body")}</p>
           <h2>{t("cgv.art11Title")}</h2>
           <p>{t("cgv.art11Body")}</p>
+          <h2>{t("cgv.dataTitle")}</h2>
+          <p>{t("cgv.dataBody")}</p>
         </article>
         <Button variant="outline" asChild className="mt-10">
           <Link to="/">{t("legal.backHome")}</Link>

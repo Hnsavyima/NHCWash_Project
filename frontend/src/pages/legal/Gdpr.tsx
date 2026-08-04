@@ -31,6 +31,10 @@ export default function Gdpr() {
           <p>{t("legal.gdpr.otherRightsBody")}</p>
           <h2>{t("legal.gdpr.retentionTitle")}</h2>
           <p>{t("legal.gdpr.retentionBody")}</p>
+          <h2>{t("legal.gdpr.backupsTitle")}</h2>
+          <p>{t("legal.gdpr.backupsBody")}</p>
+          <h2>{t("legal.gdpr.dpoTitle")}</h2>
+          <p>{t("legal.gdpr.dpoBody")}</p>
           <h2>{t("legal.gdpr.transfersTitle")}</h2>
           <p>{t("legal.gdpr.transfersBody")}</p>
           <h2>{t("legal.gdpr.supervisoryTitle")}</h2>

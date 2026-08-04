@@ -21,6 +21,51 @@ export default function PrivacyPolicy() {
         <article className="prose prose-neutral max-w-none dark:prose-invert prose-headings:font-display prose-p:text-foreground/90 prose-li:text-foreground/90">
           <h1 className="text-foreground">{t("legal.privacy.title")}</h1>
           <p>{t("legal.privacy.intro", v)}</p>
+          <h2>{t("legal.privacy.controllerTitle")}</h2>
+          <p>{t("legal.privacy.controllerBody", v)}</p>
+          <h2>{t("legal.privacy.hostingTitle")}</h2>
+          <p>{t("legal.privacy.hostingBody")}</p>
+          <h2>{t("legal.privacy.recipientsTitle")}</h2>
+          <p>{t("legal.privacy.recipientsIntro")}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>{t("legal.privacy.recipientsColName")}</th>
+                <th>{t("legal.privacy.recipientsColRole")}</th>
+                <th>{t("legal.privacy.recipientsColData")}</th>
+                <th>{t("legal.privacy.recipientsColEntity")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>{t("legal.privacy.recAwsName")}</td>
+                <td>{t("legal.privacy.recAwsRole")}</td>
+                <td>{t("legal.privacy.recAwsData")}</td>
+                <td>{t("legal.privacy.recAwsEntity")}</td>
+              </tr>
+              <tr>
+                <td>{t("legal.privacy.recStripeName")}</td>
+                <td>{t("legal.privacy.recStripeRole")}</td>
+                <td>{t("legal.privacy.recStripeData")}</td>
+                <td>{t("legal.privacy.recStripeEntity")}</td>
+              </tr>
+              <tr>
+                <td>{t("legal.privacy.recGoogleName")}</td>
+                <td>{t("legal.privacy.recGoogleRole")}</td>
+                <td>{t("legal.privacy.recGoogleData")}</td>
+                <td>{t("legal.privacy.recGoogleEntity")}</td>
+              </tr>
+              <tr>
+                <td>{t("legal.privacy.recQrName")}</td>
+                <td>{t("legal.privacy.recQrRole")}</td>
+                <td>{t("legal.privacy.recQrData")}</td>
+                <td>{t("legal.privacy.recQrEntity")}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>{t("legal.privacy.recipientsSccNote")}</p>
+          <h3>{t("legal.privacy.qrTitle")}</h3>
+          <p>{t("legal.privacy.qrBody")}</p>
           <h2>{t("legal.privacy.addressesTitle")}</h2>
           <p>{t("legal.privacy.addressesBody")}</p>
           <h2>{t("legal.privacy.paymentsTitle")}</h2>
@@ -43,6 +88,16 @@ export default function PrivacyPolicy() {
                 <td>{t("legal.privacy.cookiesTokenDuration")}</td>
               </tr>
               <tr>
+                <td>{t("legal.privacy.cookiesEmailItem")}</td>
+                <td>{t("legal.privacy.cookiesEmailPurpose")}</td>
+                <td>{t("legal.privacy.cookiesEmailDuration")}</td>
+              </tr>
+              <tr>
+                <td>{t("legal.privacy.cookiesRolesItem")}</td>
+                <td>{t("legal.privacy.cookiesRolesPurpose")}</td>
+                <td>{t("legal.privacy.cookiesRolesDuration")}</td>
+              </tr>
+              <tr>
                 <td>{t("legal.privacy.cookiesLangItem")}</td>
                 <td>{t("legal.privacy.cookiesLangPurpose")}</td>
                 <td>{t("legal.privacy.cookiesLangDuration")}</td>
@@ -55,6 +110,7 @@ export default function PrivacyPolicy() {
             </tbody>
           </table>
           <p>{t("legal.privacy.cookiesNote")}</p>
+          <p>{t("legal.privacy.storageNoExpiry")}</p>
         </article>
         <Button variant="outline" asChild className="mt-10">
           <Link to="/">{t("legal.backHome")}</Link>

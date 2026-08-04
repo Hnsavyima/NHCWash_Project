@@ -76,7 +76,9 @@
     "hideDialogDesc": "De beoordeling is niet meer openbaar zichtbaar. U kunt een (interne) reden opgeven.",
     "hideReasonOptional": "Reden (optioneel)",
     "cancel": "Annuleren",
-    "confirmHide": "Verbergen"
+    "confirmHide": "Verbergen",
+    "countLabel": "{{count}} beoordeling(en)",
+    "starsCount": "{{count}} sterren"
   },
   "nav": {
     "services": "Diensten",
@@ -85,15 +87,19 @@
     "register": "Account aanmaken",
     "logout": "Uitloggen",
     "myProfile": "Mijn profiel",
+    "publicSite": "Openbare site bekijken",
+    "openMenu": "Menu openen",
+    "menu": "Navigatiemenu",
     "accountMenu": "Accountmenu",
-    "home": "Home",
+    "home": "Startpagina",
     "about": "Over ons",
     "mySpace": "Mijn ruimte"
   },
   "seo": {
     "landing": {
       "title": "NHCWash — Wasserij en stomerij aan huis | Brussel",
-      "description": "Bestel uw stomerij online: ophaling, professionele reiniging en levering. Eenvoudige wasservice in Brussel."
+      "description": "Bestel uw stomerij online: ophaling, professionele reiniging en levering. Eenvoudige wasservice in Brussel.",
+      "manageCookies": "Lokale opslag"
     },
     "services": {
       "title": "Wasserij- en stomerijservices | NHCWash",
@@ -130,11 +136,11 @@
       "title": "Juridische vermeldingen",
       "intro": "De onderstaande informatie identificeert de uitgever van deze website en hoe u het team kunt bereiken, conform de wettelijke verplichtingen.",
       "publisherTitle": "Uitgever",
-      "publisherBody": "Deze website en de diensten van {{companyName}} worden uitgegeven door {{companyName}}, een stomerij- en wasservice aan huis. Adres: {{address}}.",
+      "publisherBody": "Deze site wordt als particulier uitgegeven en geëxploiteerd door Hervé Nsavyimana, in het kader van een eindwerk. NHCWash is geen geregistreerde vennootschap: het is geen ingeschreven handelsonderneming en er is tot op heden geen ondernemingsnummer (KBO) of btw-nummer toegekend. Verantwoordelijke uitgever: Hervé Nsavyimana.",
       "contactTitle": "Contact",
       "contactBody": "Voor vragen over de website of onze diensten: gebruik het contactformulier, schrijf naar {{supportEmail}} of naar {{contactEmail}}.",
       "hostingTitle": "Hosting",
-      "hostingBody": "De applicatie-infrastructuur en gegevens worden gehost volgens de werkwijze van de hostingprovider voor de productieomgeving. Voor technische vragen over hosting kunt u {{companyName}} contacteren via de hierboven vermelde kanalen.",
+      "hostingBody": "Amazon Web Services (AWS), regio eu-west-3 (Parijs, Frankrijk). De servers en de database bevinden zich binnen de Europese Unie.",
       "ipTitle": "Intellectuele eigendom",
       "ipBody": "Alle inhoud op deze site (teksten, code, visuele identiteit) is eigendom van NHCWash, tenzij anders vermeld, en mag niet zonder voorafgaande toestemming worden gereproduceerd. De gebruikte pictogrammen zijn afkomstig uit de vrije bibliotheek Lucide (MIT-licentie). Het hoofdbeeld op de startpagina is een rechtenvrije afbeelding."
     },
@@ -147,20 +153,56 @@
       "paymentsBody": "Kaartgegevens en online betalingen worden uitsluitend verwerkt door Stripe, een gecertificeerde betalingsdienstverlener. {{companyName}} slaat uw volledige kaartnummers niet op eigen servers op. Deze verwerking steunt op contractuitvoering en wettelijke verplichtingen; meer informatie vindt u in het privacybeleid van Stripe.",
       "stripeGdpr": "Het gebruik van Stripe draagt bij aan AVG-conformiteit: minder gevoelige betalingsdata bij {{companyName}} en beveiligde transacties via een gespecialiseerde partner.",
       "cookiesTitle": "Cookies en lokale opslag",
-      "cookiesIntro": "De onderstaande tabel geeft een overzicht van de elementen die op uw apparaat worden opgeslagen, hun doel en hun bewaartermijn.",
+      "cookiesIntro": "Deze site plaatst geen enkele cookie. Er is geen publieksmeting, geen statistische analyse en geen advertentienetwerk: geen Google Analytics, geen advertentiepixel, geen gedragstracker. Lettertypen worden vanaf onze eigen servers geleverd en veroorzaken geen enkel verzoek aan derden. De applicatie bewaart wel vijf items in de lokale opslag van uw browser:",
       "cookiesColItem": "Opgeslagen element",
       "cookiesColPurpose": "Doel",
       "cookiesColDuration": "Duur",
-      "cookiesTokenItem": "Verbindingstoken",
+      "cookiesTokenItem": "nhcwash_token",
       "cookiesTokenPurpose": "Uw sessie ingelogd houden",
-      "cookiesTokenDuration": "Duur van de sessie",
-      "cookiesLangItem": "Taalvoorkeur",
+      "cookiesTokenDuration": "tot uitloggen of handmatig wissen",
+      "cookiesLangItem": "i18nextLng",
       "cookiesLangPurpose": "De gekozen taal onthouden",
-      "cookiesLangDuration": "12 maanden",
-      "cookiesConsentItem": "Cookietoestemming",
+      "cookiesLangDuration": "tot uitloggen of handmatig wissen",
+      "cookiesConsentItem": "nhcwash_cookie_consent",
       "cookiesConsentPurpose": "Uw keuze over deze banner onthouden",
-      "cookiesConsentDuration": "12 maanden",
-      "cookiesNote": "Deze site gebruikt geen enkele reclamecookie of tracker van derden."
+      "cookiesConsentDuration": "tot uitloggen of handmatig wissen",
+      "cookiesNote": "Geen van deze items is een cookie: ze worden niet automatisch met verzoeken meegestuurd en maken geen tracking tussen sites mogelijk.",
+      "controllerTitle": "Verwerkingsverantwoordelijke",
+      "controllerBody": "Hervé Nsavyimana, die deze site als particulier exploiteert in het kader van een eindwerk (zie juridische vermeldingen). NHCWash is geen geregistreerde vennootschap: geen ondernemingsnummer (KBO) en geen btw-nummer. Contact: {{contactEmail}}.",
+      "hostingTitle": "Verwerkingslocatie",
+      "hostingBody": "De applicatieservers en de database worden gehost bij Amazon Web Services (AWS), regio eu-west-3 (Parijs, Frankrijk), binnen de Europese Unie. De hosting zelf houdt geen doorgifte buiten de EU in.",
+      "recipientsTitle": "Ontvangers en verwerkers",
+      "recipientsIntro": "Vier ontvangers, en geen andere:",
+      "recipientsColName": "Ontvanger",
+      "recipientsColRole": "Rol",
+      "recipientsColData": "Doorgegeven gegevens",
+      "recipientsColEntity": "Contracterende entiteit en locatie",
+      "recAwsName": "Amazon Web Services",
+      "recAwsRole": "applicatie- en databasehosting",
+      "recAwsData": "alle servicegegevens",
+      "recAwsEntity": "EU — regio eu-west-3 (Parijs, Frankrijk)",
+      "recStripeName": "Stripe",
+      "recStripeRole": "online betaling (server-side Checkout, webhook met geverifieerde handtekening)",
+      "recStripeData": "bedrag, bestelreferentie; kaartgegevens worden rechtstreeks bij Stripe ingevoerd",
+      "recStripeEntity": "Stripe Payments Europe, Limited (Ierland), de contracterende entiteit voor de EER; Stripes hoofdvestiging in Europa onder de AVG is Stripe Technology Company, Limited (Ierland).",
+      "recGoogleName": "Google (Gmail SMTP)",
+      "recGoogleRole": "verzending van transactionele e-mails",
+      "recGoogleData": "e-mailadres van de ontvanger en berichtinhoud",
+      "recGoogleEntity": "Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ierland",
+      "recQrName": "goQR.me (api.qrserver.com)",
+      "recQrRole": "genereren van de QR-codeafbeelding van de bestelling",
+      "recQrData": "de bestelreferentie en het IP-adres van de aanvrager",
+      "recQrEntity": "buiten de EU",
+      "recipientsSccNote": "Stripe en Google contracteren via in Ierland gevestigde entiteiten, binnen de Europese Unie. Standaardcontractbepalingen dekken, waar van toepassing, verdere doorgiften die deze aanbieders in het kader van hun eigen verwerking naar derde landen verrichten.",
+      "qrTitle": "Toelichting bij goQR.me",
+      "qrBody": "De QR-codeafbeelding wordt niet door onze servers gemaakt: ze wordt opgevraagd bij een externe dienst. Dat gebeurt op twee momenten: (1) wanneer u de detailpagina opent van een bestelling die ter plaatse betaald wordt, laadt uw browser de afbeelding van api.qrserver.com; (2) wanneer uw e-mailprogramma de afbeeldingen toont van een transactionele e-mail met die QR-code. In beide gevallen worden de bestelreferentie en het IP-adres van het toestel dat de afbeelding laadt aan die dienstverlener doorgegeven. Rechtsgrond: uitvoering van de overeenkomst — de QR-code identificeert de bestelling bij betaling aan de balie — en niet toestemming. Het lokaal genereren van deze codes, waardoor die doorgifte verdwijnt, is voorzien in een latere aanpassing.",
+      "storageNoExpiry": "Op deze items is geen vervaldatum ingesteld: ze blijven bestaan tot u uitlogt of de opslag van uw browser wist. Ze blijven op uw toestel en worden aan geen enkele derde doorgegeven.",
+      "cookiesEmailItem": "nhcwash_email",
+      "cookiesEmailPurpose": "het ingelogde account in de interface tonen",
+      "cookiesRolesItem": "nhcwash_roles",
+      "cookiesRolesPurpose": "de interface aanpassen aan uw rechten (klant, personeel)",
+      "cookiesEmailDuration": "tot uitloggen of handmatig wissen",
+      "cookiesRolesDuration": "tot uitloggen of handmatig wissen"
     },
     "gdpr": {
       "title": "Bescherming van persoonsgegevens (AVG)",
@@ -174,12 +216,16 @@
       "supervisoryTitle": "Toezichthoudende autoriteit",
       "supervisoryBody": "Als u van mening bent dat uw rechten niet worden gerespecteerd, kunt u een klacht indienen bij de Gegevensbeschermingsautoriteit (Autorité de protection des données, APD), Drukpersstraat 35, 1000 Brussel — contact@apd-gba.be — autoriteprotectiondonnees.be.",
       "retentionTitle": "Bewaartermijnen",
-      "retentionBody": "Uw profiel- en accountgegevens worden bewaard gedurende de volledige gebruiksduur van uw account. De facturatie- en betalingsgegevens worden 7 jaar bewaard, overeenkomstig de Belgische boekhoudkundige en fiscale wettelijke verplichtingen. Berichten die via het contactformulier worden verzonden, worden maximaal 12 maanden bewaard indien er geen gevolg aan wordt gegeven.",
+      "retentionBody": "Uw profiel- en accountgegevens worden bewaard zolang het account bestaat. Facturen en betalingsbewijzen worden bewaard zonder vooraf bepaalde duur: er is tot op heden geen automatische verwijdering geïmplementeerd. Ze blijven beschikbaar in uw klantenruimte zolang de dienst wordt geëxploiteerd. Aangezien de activiteit niet is ingeschreven, geldt momenteel geen wettelijke boekhoudkundige bewaarplicht; zodra dat wel het geval is, wordt de overeenkomstige wettelijke termijn toegepast en deze pagina bijgewerkt.",
       "otherRightsTitle": "Uw andere rechten",
       "otherRightsBody": "Naast het hierboven beschreven recht op toegang, rectificatie en wissing beschikt u ook over een recht op overdraagbaarheid van uw gegevens (u kunt al uw gegevens downloaden vanuit uw profiel), een recht van bezwaar en een recht op beperking van de verwerking. Deze laatste twee rechten kunnen worden uitgeoefend door rechtstreeks contact met ons op te nemen.",
       "transfersTitle": "Gegevensoverdrachten",
-      "transfersBody": "De verwerking van betalingen wordt toevertrouwd aan Stripe, dat gegevens buiten de Europese Unie kan verwerken in het kader van erkende waarborgen (modelcontractbepalingen). Het versturen van onze e-mails verloopt via de berichtendiensten van Google, eveneens gedekt door een op Europees niveau erkend overdrachtskader.",
-      "outro": "Om uw rechten uit te oefenen, neem contact op via het contactformulier of schrijf naar {{supportEmail}} ({{companyName}}). Wij antwoorden binnen de in de AVG gestelde termijnen."
+      "transfersBody": "De hosting vindt plaats binnen de Europese Unie (AWS, regio eu-west-3, Parijs). Stripe en Google contracteren via Ierse entiteiten, eveneens binnen de Europese Unie; standaardcontractbepalingen dekken hun eventuele verdere doorgiften naar derde landen. Het genereren van QR-codeafbeeldingen is toevertrouwd aan goQR.me, gevestigd buiten de Europese Unie: zie de details in het privacybeleid.",
+      "outro": "Om uw rechten uit te oefenen, neem contact op via het contactformulier of schrijf naar {{supportEmail}} ({{companyName}}). Wij antwoorden binnen de in de AVG gestelde termijnen.",
+      "backupsTitle": "Back-ups",
+      "backupsBody": "Elke nacht om 3 uur wordt een volledige back-up van de database gemaakt en 7 dagen bewaard vóór automatische vernietiging. Na een verwijderingsverzoek kunnen uw gegevens dus tot 7 dagen in die back-ups blijven bestaan vóór definitieve verdwijning. Deze back-ups dienen uitsluitend voor herstel na een incident en worden nooit voor andere doeleinden gebruikt.",
+      "dpoTitle": "Functionaris voor gegevensbescherming",
+      "dpoBody": "Er is geen functionaris voor gegevensbescherming aangesteld: de verwerkingsverantwoordelijke is geen overheidsinstantie, verricht geen grootschalige regelmatige en stelselmatige observatie en verwerkt geen bijzondere categorieën van gegevens op grote schaal — aan geen van de drie voorwaarden van artikel 37 AVG is voldaan."
     }
   },
   "cgv": {
@@ -206,7 +252,11 @@
     "art10Title": "Artikel 10 — Toepasselijk recht en bevoegdheid",
     "art10Body": "Deze voorwaarden zijn onderworpen aan het Belgische recht. Elk geschil over de interpretatie of de uitvoering ervan valt onder de exclusieve bevoegdheid van de rechtbanken van het gerechtelijk arrondissement Brussel.",
     "art11Title": "Artikel 11 — Wijziging van de voorwaarden",
-    "art11Body": "NHCWash behoudt zich het recht voor deze algemene voorwaarden op elk moment te wijzigen. De toepasselijke voorwaarden zijn die welke van kracht zijn op het moment van de bestelling."
+    "art11Body": "NHCWash behoudt zich het recht voor deze algemene voorwaarden op elk moment te wijzigen. De toepasselijke voorwaarden zijn die welke van kracht zijn op het moment van de bestelling.",
+    "publisherTitle": "Uitgever",
+    "publisherBody": "Deze voorwaarden worden aangeboden door een niet-ingeschreven individuele uitgever, in het kader van een eindwerk (zie juridische vermeldingen). Er is tot op heden geen ondernemings- of btw-nummer toegekend.",
+    "dataTitle": "Betaling en persoonsgegevens",
+    "dataBody": "De online betaling wordt uitgevoerd door Stripe; NHCWash heeft op geen enkel moment toegang tot uw kaartgegevens. De verwerking van uw persoonsgegevens, inclusief derde ontvangers, wordt beschreven in het privacybeleid, dat u afzonderlijk aanvaardt bij het aanmaken van uw account."
   },
   "landing": {
     "heroImageAlt": "Schone was, netjes opgevouwen",
@@ -237,7 +287,7 @@
     "startNow": "Begin nu",
     "footerTagline": "Uw lokale wasserij, gedigitaliseerd.",
     "navigation": "Navigatie",
-    "home": "Home",
+    "home": "Startpagina",
     "legal": "Juridisch",
     "legalNotice": "Juridische vermeldingen",
     "privacyPolicy": "Privacybeleid",
@@ -266,7 +316,8 @@
     "priceLabel": "Prijs",
     "priceAny": "Alle prijzen",
     "priceUpTo": "≤ {{max}} €",
-    "clearFilters": "Filters wissen"
+    "clearFilters": "Filters wissen",
+    "loading": "Laden…"
   },
   "auth": {
     "loginTitle": "Inloggen",
@@ -380,7 +431,7 @@
     "viewAll": "Alles bekijken"
   },
   "sidebar": {
-    "dashboard": "Dashboard",
+    "dashboard": "Overzicht",
     "newOrder": "Nieuwe bestelling",
     "myOrders": "Mijn bestellingen",
     "invoices": "Facturen",
@@ -391,6 +442,7 @@
     "administrationSection": "Administratie",
     "orders": "Bestellingen",
     "planning": "Planning",
+    "customerDirectory": "Klantenlijst",
     "users": "Gebruikers",
     "servicesPricing": "Diensten & tarieven",
     "timeSlots": "Tijdsloten",
@@ -561,7 +613,9 @@
     "deliveryFeeBanner": "Gratis bezorging vanaf {{threshold}} € — daaronder gelden bezorgkosten van {{fee}} €.",
     "inStoreNoAddress": "Geen adres nodig — afgeven en ophalen in de winkel.",
     "dropoffSlot": "Afgiftemoment",
-    "collectionSlot": "Ophaalmoment"
+    "collectionSlot": "Ophaalmoment",
+    "addressRequired": "Vul alle verplichte velden in.",
+    "pickAddress": "Kies een adres."
   },
   "profile": {
     "title": "Mijn profiel",
@@ -617,8 +671,8 @@
     "accountDeletedError": "Accountverwijdering mislukt."
   },
   "cookies": {
-    "title": "Cookietoestemming",
-    "message": "Deze site gebruikt alleen cookies en lokale opslag die nodig zijn om te functioneren (inlogsessie). Geen advertentietrackers.",
+    "title": "Lokale opslag",
+    "message": "Deze site plaatst geen cookies. Om te werken bewaart ze enkele gegevens in de lokale opslag van uw browser: uw sessie, uw rechten en uw taal. Geen publieksmeting, geen reclame.",
     "learnMore": "Meer informatie",
     "accept": "Begrepen"
   },
@@ -649,7 +703,7 @@
   },
   "backoffice": {
     "employee": {
-      "dashboardTitle": "Operationeel dashboard",
+      "dashboardTitle": "Operationeel overzicht",
       "dashboardSub": "Werklast van vandaag in één oogopslag",
       "toProcessToday": "Vandaag te verwerken",
       "pickupsToday": "Ophalingen vandaag",
@@ -754,7 +808,9 @@
       "createError": "Sleutel aanmaken mislukt.",
       "deleteError": "Sleutel intrekken mislukt.",
       "backupError": "Export downloaden mislukt.",
-      "backupSuccess": "JSON-export gedownload."
+      "backupSuccess": "JSON-export gedownload.",
+      "restoreButton": "Back-up herstellen",
+      "restoreSuccess": "Herstel voltooid: {{services}} dienst(en), {{categories}} categorie(ën)."
     },
     "wip": {
       "moduleTitle": "Module in opbouw",
@@ -926,7 +982,7 @@
         "deleteError": "Periode kon niet worden verwijderd."
       }
     },
-    "dashboardTitle": "Admin Dashboard",
+    "dashboardTitle": "Beheerdersoverzicht",
     "dashboardSub": "Overzicht van de activiteit vandaag",
     "ordersToday": "Bestellingen vandaag",
     "filterAll": "Alle",
@@ -960,7 +1016,8 @@
       "stateRead": "Gelezen",
       "empty": "Nog geen meldingen.",
       "loading": "Meldingen laden…",
-      "error": "Meldingen zijn momenteel niet beschikbaar."
+      "error": "Meldingen zijn momenteel niet beschikbaar.",
+      "unread": "{{count}} ongelezen"
     },
     "orderScanner": {
       "openButton": "Bestelling scannen",
@@ -1082,6 +1139,18 @@
     },
     "agoMin": "{{count}} min geleden",
     "agoHour": "{{count}}u geleden",
+    "customerDirectory": {
+      "title": "Klantenlijst",
+      "subtitle": "Contactgegevens van klanten, alleen-lezen.",
+      "searchPlaceholder": "Zoeken (klantnr., naam, e-mail, adres)",
+      "clearSearch": "Zoekopdracht wissen",
+      "loadError": "Laden mislukt.",
+      "colName": "Naam",
+      "colEmail": "E-mail",
+      "colPhone": "Telefoon",
+      "colAddress": "Adres",
+      "resultCount": "{{count}} resultaat(en)"
+    },
     "userManagement": {
       "statusActive": "Actief",
       "statusInactive": "Inactief",
@@ -1095,12 +1164,6 @@
       "createConfirm": "Account aanmaken",
       "createSuccess": "Account aangemaakt. Er is een e-mail voor het instellen van het wachtwoord verzonden.",
       "createError": "Kan het account niet aanmaken.",
-      "editAria": "Account bewerken",
-      "editTitle": "Account bewerken",
-      "editDescription": "Naam, telefoon en taal bijwerken.",
-      "editConfirm": "Opslaan",
-      "editSuccess": "Account bijgewerkt.",
-      "editError": "Kan het account niet bijwerken.",
       "resetAria": "Wachtwoord opnieuw instellen",
       "resetTitle": "Wachtwoord opnieuw instellen",
       "resetDescription": "Een reset-e-mail sturen naar {{name}} ({{email}})? De gebruiker kiest een nieuw wachtwoord.",
@@ -1110,9 +1173,7 @@
       "firstName": "Voornaam",
       "lastName": "Achternaam",
       "email": "E-mail",
-      "phoneOptional": "Telefoon (optioneel)",
       "language": "Taal",
-      "emailReadonly": "E-mail kan niet worden gewijzigd (aanmeldingsidentificatie).",
       "passwordEmailHint": "De beheerder stelt geen wachtwoord in: de klant kiest er een via een beveiligde e-mail.",
       "cancel": "Annuleren",
       "errRequired": "Dit veld is verplicht.",
@@ -1125,7 +1186,15 @@
       "subRoleLabel": "Subrol",
       "subRolePlaceholder": "Kies een subrol",
       "subRole_RECEPTION": "Receptie",
-      "subRole_LIVRAISON": "Levering"
+      "subRole_LIVRAISON": "Levering",
+      "colUser": "Gebruiker",
+      "title": "Gebruikersbeheer",
+      "subtitle": "Beheer gebruikersaccounts en hun toegang.",
+      "searchPlaceholder": "Zoeken (klantnr., naam, e-mail)",
+      "deactivate": "Deactiveren",
+      "loadError": "Gebruikers laden mislukt.",
+      "archiveError": "Archiveren mislukt.",
+      "restoreError": "Herstellen mislukt."
     },
     "contacts": {
       "title": "Contactberichten",

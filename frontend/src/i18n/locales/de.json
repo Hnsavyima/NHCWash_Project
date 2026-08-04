@@ -76,7 +76,9 @@
     "hideDialogDesc": "Die Bewertung ist nicht mehr öffentlich sichtbar. Sie können einen (internen) Grund angeben.",
     "hideReasonOptional": "Grund (optional)",
     "cancel": "Abbrechen",
-    "confirmHide": "Ausblenden"
+    "confirmHide": "Ausblenden",
+    "countLabel": "{{count}} Bewertung(en)",
+    "starsCount": "{{count}} Sterne"
   },
   "nav": {
     "services": "Leistungen",
@@ -85,6 +87,9 @@
     "register": "Registrieren",
     "logout": "Abmelden",
     "myProfile": "Mein Profil",
+    "publicSite": "Öffentliche Website ansehen",
+    "openMenu": "Menü öffnen",
+    "menu": "Navigationsmenü",
     "accountMenu": "Kontomenü",
     "home": "Startseite",
     "about": "Über uns",
@@ -93,7 +98,8 @@
   "seo": {
     "landing": {
       "title": "NHCWash — Wäscherei und chemische Reinigung zu Hause | Brüssel",
-      "description": "Reinigung online bestellen: Abholung, professionelle Reinigung und Lieferung. Einfacher Wäscheservice in Brüssel."
+      "description": "Reinigung online bestellen: Abholung, professionelle Reinigung und Lieferung. Einfacher Wäscheservice in Brüssel.",
+      "manageCookies": "Lokaler Speicher"
     },
     "services": {
       "title": "Wäscherei- und Reinigungsservices | NHCWash",
@@ -130,11 +136,11 @@
       "title": "Impressum & rechtliche Hinweise",
       "intro": "Die nachstehenden Angaben identifizieren den Betreiber dieser Website und die Kontaktmöglichkeiten gemäß den geltenden gesetzlichen Vorgaben.",
       "publisherTitle": "Anbieter",
-      "publisherBody": "Diese Website und die Leistungen von {{companyName}} werden von {{companyName}}, einem Anbieter für Wäscheservice und chemische Reinigung mit Abholung, bereitgestellt. Adresse: {{address}}.",
+      "publisherBody": "Diese Website wird von Hervé Nsavyimana als Privatperson im Rahmen einer Abschlussarbeit herausgegeben und betrieben. NHCWash ist keine eingetragene Gesellschaft: Es handelt sich nicht um ein eingetragenes Handelsunternehmen, und es wurde bislang weder eine Unternehmensnummer (ZDU) noch eine USt-IdNr. zugeteilt. Verantwortlich für die Veröffentlichung: Hervé Nsavyimana.",
       "contactTitle": "Kontakt",
       "contactBody": "Bei Fragen zur Website oder zu unseren Leistungen nutzen Sie bitte das Kontaktformular, schreiben Sie an {{supportEmail}} oder verwenden Sie {{contactEmail}}.",
       "hostingTitle": "Hosting",
-      "hostingBody": "Anwendungsinfrastruktur und Daten werden gemäß den Vorgaben des für die Produktion eingesetzten Hosting-Anbieters betrieben. Für technische Anfragen zum Hosting wenden Sie sich bitte über die oben genannten Kanäle an {{companyName}}.",
+      "hostingBody": "Amazon Web Services (AWS), Region eu-west-3 (Paris, Frankreich). Server und Datenbank befinden sich innerhalb der Europäischen Union.",
       "ipTitle": "Geistiges Eigentum",
       "ipBody": "Alle Inhalte auf dieser Website (Texte, Code, visuelle Identität) sind Eigentum von NHCWash, sofern nicht anders angegeben, und dürfen ohne vorherige Genehmigung nicht vervielfältigt werden. Die verwendeten Symbole stammen aus der freien Bibliothek Lucide (MIT-Lizenz). Das Hauptbild der Startseite ist ein lizenzfreies Bild."
     },
@@ -147,20 +153,56 @@
       "paymentsBody": "Kartendaten und Online-Zahlungen werden ausschließlich über Stripe, einen zertifizierten Zahlungsdienstleister, abgewickelt. {{companyName}} speichert keine vollständigen Kartennummern auf eigenen Servern. Die Verarbeitung erfolgt zur Vertragserfüllung und aus rechtlichen Gründen; Einzelheiten finden Sie in der Datenschutzerklärung von Stripe.",
       "stripeGdpr": "Die Nutzung von Stripe unterstützt die DSGVO-Konformität: sensible Zahlungsdaten werden bei {{companyName}} minimiert, Transaktionen werden durch einen spezialisierten Anbieter abgesichert.",
       "cookiesTitle": "Cookies und lokaler Speicher",
-      "cookiesIntro": "Die folgende Tabelle fasst die auf Ihrem Gerät gespeicherten Elemente, ihren Zweck und ihre Aufbewahrungsdauer zusammen.",
+      "cookiesIntro": "Diese Website setzt keinerlei Cookies. Sie enthält keine Reichweitenmessung, keine statistische Analyse und kein Werbenetzwerk: kein Google Analytics, keinen Werbe-Pixel, keinen Verhaltenstracker. Schriftarten werden von unseren eigenen Servern ausgeliefert und lösen keine Anfrage an Dritte aus. Die Anwendung speichert jedoch fünf Einträge im lokalen Speicher Ihres Browsers:",
       "cookiesColItem": "Gespeichertes Element",
       "cookiesColPurpose": "Zweck",
       "cookiesColDuration": "Dauer",
-      "cookiesTokenItem": "Anmelde-Token",
+      "cookiesTokenItem": "nhcwash_token",
       "cookiesTokenPurpose": "Ihre Sitzung angemeldet halten",
-      "cookiesTokenDuration": "Dauer der Sitzung",
-      "cookiesLangItem": "Sprachpräferenz",
+      "cookiesTokenDuration": "bis zur Abmeldung oder manuellem Löschen",
+      "cookiesLangItem": "i18nextLng",
       "cookiesLangPurpose": "Die gewählte Sprache speichern",
-      "cookiesLangDuration": "12 Monate",
-      "cookiesConsentItem": "Cookie-Zustimmung",
+      "cookiesLangDuration": "bis zur Abmeldung oder manuellem Löschen",
+      "cookiesConsentItem": "nhcwash_cookie_consent",
       "cookiesConsentPurpose": "Ihre Wahl bezüglich dieses Banners speichern",
-      "cookiesConsentDuration": "12 Monate",
-      "cookiesNote": "Diese Website verwendet keine Werbe-Cookies oder Tracker von Drittanbietern."
+      "cookiesConsentDuration": "bis zur Abmeldung oder manuellem Löschen",
+      "cookiesNote": "Keiner dieser Einträge ist ein Cookie: Sie werden nicht automatisch mit Anfragen gesendet und ermöglichen kein seitenübergreifendes Tracking.",
+      "controllerTitle": "Verantwortlicher",
+      "controllerBody": "Hervé Nsavyimana, der diese Website als Privatperson im Rahmen einer Abschlussarbeit betreibt (siehe Impressum). NHCWash ist keine eingetragene Gesellschaft: keine Unternehmensnummer (ZDU) und keine USt-IdNr. Kontakt: {{contactEmail}}.",
+      "hostingTitle": "Verarbeitungsort",
+      "hostingBody": "Die Anwendungsserver und die Datenbank werden bei Amazon Web Services (AWS) in der Region eu-west-3 (Paris, Frankreich) innerhalb der Europäischen Union gehostet. Das Hosting selbst bedingt keine Übermittlung außerhalb der EU.",
+      "recipientsTitle": "Empfänger und Auftragsverarbeiter",
+      "recipientsIntro": "Vier Empfänger, und keine weiteren:",
+      "recipientsColName": "Empfänger",
+      "recipientsColRole": "Rolle",
+      "recipientsColData": "Übermittelte Daten",
+      "recipientsColEntity": "Vertragspartner und Standort",
+      "recAwsName": "Amazon Web Services",
+      "recAwsRole": "Anwendungs- und Datenbank-Hosting",
+      "recAwsData": "sämtliche Dienstdaten",
+      "recAwsEntity": "EU — Region eu-west-3 (Paris, Frankreich)",
+      "recStripeName": "Stripe",
+      "recStripeRole": "Online-Zahlung (serverseitiges Checkout, signaturgeprüfter Webhook)",
+      "recStripeData": "Betrag, Bestellreferenz; Kartendaten werden direkt bei Stripe eingegeben",
+      "recStripeEntity": "Stripe Payments Europe, Limited (Irland), Vertragspartner für den EWR; die Hauptniederlassung von Stripe in Europa im Sinne der DSGVO ist Stripe Technology Company, Limited (Irland).",
+      "recGoogleName": "Google (Gmail SMTP)",
+      "recGoogleRole": "Versand transaktionaler E-Mails",
+      "recGoogleData": "E-Mail-Adresse des Empfängers und Nachrichteninhalt",
+      "recGoogleEntity": "Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland",
+      "recQrName": "goQR.me (api.qrserver.com)",
+      "recQrRole": "Erzeugung des QR-Code-Bildes der Bestellung",
+      "recQrData": "die Bestellreferenz und die IP-Adresse des Anfragenden",
+      "recQrEntity": "außerhalb der EU",
+      "recipientsSccNote": "Stripe und Google schließen Verträge über in Irland ansässige Gesellschaften innerhalb der Europäischen Union. Standardvertragsklauseln regeln gegebenenfalls Weiterübermittlungen, die diese Anbieter im Rahmen ihrer eigenen Verarbeitung in Drittländer vornehmen.",
+      "qrTitle": "Hinweis zu goQR.me",
+      "qrBody": "Das QR-Code-Bild wird nicht von unseren Servern erzeugt, sondern bei einem externen Dienst angefordert. Dies geschieht zu zwei Zeitpunkten: (1) wenn Sie die Detailseite einer vor Ort zahlbaren Bestellung öffnen, lädt Ihr Browser das Bild von api.qrserver.com; (2) wenn Ihr E-Mail-Programm die Bilder einer transaktionalen E-Mail mit diesem QR-Code anzeigt. In beiden Fällen werden die Bestellreferenz und die IP-Adresse des ladenden Geräts an diesen Anbieter übermittelt. Rechtsgrundlage: Vertragserfüllung — der QR-Code identifiziert die Bestellung bei der Zahlung am Schalter — nicht Einwilligung. Die lokale Erzeugung dieser Codes, die diese Übermittlung entfallen ließe, ist für eine spätere Anpassung vorgesehen.",
+      "storageNoExpiry": "Für diese Einträge ist kein Ablaufdatum gesetzt: Sie bleiben bestehen, bis Sie sich abmelden oder den Speicher Ihres Browsers leeren. Sie verbleiben auf Ihrem Gerät und werden an keinen Dritten übermittelt.",
+      "cookiesEmailItem": "nhcwash_email",
+      "cookiesEmailPurpose": "angemeldetes Konto in der Oberfläche anzeigen",
+      "cookiesRolesItem": "nhcwash_roles",
+      "cookiesRolesPurpose": "Oberfläche an Ihre Rechte anpassen (Kunde, Personal)",
+      "cookiesEmailDuration": "bis zur Abmeldung oder manuellem Löschen",
+      "cookiesRolesDuration": "bis zur Abmeldung oder manuellem Löschen"
     },
     "gdpr": {
       "title": "Schutz personenbezogener Daten (DSGVO)",
@@ -174,12 +216,16 @@
       "supervisoryTitle": "Aufsichtsbehörde",
       "supervisoryBody": "Wenn Sie der Ansicht sind, dass Ihre Rechte nicht gewahrt werden, können Sie eine Beschwerde bei der Datenschutzbehörde (Autorité de protection des données, APD), rue de la Presse 35, 1000 Brüssel — contact@apd-gba.be — autoriteprotectiondonnees.be einreichen.",
       "retentionTitle": "Aufbewahrungsfristen",
-      "retentionBody": "Ihre Profil- und Kontodaten werden für die gesamte Dauer der Nutzung Ihres Kontos aufbewahrt. Die Rechnungs- und Zahlungsdaten werden gemäß den belgischen buchhalterischen und steuerlichen gesetzlichen Verpflichtungen 7 Jahre aufbewahrt. Über das Kontaktformular gesendete Nachrichten werden bei fehlender weiterer Bearbeitung höchstens 12 Monate aufbewahrt.",
+      "retentionBody": "Ihre Profil- und Kontodaten werden für die Dauer des Kontos gespeichert. Rechnungen und Zahlungsbelege werden ohne festgelegte Dauer aufbewahrt: Eine automatische Löschung ist bislang nicht implementiert. Sie bleiben in Ihrem Kundenbereich verfügbar, solange der Dienst betrieben wird. Da die Tätigkeit nicht eingetragen ist, gilt derzeit keine gesetzliche buchhalterische Aufbewahrungspflicht; sobald dies der Fall ist, wird die entsprechende gesetzliche Frist angewandt und diese Seite aktualisiert.",
       "otherRightsTitle": "Ihre weiteren Rechte",
       "otherRightsBody": "Neben dem oben beschriebenen Recht auf Auskunft, Berichtigung und Löschung verfügen Sie auch über ein Recht auf Datenübertragbarkeit (Sie können alle Ihre Daten aus Ihrem Profil herunterladen), ein Widerspruchsrecht und ein Recht auf Einschränkung der Verarbeitung. Diese beiden letztgenannten Rechte können durch direkte Kontaktaufnahme mit uns ausgeübt werden.",
       "transfersTitle": "Datenübermittlungen",
-      "transfersBody": "Die Zahlungsabwicklung wird Stripe anvertraut, das Daten außerhalb der Europäischen Union im Rahmen anerkannter Garantien (Standardvertragsklauseln) verarbeiten kann. Der Versand unserer E-Mails erfolgt über die Messaging-Dienste von Google, die ebenfalls durch einen auf europäischer Ebene anerkannten Übermittlungsrahmen abgedeckt sind.",
-      "outro": "Zur Ausübung Ihrer Rechte kontaktieren Sie uns über das Kontaktformular oder schreiben Sie an {{supportEmail}} ({{companyName}}). Wir antworten innerhalb der in der DSGVO vorgesehenen Fristen."
+      "transfersBody": "Das Hosting erfolgt innerhalb der Europäischen Union (AWS, Region eu-west-3, Paris). Stripe und Google schließen Verträge über irische Gesellschaften, ebenfalls innerhalb der Europäischen Union; Standardvertragsklauseln regeln etwaige Weiterübermittlungen in Drittländer. Die Erzeugung der QR-Code-Bilder ist goQR.me übertragen, das außerhalb der Europäischen Union ansässig ist: Einzelheiten siehe Datenschutzerklärung.",
+      "outro": "Zur Ausübung Ihrer Rechte kontaktieren Sie uns über das Kontaktformular oder schreiben Sie an {{supportEmail}} ({{companyName}}). Wir antworten innerhalb der in der DSGVO vorgesehenen Fristen.",
+      "backupsTitle": "Sicherungen",
+      "backupsBody": "Jede Nacht um 3 Uhr wird eine vollständige Sicherung der Datenbank erstellt und 7 Tage lang aufbewahrt, bevor sie automatisch vernichtet wird. Nach einem Löschantrag können Ihre Daten daher bis zu 7 Tage in diesen Sicherungen fortbestehen, bevor sie endgültig verschwinden. Diese Sicherungen dienen ausschließlich der Wiederherstellung nach einem Zwischenfall und werden nie zu anderen Zwecken verwendet.",
+      "dpoTitle": "Datenschutzbeauftragter",
+      "dpoBody": "Es ist kein Datenschutzbeauftragter benannt: Der Verantwortliche ist keine Behörde, führt keine umfangreiche regelmäßige und systematische Überwachung durch und verarbeitet keine besonderen Kategorien personenbezogener Daten in großem Umfang — keine der drei Voraussetzungen des Artikels 37 DSGVO ist erfüllt."
     }
   },
   "cgv": {
@@ -206,7 +252,11 @@
     "art10Title": "Artikel 10 — Anwendbares Recht und Gerichtsstand",
     "art10Body": "Diese Bedingungen unterliegen dem belgischen Recht. Für jeden Streit über ihre Auslegung oder Erfüllung sind ausschließlich die Gerichte des Gerichtsbezirks Brüssel zuständig.",
     "art11Title": "Artikel 11 — Änderung der Bedingungen",
-    "art11Body": "NHCWash behält sich das Recht vor, diese Allgemeinen Geschäftsbedingungen jederzeit zu ändern. Es gelten die zum Zeitpunkt der Bestellung gültigen Bedingungen."
+    "art11Body": "NHCWash behält sich das Recht vor, diese Allgemeinen Geschäftsbedingungen jederzeit zu ändern. Es gelten die zum Zeitpunkt der Bestellung gültigen Bedingungen.",
+    "publisherTitle": "Herausgeber",
+    "publisherBody": "Diese Bedingungen werden von einem nicht eingetragenen Einzelherausgeber im Rahmen einer Abschlussarbeit angeboten (siehe Impressum). Bislang wurde weder eine Unternehmens- noch eine Umsatzsteuernummer zugeteilt.",
+    "dataTitle": "Zahlung und personenbezogene Daten",
+    "dataBody": "Die Online-Zahlung wird von Stripe abgewickelt; NHCWash hat zu keinem Zeitpunkt Zugriff auf Ihre Kartendaten. Die Verarbeitung Ihrer personenbezogenen Daten einschließlich der Empfänger Dritter ist in der Datenschutzerklärung beschrieben, der Sie bei der Kontoerstellung gesondert zustimmen."
   },
   "landing": {
     "heroImageAlt": "Saubere Wäsche, ordentlich gefaltet",
@@ -266,7 +316,8 @@
     "priceLabel": "Preis",
     "priceAny": "Alle Preise",
     "priceUpTo": "≤ {{max}} €",
-    "clearFilters": "Filter zurücksetzen"
+    "clearFilters": "Filter zurücksetzen",
+    "loading": "Wird geladen…"
   },
   "auth": {
     "loginTitle": "Anmelden",
@@ -380,7 +431,7 @@
     "viewAll": "Alle anzeigen"
   },
   "sidebar": {
-    "dashboard": "Dashboard",
+    "dashboard": "Übersicht",
     "newOrder": "Neue Bestellung",
     "myOrders": "Meine Bestellungen",
     "invoices": "Rechnungen",
@@ -391,6 +442,7 @@
     "administrationSection": "Verwaltung",
     "orders": "Bestellungen",
     "planning": "Planung",
+    "customerDirectory": "Kundenverzeichnis",
     "users": "Benutzer",
     "servicesPricing": "Leistungen & Preise",
     "timeSlots": "Zeitfenster",
@@ -561,7 +613,9 @@
     "deliveryFeeBanner": "Kostenlose Lieferung ab {{threshold}} € — darunter fällt eine Liefergebühr von {{fee}} € an.",
     "inStoreNoAddress": "Keine Adresse erforderlich — Abgabe und Abholung im Geschäft.",
     "dropoffSlot": "Abgabe-Zeitfenster",
-    "collectionSlot": "Abhol-Zeitfenster"
+    "collectionSlot": "Abhol-Zeitfenster",
+    "addressRequired": "Bitte füllen Sie alle Pflichtfelder aus.",
+    "pickAddress": "Wählen Sie eine Adresse."
   },
   "profile": {
     "title": "Mein Profil",
@@ -617,8 +671,8 @@
     "accountDeletedError": "Kontolöschung fehlgeschlagen."
   },
   "cookies": {
-    "title": "Cookie-Zustimmung",
-    "message": "Diese Website verwendet nur Cookies und lokalen Speicher, die für den Betrieb erforderlich sind (Anmeldesitzung). Keine Werbe-Tracker.",
+    "title": "Lokaler Speicher",
+    "message": "Diese Website setzt keine Cookies. Für den Betrieb speichert sie einige Angaben im lokalen Speicher Ihres Browsers: Ihre Sitzung, Ihre Rechte und Ihre Sprache. Keine Reichweitenmessung, keine Werbung.",
     "learnMore": "Mehr erfahren",
     "accept": "Verstanden"
   },
@@ -649,7 +703,7 @@
   },
   "backoffice": {
     "employee": {
-      "dashboardTitle": "Betriebs-Dashboard",
+      "dashboardTitle": "Betriebsübersicht",
       "dashboardSub": "Die heutige Auslastung auf einen Blick",
       "toProcessToday": "Heute zu bearbeiten",
       "pickupsToday": "Abholungen heute",
@@ -754,7 +808,9 @@
       "createError": "Schlüssel konnte nicht erstellt werden.",
       "deleteError": "Schlüssel konnte nicht widerrufen werden.",
       "backupError": "Export konnte nicht heruntergeladen werden.",
-      "backupSuccess": "JSON-Export heruntergeladen."
+      "backupSuccess": "JSON-Export heruntergeladen.",
+      "restoreButton": "Sicherung wiederherstellen",
+      "restoreSuccess": "Wiederherstellung abgeschlossen: {{services}} Leistung(en), {{categories}} Kategorie(n)."
     },
     "wip": {
       "moduleTitle": "Modul in Entwicklung",
@@ -926,7 +982,7 @@
         "deleteError": "Zeitraum konnte nicht gelöscht werden."
       }
     },
-    "dashboardTitle": "Admin-Dashboard",
+    "dashboardTitle": "Administrator-Übersicht",
     "dashboardSub": "Überblick über die heutige Aktivität",
     "ordersToday": "Bestellungen heute",
     "filterAll": "Alle",
@@ -960,7 +1016,8 @@
       "stateRead": "Gelesen",
       "empty": "Noch keine Benachrichtigungen.",
       "loading": "Benachrichtigungen werden geladen…",
-      "error": "Benachrichtigungen sind derzeit nicht verfügbar."
+      "error": "Benachrichtigungen sind derzeit nicht verfügbar.",
+      "unread": "{{count}} ungelesen"
     },
     "orderScanner": {
       "openButton": "Bestellung scannen",
@@ -1082,6 +1139,18 @@
     },
     "agoMin": "vor {{count}} Min.",
     "agoHour": "vor {{count}} Std.",
+    "customerDirectory": {
+      "title": "Kundenverzeichnis",
+      "subtitle": "Kontaktdaten der Kunden, schreibgeschützt.",
+      "searchPlaceholder": "Suchen (Kundennr., Name, E-Mail, Adresse)",
+      "clearSearch": "Suche löschen",
+      "loadError": "Laden fehlgeschlagen.",
+      "colName": "Name",
+      "colEmail": "E-Mail",
+      "colPhone": "Telefon",
+      "colAddress": "Adresse",
+      "resultCount": "{{count}} Ergebnis(se)"
+    },
     "userManagement": {
       "statusActive": "Aktiv",
       "statusInactive": "Inaktiv",
@@ -1095,12 +1164,6 @@
       "createConfirm": "Konto erstellen",
       "createSuccess": "Konto erstellt. Eine E-Mail zum Einrichten des Passworts wurde gesendet.",
       "createError": "Konto konnte nicht erstellt werden.",
-      "editAria": "Konto bearbeiten",
-      "editTitle": "Konto bearbeiten",
-      "editDescription": "Name, Telefon und Sprache aktualisieren.",
-      "editConfirm": "Speichern",
-      "editSuccess": "Konto aktualisiert.",
-      "editError": "Konto konnte nicht aktualisiert werden.",
       "resetAria": "Passwort zurücksetzen",
       "resetTitle": "Passwort zurücksetzen",
       "resetDescription": "Eine Zurücksetzungs-E-Mail an {{name}} ({{email}}) senden? Der Benutzer wählt ein neues Passwort.",
@@ -1110,9 +1173,7 @@
       "firstName": "Vorname",
       "lastName": "Nachname",
       "email": "E-Mail",
-      "phoneOptional": "Telefon (optional)",
       "language": "Sprache",
-      "emailReadonly": "E-Mail kann nicht geändert werden (Anmeldekennung).",
       "passwordEmailHint": "Der Administrator legt kein Passwort fest: Der Kunde wählt eines über eine sichere E-Mail.",
       "cancel": "Abbrechen",
       "errRequired": "Dieses Feld ist erforderlich.",
@@ -1125,7 +1186,15 @@
       "subRoleLabel": "Unterrolle",
       "subRolePlaceholder": "Unterrolle wählen",
       "subRole_RECEPTION": "Empfang",
-      "subRole_LIVRAISON": "Lieferung"
+      "subRole_LIVRAISON": "Lieferung",
+      "colUser": "Benutzer",
+      "title": "Benutzerverwaltung",
+      "subtitle": "Benutzerkonten und deren Zugriff verwalten.",
+      "searchPlaceholder": "Suchen (Kontonr., Name, E-Mail)",
+      "deactivate": "Deaktivieren",
+      "loadError": "Benutzer konnten nicht geladen werden.",
+      "archiveError": "Archivierung fehlgeschlagen.",
+      "restoreError": "Wiederherstellung fehlgeschlagen."
     },
     "contacts": {
       "title": "Kontaktnachrichten",

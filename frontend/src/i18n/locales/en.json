@@ -76,7 +76,9 @@
     "hideDialogDesc": "The review will no longer be publicly visible. You may add an (internal) reason.",
     "hideReasonOptional": "Reason (optional)",
     "cancel": "Cancel",
-    "confirmHide": "Hide"
+    "confirmHide": "Hide",
+    "countLabel": "{{count}} review(s)",
+    "starsCount": "{{count}} stars"
   },
   "nav": {
     "services": "Services",
@@ -85,6 +87,9 @@
     "register": "Sign up",
     "logout": "Log out",
     "myProfile": "My profile",
+    "publicSite": "View public site",
+    "openMenu": "Open menu",
+    "menu": "Navigation menu",
     "accountMenu": "Account menu",
     "home": "Home",
     "about": "About",
@@ -93,12 +98,13 @@
   "seo": {
     "landing": {
       "title": "NHCWash — Laundry & dry cleaning at home | Brussels",
-      "description": "Book dry cleaning online: pickup, professional cleaning, and delivery. Simple laundry service in Brussels."
+      "description": "Book dry cleaning online: pickup, professional cleaning, and delivery. Simple laundry service in Brussels.",
+      "manageCookies": "Local storage"
     },
     "services": {
       "title": "Laundry & dry cleaning services | NHCWash",
       "description": "Explore our per-piece services: shirts, bedding, stain removal, and more. Clear pricing and online booking."
-    },
+  },
     "contact": {
       "title": "Contact | NHCWash",
       "description": "Questions or feedback? Reach the NHCWash team — we reply as soon as we can."
@@ -130,11 +136,11 @@
       "title": "Legal notices",
       "intro": "The information below identifies the publisher of this website and how to contact the team, as required by applicable law.",
       "publisherTitle": "Publisher",
-      "publisherBody": "This website and {{companyName}} services are published by {{companyName}}, an at-home laundry and dry-cleaning business. Address: {{address}}.",
+      "publisherBody": "This site is published and operated as an individual by Hervé Nsavyimana, as part of a final-year academic project. NHCWash is not a registered company: it is not an incorporated commercial undertaking, and no company number (CBE) or VAT number has been assigned to it to date. Publication director: Hervé Nsavyimana.",
       "contactTitle": "Contact",
       "contactBody": "For any question about the website or our services, please use the contact form, write to {{supportEmail}}, or use {{contactEmail}}.",
       "hostingTitle": "Hosting",
-      "hostingBody": "Application infrastructure and data are hosted according to the practices of the hosting provider used for production. For hosting-related technical requests, please contact {{companyName}} through the channels mentioned above.",
+      "hostingBody": "Amazon Web Services (AWS), region eu-west-3 (Paris, France). The servers and database are located within the European Union.",
       "ipTitle": "Intellectual property",
       "ipBody": "All content on this site (texts, code, visual identity) is the property of NHCWash, unless stated otherwise, and may not be reproduced without prior authorisation. The icons used come from the free Lucide library (MIT licence). The main visual on the homepage is a royalty-free image."
     },
@@ -147,20 +153,56 @@
       "paymentsBody": "Card data and online payments are handled exclusively by Stripe, a certified payment provider. {{companyName}} does not store your full card numbers on its own servers. This processing is based on contract performance and legal obligations; further details are available in Stripe's privacy policy.",
       "stripeGdpr": "Using Stripe supports GDPR compliance: sensitive payment data is minimised on {{companyName}} systems and transactions are secured by a specialised provider.",
       "cookiesTitle": "Cookies and local storage",
-      "cookiesIntro": "The table below summarises the items stored on your device, their purpose and their retention period.",
+      "cookiesIntro": "This site sets no cookies of any kind. It includes no audience measurement, no statistical analytics and no advertising network: no Google Analytics, no advertising pixel, no behavioural tracker. Fonts are served from our own servers and generate no third-party request. The application does however keep five items in your browser's local storage:",
       "cookiesColItem": "Stored item",
       "cookiesColPurpose": "Purpose",
       "cookiesColDuration": "Duration",
-      "cookiesTokenItem": "Login token",
+      "cookiesTokenItem": "nhcwash_token",
       "cookiesTokenPurpose": "Keep your session logged in",
-      "cookiesTokenDuration": "Session duration",
-      "cookiesLangItem": "Language preference",
+      "cookiesTokenDuration": "until logout or manual clearing",
+      "cookiesLangItem": "i18nextLng",
       "cookiesLangPurpose": "Remember your chosen language",
-      "cookiesLangDuration": "12 months",
-      "cookiesConsentItem": "Cookie consent",
+      "cookiesLangDuration": "until logout or manual clearing",
+      "cookiesConsentItem": "nhcwash_cookie_consent",
       "cookiesConsentPurpose": "Remember your choice regarding this banner",
-      "cookiesConsentDuration": "12 months",
-      "cookiesNote": "This site does not use any advertising cookies or third-party trackers."
+      "cookiesConsentDuration": "until logout or manual clearing",
+      "cookiesNote": "None of these items is a cookie: they are not sent automatically with requests and enable no cross-site tracking.",
+      "controllerTitle": "Data controller",
+      "controllerBody": "Hervé Nsavyimana, operating this site as an individual as part of a final-year academic project (see legal notice). NHCWash is not a registered company: no company number (CBE) and no VAT number. Contact: {{contactEmail}}.",
+      "hostingTitle": "Processing location",
+      "hostingBody": "The application servers and database are hosted by Amazon Web Services (AWS), region eu-west-3 (Paris, France), within the European Union. Hosting itself involves no transfer outside the EU.",
+      "recipientsTitle": "Recipients and processors",
+      "recipientsIntro": "Four recipients, and no others:",
+      "recipientsColName": "Recipient",
+      "recipientsColRole": "Role",
+      "recipientsColData": "Data transmitted",
+      "recipientsColEntity": "Contracting entity and location",
+      "recAwsName": "Amazon Web Services",
+      "recAwsRole": "application and database hosting",
+      "recAwsData": "all service data",
+      "recAwsEntity": "EU — region eu-west-3 (Paris, France)",
+      "recStripeName": "Stripe",
+      "recStripeRole": "online payment (server-side Checkout, signature-verified webhook)",
+      "recStripeData": "amount, order reference; card details are entered directly with Stripe",
+      "recStripeEntity": "Stripe Payments Europe, Limited (Ireland), the EEA contracting entity; Stripe's main establishment in Europe under the GDPR is Stripe Technology Company, Limited (Ireland).",
+      "recGoogleName": "Google (Gmail SMTP)",
+      "recGoogleRole": "delivery of transactional emails",
+      "recGoogleData": "recipient email address and message content",
+      "recGoogleEntity": "Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland",
+      "recQrName": "goQR.me (api.qrserver.com)",
+      "recQrRole": "generation of the order QR code image",
+      "recQrData": "the order reference and the requester's IP address",
+      "recQrEntity": "outside the EU",
+      "recipientsSccNote": "Stripe and Google contract through entities established in Ireland, within the European Union. Standard contractual clauses cover, where applicable, onward transfers these providers make to third countries as part of their own processing.",
+      "qrTitle": "Note on goQR.me",
+      "qrBody": "The QR code image is not produced by our servers: it is requested from an external service. This request happens at two moments: (1) when you open the detail page of an order payable on site, your browser loads the image from api.qrserver.com; (2) when your mail client displays the images of a transactional email containing that QR code. In both cases the order reference and the IP address of the device loading the image are transmitted to that provider. Legal basis: performance of the contract — the QR code identifies the order at counter payment — not consent. Generating these codes locally, which would remove this transfer, is planned in a future change.",
+      "storageNoExpiry": "No expiry date is set on these items: they persist until you log out or until you clear your browser storage. They stay on your device and are never transmitted to any third party.",
+      "cookiesEmailItem": "nhcwash_email",
+      "cookiesEmailPurpose": "show the signed-in account in the interface",
+      "cookiesRolesItem": "nhcwash_roles",
+      "cookiesRolesPurpose": "adapt the interface to your permissions (customer, staff)",
+      "cookiesEmailDuration": "until logout or manual clearing",
+      "cookiesRolesDuration": "until logout or manual clearing"
     },
     "gdpr": {
       "title": "Personal data protection (GDPR)",
@@ -174,12 +216,16 @@
       "supervisoryTitle": "Supervisory authority",
       "supervisoryBody": "If you believe your rights are not being respected, you may lodge a complaint with the Data Protection Authority (Autorité de protection des données, APD), rue de la Presse 35, 1000 Brussels — contact@apd-gba.be — autoriteprotectiondonnees.be.",
       "retentionTitle": "Retention periods",
-      "retentionBody": "Your profile and account data are kept for the entire duration of use of your account. Billing and payment data are kept for 7 years, in accordance with Belgian accounting and tax legal obligations. Messages sent via the contact form are kept for a maximum of 12 months where no follow-up is given.",
+      "retentionBody": "Your profile and account data are kept for the lifetime of the account. Invoices and payment records are kept with no predetermined duration: no automatic deletion is implemented to date. They remain available from your customer area for as long as the service is operated. As the activity is not registered, no legal accounting retention obligation currently applies to it; once it is registered, the corresponding statutory period will be applied and this page updated.",
       "otherRightsTitle": "Your other rights",
       "otherRightsBody": "In addition to the access, rectification and erasure rights described above, you also have a right to data portability (you can download all of your data from your profile), a right to object and a right to restriction of processing. These last two rights may be exercised by contacting us directly.",
       "transfersTitle": "Data transfers",
-      "transfersBody": "Payment processing is entrusted to Stripe, which may process data outside the European Union under recognised safeguards (standard contractual clauses). The sending of our emails goes through Google's messaging services, also covered by a transfer framework recognised at European level.",
-      "outro": "To exercise your rights, contact us via the contact form or write to {{supportEmail}} ({{companyName}}). We will respond within the time limits set by the GDPR."
+      "transfersBody": "Hosting takes place within the European Union (AWS, region eu-west-3, Paris). Stripe and Google contract through Irish entities, also within the European Union; standard contractual clauses cover any onward transfers they make to third countries. QR code image generation is entrusted to goQR.me, established outside the European Union: see the details in the privacy policy.",
+      "outro": "To exercise your rights, contact us via the contact form or write to {{supportEmail}} ({{companyName}}). We will respond within the time limits set by the GDPR.",
+      "backupsTitle": "Backups",
+      "backupsBody": "A full database backup is taken every night at 3 a.m. and kept for 7 days before automatic destruction. As a result, after a deletion request your data may persist for up to 7 days in those backups before final disappearance. These backups are used solely for restoration after an incident and are never used for any other purpose.",
+      "dpoTitle": "Data protection officer",
+      "dpoBody": "No data protection officer is appointed: the controller is not a public authority, does not carry out large-scale regular and systematic monitoring, and does not process special categories of data on a large scale — none of the three conditions of Article 37 GDPR is met."
     }
   },
   "cgv": {
@@ -206,7 +252,11 @@
     "art10Title": "Article 10 — Applicable law and jurisdiction",
     "art10Body": "These terms are governed by Belgian law. Any dispute relating to their interpretation or performance falls within the exclusive jurisdiction of the courts of the judicial district of Brussels.",
     "art11Title": "Article 11 — Amendment of the terms",
-    "art11Body": "NHCWash reserves the right to amend these general terms and conditions at any time. The applicable terms are those in force at the time of the order."
+    "art11Body": "NHCWash reserves the right to amend these general terms and conditions at any time. The applicable terms are those in force at the time of the order.",
+    "publisherTitle": "Publisher",
+    "publisherBody": "These terms are offered by an unregistered individual publisher, as part of a final-year academic project (see legal notice). No company or VAT number has been assigned to date.",
+    "dataTitle": "Payment and personal data",
+    "dataBody": "Online payment is operated by Stripe; NHCWash never has access to your card details. The processing of your personal data, including third-party recipients, is described in the privacy policy, which you accept separately when creating your account."
   },
   "landing": {
     "heroImageAlt": "Clean laundry, neatly folded",
@@ -266,7 +316,8 @@
     "priceLabel": "Price",
     "priceAny": "Any price",
     "priceUpTo": "≤ {{max}} €",
-    "clearFilters": "Clear filters"
+    "clearFilters": "Clear filters",
+    "loading": "Loading…"
   },
   "auth": {
     "loginTitle": "Log in",
@@ -391,6 +442,7 @@
     "administrationSection": "Administration",
     "orders": "Orders",
     "planning": "Planning",
+    "customerDirectory": "Customer directory",
     "users": "Users",
     "servicesPricing": "Services & pricing",
     "timeSlots": "Time slots",
@@ -561,7 +613,9 @@
     "deliveryFeeBanner": "Free delivery from {{threshold}} € — below that, a {{fee}} € delivery fee applies.",
     "inStoreNoAddress": "No address required — drop-off and pick-up in store.",
     "dropoffSlot": "Drop-off slot",
-    "collectionSlot": "Pick-up slot"
+    "collectionSlot": "Pick-up slot",
+    "addressRequired": "Please fill in all required fields.",
+    "pickAddress": "Choose an address."
   },
   "profile": {
     "title": "My profile",
@@ -617,8 +671,8 @@
     "accountDeletedError": "Account deletion failed."
   },
   "cookies": {
-    "title": "Cookie consent",
-    "message": "This site only uses cookies and local storage required for it to work (login session). No advertising trackers.",
+    "title": "Local storage",
+    "message": "This site sets no cookies. To work, it keeps a few items in your browser's local storage: your session, your permissions and your language. No audience measurement, no advertising.",
     "learnMore": "Learn more",
     "accept": "Got it"
   },
@@ -754,7 +808,9 @@
       "createError": "Could not create the key.",
       "deleteError": "Could not revoke the key.",
       "backupError": "Could not download the export.",
-      "backupSuccess": "JSON export downloaded."
+      "backupSuccess": "JSON export downloaded.",
+      "restoreButton": "Restore a backup",
+      "restoreSuccess": "Restore complete: {{services}} service(s), {{categories}} category/ies."
     },
     "wip": {
       "moduleTitle": "Module under construction",
@@ -926,7 +982,7 @@
         "deleteError": "Could not delete the period."
       }
     },
-    "dashboardTitle": "Admin Dashboard",
+    "dashboardTitle": "Admin dashboard",
     "dashboardSub": "Overview of today's activity",
     "ordersToday": "Orders today",
     "filterAll": "All",
@@ -960,7 +1016,8 @@
       "stateRead": "Read",
       "empty": "No notifications yet.",
       "loading": "Loading notifications…",
-      "error": "Notifications are unavailable right now."
+      "error": "Notifications are unavailable right now.",
+      "unread": "{{count}} unread"
     },
     "orderScanner": {
       "openButton": "Scan an order",
@@ -1082,6 +1139,18 @@
     },
     "agoMin": "{{count}} min ago",
     "agoHour": "{{count}}h ago",
+    "customerDirectory": {
+      "title": "Customer directory",
+      "subtitle": "Customer contact details, read-only.",
+      "searchPlaceholder": "Search (account no., name, email, address)",
+      "clearSearch": "Clear search",
+      "loadError": "Could not load.",
+      "colName": "Name",
+      "colEmail": "Email",
+      "colPhone": "Phone",
+      "colAddress": "Address",
+      "resultCount": "{{count}} result(s)"
+    },
     "userManagement": {
       "statusActive": "Active",
       "statusInactive": "Inactive",
@@ -1095,12 +1164,6 @@
       "createConfirm": "Create account",
       "createSuccess": "Account created. A password-setup email has been sent.",
       "createError": "Could not create the account.",
-      "editAria": "Edit account",
-      "editTitle": "Edit account",
-      "editDescription": "Update name, phone and language.",
-      "editConfirm": "Save",
-      "editSuccess": "Account updated.",
-      "editError": "Could not update the account.",
       "resetAria": "Reset password",
       "resetTitle": "Reset password",
       "resetDescription": "Send a reset email to {{name}} ({{email}})? The user will choose a new password.",
@@ -1110,9 +1173,7 @@
       "firstName": "First name",
       "lastName": "Last name",
       "email": "Email",
-      "phoneOptional": "Phone (optional)",
       "language": "Language",
-      "emailReadonly": "Email cannot be changed (login identifier).",
       "passwordEmailHint": "No password is set by the admin: the client chooses one via a secure email.",
       "cancel": "Cancel",
       "errRequired": "This field is required.",
@@ -1125,7 +1186,15 @@
       "subRoleLabel": "Sub-role",
       "subRolePlaceholder": "Choose a sub-role",
       "subRole_RECEPTION": "Reception",
-      "subRole_LIVRAISON": "Delivery"
+      "subRole_LIVRAISON": "Delivery",
+      "colUser": "User",
+      "title": "User management",
+      "subtitle": "Manage user accounts and their access.",
+      "searchPlaceholder": "Search (account no., name, email)",
+      "deactivate": "Deactivate",
+      "loadError": "Could not load users.",
+      "archiveError": "Could not archive.",
+      "restoreError": "Could not restore."
     },
     "contacts": {
       "title": "Contact messages",
