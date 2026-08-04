@@ -23,7 +23,6 @@ import static org.mockito.Mockito.mock;
 
 import com.nhcwash.backend.models.constants.RoleNames;
 import com.nhcwash.backend.models.dtos.AdminCreateUserDTO;
-import com.nhcwash.backend.models.dtos.AdminUpdateUserDTO;
 import com.nhcwash.backend.models.entities.Role;
 import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.repositories.RoleRepository;
@@ -160,29 +159,6 @@ class UserServiceAdminTest {
 
         assertThat(created.getRole().getName()).isEqualTo(RoleNames.CLIENT);
         assertThat(created.getSubRole()).isNull();
-    }
-
-    @Test
-    void adminUpdate_changesEditableFields() {
-        User existing = new User();
-        existing.setUserId(7L);
-        existing.setEmail("keep@example.com");
-        when(userRepository.findById(7L)).thenReturn(Optional.of(existing));
-        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
-
-        AdminUpdateUserDTO dto = new AdminUpdateUserDTO();
-        dto.setFirstName("New");
-        dto.setLastName("Name");
-        dto.setPhone("+32470");
-        dto.setPreferredLanguage("EN");
-
-        User updated = userService.adminUpdateUser(7L, dto);
-
-        assertThat(updated.getFirstName()).isEqualTo("New");
-        assertThat(updated.getPhone()).isEqualTo("+32470");
-        assertThat(updated.getPreferredLanguage()).isEqualTo("EN");
-        // Email is untouched by admin edit.
-        assertThat(updated.getEmail()).isEqualTo("keep@example.com");
     }
 
     @Test

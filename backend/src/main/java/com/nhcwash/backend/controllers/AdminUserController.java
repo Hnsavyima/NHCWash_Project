@@ -17,13 +17,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.nhcwash.backend.models.dtos.AdminCreateUserDTO;
-import com.nhcwash.backend.models.dtos.AdminUpdateUserDTO;
 import com.nhcwash.backend.models.dtos.AdminUserListDTO;
 import com.nhcwash.backend.models.dtos.DTOConvertor.DtoConverter;
 import com.nhcwash.backend.models.dtos.UserActivePatchDTO;
 import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.services.UserService;
+import com.nhcwash.backend.util.AuditLog;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -60,11 +60,19 @@ public class AdminUserController {
     })
     public ResponseEntity<List<AdminUserListDTO>> listUsers() {
         Long actorId = currentUserId();
-        List<AdminUserListDTO> body = userRepository.findAll().stream()
-                .sorted(Comparator.comparing(User::getUserId))
+        List<User> users = userRepository.findAll().stream()
+                // Les comptes les plus récents d'abord : sans cela, un compte créé aujourd'hui
+                // n'apparaît qu'en dernière page de la liste paginée du back-office.
+                .sorted(Comparator.comparing(User::getUserId).reversed())
                 .filter(u -> actorId == null || !u.getUserId().equals(actorId))
+                .collect(Collectors.toList());
+        List<AdminUserListDTO> body = users.stream()
                 .map(dtoConverter::toAdminUserListDto)
                 .collect(Collectors.toList());
+        // Lecture de données personnelles (noms, emails) : seule trace d'ACCÈS du dossier, les autres
+        // entrées AUDIT ne couvrant que les écritures. Les coordonnées de contact (téléphone, adresse)
+        // ne transitent plus par cet écran : elles se lisent dans l'annuaire client, lui aussi tracé.
+        AuditLog.info("AUDIT admin-user-list by={} count={}", actorId, body.size());
         return ResponseEntity.ok(body);
     }
 
@@ -142,28 +150,6 @@ public class AdminUserController {
     public ResponseEntity<AdminUserListDTO> createUser(@Valid @RequestBody AdminCreateUserDTO dto) {
         User created = userService.createUserByAdmin(dto);
         return ResponseEntity.ok(dtoConverter.toAdminUserListDto(created));
-    }
-
-    @PatchMapping("/{id}")
-    @Operation(
-            summary = "Modifier un compte",
-            description = "Met à jour le prénom, le nom, le téléphone et la langue (admin). "
-                    + "L'email et le rôle ne sont pas modifiables ici."
-    )
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Compte mis à jour"),
-            @ApiResponse(responseCode = "400", description = "Données invalides"),
-            @ApiResponse(responseCode = "401", description = "Non authentifié"),
-            @ApiResponse(responseCode = "403", description = "Accès refusé (admin requis)"),
-            @ApiResponse(responseCode = "404", description = "Utilisateur introuvable"),
-            @ApiResponse(responseCode = "409", description = "Téléphone déjà utilisé")
-    })
-    public ResponseEntity<AdminUserListDTO> updateUser(
-            @Parameter(description = "Identifiant utilisateur.", example = "1", required = true)
-            @PathVariable(name = "id") Long id,
-            @Valid @RequestBody AdminUpdateUserDTO dto) {
-        User updated = userService.adminUpdateUser(id, dto);
-        return ResponseEntity.ok(dtoConverter.toAdminUserListDto(updated));
     }
 
     @PostMapping("/{id}/reset-password")

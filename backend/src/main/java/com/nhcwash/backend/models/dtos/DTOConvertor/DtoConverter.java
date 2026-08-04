@@ -14,6 +14,7 @@ import com.nhcwash.backend.models.dtos.ClosurePeriodDto;
 import com.nhcwash.backend.models.dtos.ContactMessageDTO;
 import com.nhcwash.backend.models.dtos.RecurringSlotTemplateDto;
 import com.nhcwash.backend.models.dtos.InvoiceDTO;
+import com.nhcwash.backend.models.dtos.StaffCustomerDTO;
 import com.nhcwash.backend.models.dtos.StaffPlanningAppointmentDTO;
 import com.nhcwash.backend.models.dtos.InvoiceLineDTO;
 import com.nhcwash.backend.models.dtos.OrderDTO;
@@ -313,7 +314,6 @@ public class DtoConverter {
         dto.setEmail(user.getEmail());
         dto.setFirstName(user.getFirstName());
         dto.setLastName(user.getLastName());
-        dto.setPhone(user.getPhone());
         dto.setPreferredLanguage(user.getPreferredLanguage());
         dto.setRoles(user.getRole() != null ? Set.of(user.getRole().getName()) : Set.of());
         dto.setSubRole(user.getSubRole() != null ? user.getSubRole().name() : null);
@@ -321,6 +321,23 @@ public class DtoConverter {
         dto.setDeleted(Boolean.TRUE.equals(user.getIsDeleted()) || user.getDeletedAt() != null);
         dto.setDeletedAt(user.getDeletedAt());
         dto.setSuspensionReason(user.getSuspensionReason());
+        return dto;
+    }
+
+    /**
+     * Fiche client pour l'annuaire du personnel. Volontairement séparée de
+     * {@code toAdminUserListDto} : aucun attribut d'administration (rôle, état, archivage) n'est copié.
+     * {@code defaultAddressSummary} est résolu en lot par l'appelant.
+     */
+    public StaffCustomerDTO toStaffCustomerDto(User user, String defaultAddressSummary) {
+        if (user == null) return null;
+        StaffCustomerDTO dto = new StaffCustomerDTO();
+        dto.setId(user.getUserId());
+        dto.setFirstName(user.getFirstName());
+        dto.setLastName(user.getLastName());
+        dto.setEmail(user.getEmail());
+        dto.setPhone(user.getPhone());
+        dto.setDefaultAddressSummary(defaultAddressSummary);
         return dto;
     }
 

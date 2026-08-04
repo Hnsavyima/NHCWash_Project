@@ -1,6 +1,11 @@
 package com.nhcwash.backend.services;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,6 +32,46 @@ public class UserAddressService {
     @Transactional(readOnly = true)
     public List<UserAddress> listAddressesForUser(Long userId) {
         return userAddressRepository.findByUser_UserIdOrderByIsDefaultDescAddressIdAsc(userId);
+    }
+
+    /**
+     * Adresse par défaut de chaque utilisateur demandé, aplatie pour l'affichage en liste.
+     *
+     * <p>UNE seule requête pour tout le lot, puis regroupement en mémoire : appeler
+     * {@code findByUser_UserId...} par ligne produirait un N+1 sur la table entière des comptes.
+     * Le tri de la requête garantit que la première ligne vue pour un utilisateur est son adresse
+     * par défaut, ou à défaut celle de plus petit id — d'où le {@code putIfAbsent}.
+     *
+     * @return userId → « rue numéro, code postal ville » ; les utilisateurs sans adresse sont absents.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, String> defaultAddressSummariesFor(Collection<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) return Map.of();
+        Map<Long, String> out = new HashMap<>();
+        for (UserAddress a : userAddressRepository.findAllForUserIds(userIds)) {
+            String summary = formatAddressSummary(a);
+            if (summary != null) {
+                out.putIfAbsent(a.getUser().getUserId(), summary);
+            }
+        }
+        return out;
+    }
+
+    /** « rue numéro, code postal ville » — chaque segment omis s'il est vide ; null si tout est vide. */
+    public static String formatAddressSummary(UserAddress a) {
+        if (a == null) return null;
+        String line = Stream.of(a.getStreet(), a.getNumber())
+                .filter(s -> s != null && !s.isBlank())
+                .map(String::trim)
+                .collect(Collectors.joining(" "));
+        String city = Stream.of(a.getPostalCode(), a.getCity())
+                .filter(s -> s != null && !s.isBlank())
+                .map(String::trim)
+                .collect(Collectors.joining(" "));
+        String full = Stream.of(line, city)
+                .filter(s -> !s.isBlank())
+                .collect(Collectors.joining(", "));
+        return full.isBlank() ? null : full;
     }
 
     @Transactional

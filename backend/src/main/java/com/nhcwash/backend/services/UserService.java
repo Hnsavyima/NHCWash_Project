@@ -15,7 +15,6 @@ import java.util.Base64;
 
 import com.nhcwash.backend.models.constants.RoleNames;
 import com.nhcwash.backend.models.dtos.AdminCreateUserDTO;
-import com.nhcwash.backend.models.dtos.AdminUpdateUserDTO;
 import com.nhcwash.backend.models.dtos.UserPatchDTO;
 import com.nhcwash.backend.models.dtos.UserUpdateDTO;
 import com.nhcwash.backend.models.entities.Role;
@@ -128,44 +127,6 @@ public class UserService {
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sous-rôle invalide");
         }
-    }
-
-    /** Admin edits name / phone / language, and the sub-role of EMPLOYEE accounts. Email and role stay fixed. */
-    @Transactional
-    public User adminUpdateUser(Long userId, AdminUpdateUserDTO dto) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
-
-        String phone = dto.getPhone() == null || dto.getPhone().isBlank() ? null : dto.getPhone().trim();
-        if (phone != null && userRepository.existsByPhoneAndUserIdNot(phone, userId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce numéro de téléphone est déjà utilisé");
-        }
-
-        user.setFirstName(dto.getFirstName().trim());
-        user.setLastName(dto.getLastName().trim());
-        user.setPhone(phone);
-        if (dto.getPreferredLanguage() != null && !dto.getPreferredLanguage().isBlank()) {
-            user.setPreferredLanguage(LanguagePreference.normalize(dto.getPreferredLanguage()));
-        }
-
-        boolean isEmployee = user.getRole() != null && RoleNames.EMPLOYEE.equals(user.getRole().getName());
-        if (isEmployee && dto.getSubRole() != null && !dto.getSubRole().isBlank()) {
-            EmployeeSubRole newSub;
-            try {
-                newSub = EmployeeSubRole.valueOf(dto.getSubRole().trim().toUpperCase());
-            } catch (IllegalArgumentException e) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sous-rôle invalide");
-            }
-            if (newSub != user.getSubRole()) {
-                AuditLog.info("AUDIT admin-user-subrole-change userId={} from={} to={}",
-                        user.getUserId(), user.getSubRole(), newSub);
-                user.setSubRole(newSub);
-            }
-        }
-
-        User saved = userRepository.save(user);
-        AuditLog.info("AUDIT admin-user-update userId={}", saved.getUserId());
-        return saved;
     }
 
     /**
