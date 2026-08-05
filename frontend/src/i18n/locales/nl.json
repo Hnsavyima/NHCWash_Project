@@ -359,7 +359,7 @@
     "preferredLanguage": "Voorkeurstaal",
     "phonePlaceholder": "+32 4XX XX XX XX",
     "phoneRequired": "Telefoonnummer is verplicht",
-    "phoneInvalid": "Het telefoonnummer lijkt ongeldig",
+    "phoneInvalid": "Ongeldig Belgisch nummer. Bv. +32 470 12 34 56 of 0470 12 34 56 (gsm), +32 2 123 45 67 of 02 123 45 67 (vast).",
     "required": "Dit veld is verplicht",
     "invalidEmail": "Ongeldig e-mailadres",
     "passwordPolicy": "Minimaal 8 tekens, één cijfer en één van: ! @ # $ % ^ & *",

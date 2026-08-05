@@ -37,8 +37,7 @@ import {
 import { registerWithAvatar } from "@/services/auth";
 import { ApiError } from "@/lib/api";
 import { PASSWORD_POLICY_REGEX } from "@/lib/passwordPolicy";
-
-const PHONE_REGEX = /^\+?[0-9\s\-().]{8,22}$/;
+import { PHONE_POLICY_REGEX } from "@/lib/phonePolicy";
 
 type RegisterFormValues = {
   firstName: string;
@@ -66,7 +65,7 @@ function buildRegisterSchema(t: (key: string) => string) {
         .string()
         .trim()
         .min(1, { message: t("auth.phoneRequired") })
-        .regex(PHONE_REGEX, { message: t("auth.phoneInvalid") }),
+        .regex(PHONE_POLICY_REGEX, { message: t("auth.phoneInvalid") }),
       preferredLangUi: z.enum(["fr", "en", "nl", "de"]),
       password: z.string().min(1, { message: t("auth.required") }),
       confirmPassword: z.string().min(1, { message: t("auth.required") }),

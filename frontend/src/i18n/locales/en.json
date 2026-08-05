@@ -359,7 +359,7 @@
     "preferredLanguage": "Preferred language",
     "phonePlaceholder": "+32 4XX XX XX XX",
     "phoneRequired": "Phone number is required",
-    "phoneInvalid": "The phone number does not look valid",
+    "phoneInvalid": "Invalid Belgian number. E.g. +32 470 12 34 56 or 0470 12 34 56 (mobile), +32 2 123 45 67 or 02 123 45 67 (landline).",
     "required": "This field is required",
     "invalidEmail": "Invalid email address",
     "passwordPolicy": "At least 8 characters, one number, and one of: ! @ # $ % ^ & *",

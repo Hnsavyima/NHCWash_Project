@@ -1,3 +1,5 @@
+import { isValidBelgianPhone } from "@/lib/phonePolicy";
+
 /** Account kind chosen in the admin create dialog. */
 export type AdminUserRole = "CLIENT" | "EMPLOYEE";
 export type EmployeeSubRole = "RECEPTION" | "LIVRAISON";
@@ -30,15 +32,14 @@ export interface AdminUserFormRules {
 
 // Pragmatic shape checks; the backend enforces the authoritative @Email / @Pattern validation.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Same rule as public registration (MultipartSignupRequest.phone).
-const PHONE_RE = /^\+?[0-9\s\-()]{8,22}$/;
+
 
 export function isValidEmail(value: string): boolean {
   return EMAIL_RE.test(value.trim());
 }
 
 export function isValidPhone(value: string): boolean {
-  return PHONE_RE.test(value.trim());
+  return isValidBelgianPhone(value);
 }
 
 /**

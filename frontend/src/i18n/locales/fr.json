@@ -359,7 +359,7 @@
     "preferredLanguage": "Langue préférée",
     "phonePlaceholder": "+32 4XX XX XX XX",
     "phoneRequired": "Le numéro de téléphone est obligatoire",
-    "phoneInvalid": "Le numéro de téléphone ne semble pas valide",
+    "phoneInvalid": "Numéro belge invalide. Ex. : +32 470 12 34 56 ou 0470 12 34 56 (mobile), +32 2 123 45 67 ou 02 123 45 67 (fixe).",
     "required": "Ce champ est obligatoire",
     "invalidEmail": "Adresse e-mail invalide",
     "passwordPolicy": "Au moins 8 caractères, un chiffre et un parmi : ! @ # $ % ^ & *",

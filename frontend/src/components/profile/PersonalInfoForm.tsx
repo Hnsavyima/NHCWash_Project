@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/sonner";
 import { getMe, patchUserMe } from "@/services/users";
 import { useAuth } from "@/auth/AuthContext";
 import { ApiError } from "@/lib/api";
+import { isValidBelgianPhone } from "@/lib/phonePolicy";
 import { applyPreferredLanguage } from "@/i18n/applyPreferredLanguage";
 import {
   PROFILE_LANG_OPTIONS,
@@ -64,6 +65,13 @@ export function PersonalInfoForm(props: PersonalInfoFormProps) {
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [profileLang, setProfileLang] = useState<UiLangCode>("fr");
+
+  // Le numéro n'est contrôlé que s'il CHANGE — même règle d'antériorité que le serveur. Un client dont
+  // le numéro enregistré est invalide (antérieur à la règle) doit pouvoir modifier son prénom sans voir
+  // une erreur sur un champ auquel il n'a pas touché.
+  const storedPhone = (user?.phone || "").trim();
+  const phoneChanged = phone.trim() !== storedPhone;
+  const phoneInvalid = editing && phoneChanged && phone.trim() !== "" && !isValidBelgianPhone(phone);
 
   const startEdit = () => {
     if (!user) return;
@@ -142,7 +150,7 @@ export function PersonalInfoForm(props: PersonalInfoFormProps) {
             </Button>
             <Button
               size="sm"
-              disabled={updateMut.isPending}
+              disabled={updateMut.isPending || phoneInvalid}
               onClick={() => updateMut.mutate()}
               className="gradient-hero border-0"
             >
@@ -193,7 +201,9 @@ export function PersonalInfoForm(props: PersonalInfoFormProps) {
               value={editing ? phone : user.phone || ""}
               readOnly={!editing}
               onChange={(e) => setPhone(e.target.value)}
+              aria-invalid={phoneInvalid || undefined}
             />
+            {phoneInvalid && <p className="text-xs text-destructive">{t("auth.phoneInvalid")}</p>}
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor={`${idPrefix}-lang-select`}>{t("auth.preferredLanguage")}</Label>
