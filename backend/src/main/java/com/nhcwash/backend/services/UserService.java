@@ -15,6 +15,7 @@ import java.util.Base64;
 
 import com.nhcwash.backend.models.constants.RoleNames;
 import com.nhcwash.backend.models.dtos.AdminCreateUserDTO;
+import com.nhcwash.backend.models.constants.PhoneRules;
 import com.nhcwash.backend.models.dtos.UserPatchDTO;
 import com.nhcwash.backend.models.dtos.UserUpdateDTO;
 import com.nhcwash.backend.models.entities.Role;
@@ -24,6 +25,7 @@ import com.nhcwash.backend.repositories.RoleRepository;
 import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.util.AuditLog;
 import com.nhcwash.backend.util.LanguagePreference;
+import com.nhcwash.backend.util.Messages;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -68,7 +70,13 @@ public class UserService {
         if (Boolean.TRUE.equals(userRepository.existsByEmail(email))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "L'email est déjà utilisé");
         }
-        String phone = dto.getPhone() == null || dto.getPhone().isBlank() ? null : dto.getPhone().trim();
+        // Normalisation AVANT le contrôle de format et AVANT le contrôle d'unicité : sans elle,
+        // "+32 490 840 560", "+32490840560" et "0490840560" désignent la même ligne et passent tous
+        // les trois, l'index unique de users.phone ne protégeant que des chaînes identiques.
+        String phone = PhoneRules.normalise(dto.getPhone());
+        if (phone != null && !PhoneRules.isCanonical(phone)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.phone.invalid"));
+        }
         if (phone != null && userRepository.existsByPhone(phone)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce numéro de téléphone est déjà utilisé");
         }
@@ -172,20 +180,48 @@ public class UserService {
         AuditLog.info("AUDIT password-change userId={}", user.getUserId());
     }
 
+    /**
+     * Décide de la valeur à stocker pour le téléphone lors d'une mise à jour de profil, en appliquant
+     * l'antériorité approuvée par le propriétaire.
+     *
+     * <p>Comparaison faite sur la forme NORMALISÉE des deux côtés : re-soumettre « +32 490 840 560 »
+     * alors que la base contient « +32490840560 » n'est pas un changement, et ne doit donc ni déclencher
+     * le contrôle de format ni réécrire la ligne.
+     *
+     * <p>Quand la valeur est inchangée, on renvoie la chaîne STOCKÉE telle quelle — surtout pas sa forme
+     * canonique : normaliser au passage réécrirait silencieusement les numéros existants, ce qui est
+     * exactement la migration de données que le propriétaire a exclue de ce changement.
+     */
+    private String resolvePhoneOnUpdate(String submitted, User user, Long userId) {
+        String stored = user.getPhone();
+        String submittedCanonical = PhoneRules.normalise(submitted);
+        String storedCanonical = PhoneRules.normalise(stored);
+
+        if (java.util.Objects.equals(submittedCanonical, storedCanonical)) {
+            return stored; // inchangé : aucune validation, aucune réécriture
+        }
+        if (submittedCanonical == null) {
+            return null; // le client efface son numéro : autorisé, le champ est optionnel
+        }
+        if (!PhoneRules.isCanonical(submittedCanonical)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.phone.invalid"));
+        }
+        if (userRepository.existsByPhoneAndUserIdNot(submittedCanonical, userId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce numéro de téléphone est déjà utilisé");
+        }
+        return submittedCanonical;
+    }
+
     @Transactional
     public User updateProfile(Long userId, UserUpdateDTO dto) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
 
-        String phone = dto.getPhone();
-        if (phone != null && !phone.isBlank()) {
-            phone = phone.trim();
-            if (userRepository.existsByPhoneAndUserIdNot(phone, userId)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce numéro de téléphone est déjà utilisé");
-            }
-        } else {
-            phone = null;
-        }
+        // Antériorité ("grandfather") : la règle belge ne s'applique QUE si le numéro change réellement.
+        // Un client dont le numéro est invalide depuis avant la règle doit pouvoir corriger son prénom
+        // sans être bloqué par un champ auquel il n'a pas touché. Une annotation ne peut pas décider
+        // cela — elle ne voit pas la valeur en base —, d'où ce contrôle au niveau du service.
+        String phone = resolvePhoneOnUpdate(dto.getPhone(), user, userId);
 
         user.setFirstName(dto.getFirstName().trim());
         user.setLastName(dto.getLastName().trim());
@@ -215,11 +251,7 @@ public class UserService {
             user.setLastName(dto.getLastName().trim());
         }
         if (dto.getPhone() != null) {
-            String phone = dto.getPhone().isBlank() ? null : dto.getPhone().trim();
-            if (phone != null && userRepository.existsByPhoneAndUserIdNot(phone, userId)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce numéro de téléphone est déjà utilisé");
-            }
-            user.setPhone(phone);
+            user.setPhone(resolvePhoneOnUpdate(dto.getPhone(), user, userId));
         }
         if (dto.getPreferredLanguage() != null && !dto.getPreferredLanguage().isBlank()) {
             user.setPreferredLanguage(LanguagePreference.normalize(dto.getPreferredLanguage()));

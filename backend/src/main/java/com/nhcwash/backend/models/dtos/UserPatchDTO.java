@@ -1,6 +1,8 @@
 package com.nhcwash.backend.models.dtos;
 
+
 import io.swagger.v3.oas.annotations.media.Schema;
+
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -17,8 +19,10 @@ public class UserPatchDTO {
     @Schema(description = "Nom (optionnel).", example = "Sav")
     private String lastName;
 
+    // PAS de @Pattern ici : même raison que dans UserUpdateDTO — l'antériorité se décide au niveau du
+    // service, qui seul voit la valeur déjà enregistrée. Voir UserService.resolvePhoneOnUpdate.
     @Size(max = 30)
-    @Schema(description = "Téléphone (optionnel).", example = "+32 470 12 34 56")
+    @Schema(description = "Téléphone (optionnel, format belge — contrôlé si modifié).", example = "+32 470 12 34 56")
     private String phone;
 
     @Size(max = 8)

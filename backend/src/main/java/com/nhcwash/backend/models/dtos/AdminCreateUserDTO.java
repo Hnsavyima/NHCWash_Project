@@ -1,5 +1,7 @@
 package com.nhcwash.backend.models.dtos;
 
+import com.nhcwash.backend.models.constants.PhoneRules;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -34,7 +36,7 @@ public class AdminCreateUserDTO {
     private String email;
 
     @NotBlank(message = "{error.phone.required}")
-    @Pattern(regexp = "^\\+?[0-9\\s\\-\\(\\)]{8,22}$", message = "{error.phone.invalid}")
+    @Pattern(regexp = PhoneRules.PATTERN, message = "{error.phone.invalid}")
     @Schema(description = "Téléphone (requis, unique) — même règle que l'inscription publique.", example = "+32 470 12 34 56")
     private String phone;
 

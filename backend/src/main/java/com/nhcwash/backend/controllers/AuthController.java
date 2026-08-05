@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.nhcwash.backend.configs.JwtUtils;
+import com.nhcwash.backend.models.constants.PhoneRules;
 import com.nhcwash.backend.models.constants.RoleNames;
 import com.nhcwash.backend.models.dtos.JwtResponse;
 import com.nhcwash.backend.models.dtos.LoginRequest;
@@ -171,8 +172,14 @@ public class AuthController {
             return ResponseEntity.badRequest().body(Messages.get("error.auth.emailAlreadyUsed"));
         }
 
-        String phoneTrimmed = signUpRequest.getPhone().trim();
-        if (userRepository.existsByPhone(phoneTrimmed)) {
+        // Normalisation avant le contrôle de format ET avant celui d'unicité : deux inscriptions avec le
+        // même numéro écrit différemment ("+32 490 840 560" puis "0490840560") doivent se voir refuser la
+        // seconde, ce que la comparaison de chaînes brutes laissait passer.
+        String phoneNormalised = PhoneRules.normalise(signUpRequest.getPhone());
+        if (!PhoneRules.isCanonical(phoneNormalised)) {
+            return ResponseEntity.badRequest().body(Messages.get("error.phone.invalid"));
+        }
+        if (userRepository.existsByPhone(phoneNormalised)) {
             return ResponseEntity.badRequest().body(Messages.get("error.auth.phoneAlreadyUsed"));
         }
 
@@ -180,7 +187,7 @@ public class AuthController {
         user.setEmail(signUpRequest.getEmail());
         user.setFirstName(signUpRequest.getFirstName());
         user.setLastName(signUpRequest.getLastName());
-        user.setPhone(phoneTrimmed);
+        user.setPhone(phoneNormalised);
 
         user.setPasswordHash(encoder.encode(signUpRequest.getPassword()));
         user.setPreferredLanguage(LanguagePreference.normalize(signUpRequest.getPreferredLanguage()));

@@ -1,6 +1,7 @@
 package com.nhcwash.backend.models.dtos;
 
 import com.nhcwash.backend.models.constants.PasswordRules;
+import com.nhcwash.backend.models.constants.PhoneRules;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
@@ -27,7 +28,7 @@ public class MultipartSignupRequest {
     private String lastName;
 
     @NotBlank(message = "{error.phone.required}")
-    @Pattern(regexp = "^\\+?[0-9\\s\\-\\(\\)]{8,22}$", message = "{error.phone.invalid}")
+    @Pattern(regexp = PhoneRules.PATTERN, message = "{error.phone.invalid}")
     private String phone;
 
     /** Optional: FR, EN, NL (case-insensitive). Defaults to FR when absent. */
