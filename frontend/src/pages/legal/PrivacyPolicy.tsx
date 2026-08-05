@@ -61,11 +61,19 @@ export default function PrivacyPolicy() {
                 <td>{t("legal.privacy.recQrData")}</td>
                 <td>{t("legal.privacy.recQrEntity")}</td>
               </tr>
+              <tr>
+                <td>{t("legal.privacy.recDeeplName")}</td>
+                <td>{t("legal.privacy.recDeeplRole")}</td>
+                <td>{t("legal.privacy.recDeeplData")}</td>
+                <td>{t("legal.privacy.recDeeplEntity")}</td>
+              </tr>
             </tbody>
           </table>
           <p>{t("legal.privacy.recipientsSccNote")}</p>
           <h3>{t("legal.privacy.qrTitle")}</h3>
           <p>{t("legal.privacy.qrBody")}</p>
+          <h3>{t("legal.privacy.deeplTitle")}</h3>
+          <p>{t("legal.privacy.deeplBody")}</p>
           <h2>{t("legal.privacy.addressesTitle")}</h2>
           <p>{t("legal.privacy.addressesBody")}</p>
           <h2>{t("legal.privacy.paymentsTitle")}</h2>

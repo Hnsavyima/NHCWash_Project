@@ -90,7 +90,11 @@ async function parseBody(res: Response): Promise<unknown> {
   const text = await res.text();
   if (!text) return undefined;
   const ct = res.headers.get("content-type") || "";
-  if (ct.includes("application/json")) {
+  // Toute variante JSON, y compris les suffixes structurés de la RFC 6839. `application/problem+json`
+  // (le ProblemDetail RFC 7807 que Spring renvoie pour chaque ResponseStatusException) ne contient PAS
+  // la sous-chaîne "application/json" : un simple includes() laissait donc ces réponses sous forme de
+  // texte brut, et extractErrorMessage renvoyait le document entier. L'utilisateur voyait le JSON.
+  if (/^(?:application|text)\/(?:[\w.+-]+\+)?json\b/i.test(ct)) {
     try {
       return JSON.parse(text) as unknown;
     } catch {

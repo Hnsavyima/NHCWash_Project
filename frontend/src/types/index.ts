@@ -494,6 +494,18 @@ export interface ReviewPublicDto {
   verified: boolean;
 }
 
+/** POST /api/reviews/{id}/translate — machine translation of one published review's comment. */
+export interface ReviewTranslationDto {
+  reviewId: number;
+  /** Site language the text was translated into (fr, en, nl, de). */
+  lang: string;
+  translatedText: string;
+  /** Language DeepL detected on the original, e.g. "FR"; null when it reported none. */
+  detectedSourceLang: string | null;
+  /** Always true — the UI must label the text as machine-produced and keep the original reachable. */
+  machineTranslated: boolean;
+}
+
 export interface ReviewSummary {
   average: number;
   count: number;
