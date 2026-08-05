@@ -144,6 +144,12 @@ public class WebSecurityConfig {
                         // Reviews: the public wall is open; posting/editing/deleting is a CLIENT right.
                         // (Admin moderation lives under /api/admin/reviews → the /api/admin/** rule above.)
                         .requestMatchers(HttpMethod.GET, "/api/reviews").permitAll()
+                        // Traduction à la demande d'un avis publié : même ouverture que le mur qu'elle sert.
+                        // Verbe et forme de chemin exacts (un seul segment d'identifiant), placés AVANT la
+                        // règle CLIENT ci-dessous — sinon "/api/reviews/**" l'absorberait. Le service refuse
+                        // les avis masqués, et RateLimitFilter plafonne l'appel : c'est le seul POST public
+                        // du contrôleur.
+                        .requestMatchers(HttpMethod.POST, "/api/reviews/*/translate").permitAll()
                         .requestMatchers("/api/reviews", "/api/reviews/**")
                                 .hasAnyAuthority(RoleNames.CLIENT, "CLIENT")
                         .anyRequest().authenticated());

@@ -245,6 +245,12 @@ public class LinkedDataService {
         ratingNode.put("worstRating", WORST_RATING);
         node.put("reviewRating", ratingNode);
         putIfPresent(node, "datePublished", datePublished(review.getCreatedAt()));
+        // reviewBody porte TOUJOURS le texte original, jamais une traduction automatique. Décision
+        // délibérée, prise en même temps que la fonctionnalité de traduction à la demande des avis
+        // (POST /api/reviews/{id}/translate) : schema.org attribue reviewBody à l'auteur nommé juste
+        // au-dessus, et ce document est public, mis en cache et indexé. Y publier une traduction
+        // machine reviendrait à prêter à une personne identifiée des mots qu'elle n'a pas écrits.
+        // La traduction n'existe que dans l'interface, à la demande, étiquetée comme telle.
         putIfPresent(node, "reviewBody", review.getComment());
         return node;
     }

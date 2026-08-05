@@ -122,6 +122,13 @@ public class AtomFeedService {
         // Deliberately NO xml:lang: it would be inherited by atom:content, asserting one language over
         // review bodies written in any of the four the site serves. The language of a given review is
         // not stored, so any declared value would be a false claim.
+        //
+        // Ce flux publie AUSSI toujours le texte original, jamais une traduction automatique — décision
+        // prise en même temps que la traduction à la demande des avis (POST /api/reviews/{id}/translate),
+        // et non un oubli. Deux raisons : une entrée Atom attribue son contenu à l'author qu'elle nomme,
+        // et le format n'offre ici aucun moyen de signaler « traduit automatiquement » à un lecteur de
+        // flux (pas de langue par entrée, et published == updated, cf. plus bas). Une entrée traduite
+        // serait indiscernable d'un avis écrit par la personne citée.
 
         String companyName = companyNameOrNull();
         String feedTitle = companyName == null ? "Avis clients" : companyName + " — Avis clients";

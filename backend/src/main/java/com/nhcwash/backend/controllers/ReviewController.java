@@ -7,6 +7,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,9 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.nhcwash.backend.models.dtos.MyReviewDTO;
 import com.nhcwash.backend.models.dtos.ReviewRequest;
+import com.nhcwash.backend.models.dtos.ReviewTranslationDTO;
 import com.nhcwash.backend.models.dtos.ReviewWallDTO;
 import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.services.ReviewService;
+import com.nhcwash.backend.services.ReviewTranslationService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,6 +35,7 @@ import lombok.RequiredArgsConstructor;
 public class ReviewController {
 
     private final ReviewService reviewService;
+    private final ReviewTranslationService reviewTranslationService;
     private final UserRepository userRepository;
 
     @GetMapping
@@ -40,6 +44,19 @@ public class ReviewController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size) {
         return ResponseEntity.ok(reviewService.listPublished(page, size));
+    }
+
+    /**
+     * Public, unauthenticated: the review wall is readable logged-out, so translating what it shows must be
+     * too. POST rather than GET because the first call for a given (review, language) has a side effect —
+     * it fills the server-side cache and spends provider quota.
+     */
+    @PostMapping("/{id}/translate")
+    @Operation(summary = "Traduire un avis publié dans une des langues du site (public, mis en cache)")
+    public ResponseEntity<ReviewTranslationDTO> translate(
+            @PathVariable("id") Long id,
+            @RequestParam("lang") String lang) {
+        return ResponseEntity.ok(reviewTranslationService.translate(id, lang));
     }
 
     @GetMapping("/me")

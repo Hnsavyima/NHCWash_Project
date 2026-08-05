@@ -46,6 +46,7 @@ public class BackupExportService {
     private final ServiceRepository serviceRepository;
     private final ServiceCategoryRepository serviceCategoryRepository;
     private final com.nhcwash.backend.repositories.ReviewRepository reviewRepository;
+    private final com.nhcwash.backend.repositories.ReviewTranslationRepository reviewTranslationRepository;
     private final ContactMessageRepository contactMessageRepository;
     private final GlobalSettingsService globalSettingsService;
     private final ObjectMapper objectMapper;
@@ -231,6 +232,12 @@ public class BackupExportService {
                 r.setUpdatedAt(dateOr(node, "updatedAt", now));
                 r.setHiddenAt(dateOr(node, "hiddenAt", null));
                 reviewRepository.save(r);
+                // Les traductions ne sont pas exportées (cache régénérable) : un avis réimporté doit donc
+                // repartir sans aucune. En pratique c'est un no-op — la ligne vient d'être insérée avec un
+                // identifiant neuf, rien ne peut y être rattaché — mais cela ferme définitivement le seul
+                // scénario de résurrection concevable, la réutilisation d'un identifiant libéré par une
+                // suppression. Le contrôle de hash rendrait de toute façon une telle ligne inutilisable.
+                reviewTranslationRepository.deleteByReviewId(r.getReviewId());
                 reviewsImported++;
             }
         }

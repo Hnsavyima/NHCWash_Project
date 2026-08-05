@@ -25,6 +25,7 @@ import com.nhcwash.backend.models.enumerations.OrderStatus;
 import com.nhcwash.backend.models.enumerations.ReviewStatus;
 import com.nhcwash.backend.repositories.OrderRepository;
 import com.nhcwash.backend.repositories.ReviewRepository;
+import com.nhcwash.backend.repositories.ReviewTranslationRepository;
 import com.nhcwash.backend.repositories.UserRepository;
 import com.nhcwash.backend.util.AuditLog;
 import com.nhcwash.backend.util.Messages;
@@ -39,6 +40,7 @@ public class ReviewService {
     static final int DEFAULT_PAGE_SIZE = 10;
 
     private final ReviewRepository reviewRepository;
+    private final ReviewTranslationRepository reviewTranslationRepository;
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final DtoConverter dtoConverter;
@@ -119,6 +121,11 @@ public class ReviewService {
         review.setEdited(true);
         review.setUpdatedAt(LocalDateTime.now());
         reviewRepository.save(review);
+        // Les traductions en cache portaient l'ancien texte : on les supprime tout de suite. La
+        // correction ne DÉPEND pas de cet appel — ReviewTranslation.sourceHash empêche de toute façon
+        // de servir une traduction périmée — c'est de l'entretien : on ne conserve pas une traduction
+        // d'un texte que l'auteur vient de remplacer.
+        reviewTranslationRepository.deleteByReviewId(review.getReviewId());
         return getMyReview(userId);
     }
 
