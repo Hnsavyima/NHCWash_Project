@@ -26,10 +26,43 @@ import {
   type LanguageAdminDto,
 } from "@/services/adminI18n";
 import { toast } from "@/components/ui/sonner";
-import { Pagination } from "@/components/ui/pagination";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
+  groupTranslationKeys,
+  translationAreaLabelKey,
+  TRANSLATION_AREAS,
+  type TranslationArea,
+} from "@/lib/translationGroups";
 
 const LANG_QUERY = ["admin", "i18n", "languages"] as const;
 const transQueryKey = (code: string) => ["admin", "i18n", "translations", code] as const;
+
+/**
+ * Écran Multilinguisme : langues du site et éditeur de textes.
+ *
+ * <p><b>Ce que l'éditeur publie.</b> Le site public rend ses textes depuis les fichiers embarqués
+ * (`i18n/locales/*.json`). Cet écran ne les remplace pas : il produit des <i>surcharges</i>, appliquées
+ * clé par clé par-dessus, servies par `GET /api/public/translations/{lang}`. Seules les lignes
+ * réellement modifiées ici sont publiées — la table contient un instantané ancien du catalogue, dont
+ * certaines valeurs ont divergé, et les publier en bloc ferait régresser des textes (dont des mentions
+ * légales). Une ligne non modifiée reste donc inerte.
+ *
+ * <p><b>Limite assumée : couverture.</b> La base ne contient qu'une partie des clés du site (604 sur
+ * plus de 1 200 en français) ; les autres n'ont aucune ligne et ne sont pas éditables ici. Ce n'est pas
+ * un défaut de rendu : une clé sans ligne est simplement rendue depuis le fichier embarqué.
+ *
+ * <p><b>Limite assumée : paramètres d'interpolation.</b> Rien ne vérifie qu'une valeur modifiée
+ * conserve ses paramètres — supprimer {@code {{count}}} ou {@code {{companyName}}} d'un texte fait
+ * disparaître la valeur correspondante côté visiteur. À traiter par une validation ultérieure.
+ *
+ * <p><b>Retour arrière.</b> Le réglage {@code translationOverridesEnabled} des paramètres généraux
+ * ramène tout le site aux textes embarqués au chargement suivant, sans redéploiement.
+ */
 
 export default function MultilingualSettings() {
   const { t } = useTranslation();
@@ -48,7 +81,8 @@ export default function MultilingualSettings() {
   const [editLang, setEditLang] = useState<string>("fr");
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<Record<string, string>>({});
-  const [currentPage, setCurrentPage] = useState(1);
+  /** Sections ouvertes hors recherche. Vide au chargement : la page s'ouvre courte. */
+  const [openSections, setOpenSections] = useState<string[]>([]);
 
   useEffect(() => {
     if (!languages.length) return;
@@ -92,23 +126,64 @@ export default function MultilingualSettings() {
         : t("backoffice.i18nManager.loadTranslationsError")
       : null;
 
+  /**
+   * Recherche sur la clé ET sur le texte : on cherche le plus souvent la formulation dont on se
+   * souvient, pas l'identifiant technique. Porte sur l'ensemble des clés, pas sur la section ouverte.
+   */
   const filteredKeys = useMemo(() => {
     const q = search.trim().toLowerCase();
     const keys = Object.keys(draft).sort((a, b) => a.localeCompare(b));
     if (!q) return keys;
-    return keys.filter((k) => k.toLowerCase().includes(q));
+    return keys.filter(
+      (k) => k.toLowerCase().includes(q) || (draft[k] ?? "").toLowerCase().includes(q)
+    );
   }, [draft, search]);
 
-  const sourceData = filteredKeys;
+  const searching = search.trim().length > 0;
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, editLang]);
+  /** Sections de la langue courante, restreintes aux clés retenues par la recherche. */
+  const sections = useMemo(() => groupTranslationKeys(filteredKeys), [filteredKeys]);
 
-  const ITEMS_PER_PAGE = 10;
-  const totalPages = Math.ceil(sourceData.length / ITEMS_PER_PAGE);
-  const page = Math.max(1, Math.min(currentPage, totalPages || 1));
-  const paginatedData = sourceData.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+  /** En recherche, toutes les sections qui contiennent un résultat s'ouvrent d'elles-mêmes. */
+  const accordionValue = useMemo(
+    () => (searching ? sections.map((s) => s.id) : openSections),
+    [searching, sections, openSections]
+  );
+
+  const sectionsByArea = useMemo(
+    () =>
+      TRANSLATION_AREAS.map((area) => ({
+        area,
+        sections: sections.filter((s) => s.area === area),
+      })).filter((entry) => entry.sections.length > 0),
+    [sections]
+  );
+
+  /** Valeurs telles que chargées : sert à détecter les modifications non enregistrées. */
+  const baseline = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const e of entries) {
+      map[e.key] = e.value ?? "";
+    }
+    return map;
+  }, [entries]);
+
+  const isDirty = useMemo(
+    () => Object.keys(draft).some((k) => draft[k] !== (baseline[k] ?? "")),
+    [draft, baseline]
+  );
+
+  /**
+   * Changer de langue relance la requête et remplace {@code draft} : les modifications non
+   * enregistrées disparaissaient sans avertissement. On demande confirmation avant de les perdre.
+   */
+  const onEditLangChange = (code: string) => {
+    if (code === editLang) return;
+    if (isDirty && !window.confirm(t("backoffice.i18nManager.unsavedConfirm"))) {
+      return;
+    }
+    setEditLang(code);
+  };
 
   const toggleMutation = useMutation({
     mutationFn: (code: string) => toggleAdminLanguage(code),
@@ -169,6 +244,7 @@ export default function MultilingualSettings() {
 
         <section className="space-y-3">
           <h2 className="text-lg font-semibold tracking-tight">{t("backoffice.i18nManager.sectionLanguages")}</h2>
+          <p className="max-w-3xl text-sm text-muted-foreground">{t("backoffice.i18nManager.defaultHint")}</p>
           <DataFetchState loading={langsLoading} error={langsErr} empty={!langsLoading && !langsErr && languages.length === 0}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {languages.map((lang) => (
@@ -231,7 +307,11 @@ export default function MultilingualSettings() {
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   {t("backoffice.i18nManager.editorLang")}
                 </p>
-                <Select value={editLang} onValueChange={setEditLang} disabled={langsLoading || languages.length === 0}>
+                <Select
+                  value={editLang}
+                  onValueChange={onEditLangChange}
+                  disabled={langsLoading || languages.length === 0}
+                >
                   <SelectTrigger className="w-full sm:w-[260px] bg-background">
                     <SelectValue />
                   </SelectTrigger>
@@ -274,46 +354,107 @@ export default function MultilingualSettings() {
             </div>
 
             <DataFetchState loading={transLoading} error={transErr} empty={!transLoading && !transErr && entries.length === 0}>
-              <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-                {t("backoffice.i18nManager.keysLine", {
-                  filtered: filteredKeys.length,
-                  total: Object.keys(draft).length,
-                })}
-              </p>
-              <div className="max-h-[min(60vh,520px)] overflow-auto">
-                <table className="w-full min-w-[640px] text-left text-sm">
-                  <thead className="sticky top-0 z-10 border-b border-border bg-card">
-                    <tr className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                      <th className="w-[38%] px-4 py-3 align-middle">{t("backoffice.i18nManager.colKey")}</th>
-                      <th className="px-4 py-3 align-middle">{t("backoffice.i18nManager.colValue")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedData.map((key) => (
-                      <tr key={key} className="border-b border-border/80 last:border-0">
-                        <td className="px-4 py-2 align-top font-mono text-xs text-muted-foreground break-all">{key}</td>
-                        <td className="px-4 py-2 align-top">
-                          <Input
-                            value={draft[key] ?? ""}
-                            onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
-                            className="bg-background font-normal"
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
+                <p className="text-xs text-muted-foreground">
+                  {t("backoffice.i18nManager.keysLine", {
+                    filtered: filteredKeys.length,
+                    total: Object.keys(draft).length,
+                  })}
+                </p>
+                {!searching && sections.length > 0 ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs"
+                    onClick={() =>
+                      setOpenSections((prev) =>
+                        prev.length > 0 ? [] : sections.map((s) => s.id)
+                      )
+                    }
+                  >
+                    {openSections.length > 0
+                      ? t("backoffice.i18nManager.collapseAll")
+                      : t("backoffice.i18nManager.expandAll")}
+                  </Button>
+                ) : null}
               </div>
-              {!transLoading && !transErr && entries.length > 0 && totalPages > 1 ? (
-                <div className="mt-4 border-t border-gray-100 px-4 pt-4 pb-2 dark:border-gray-800">
-                  <Pagination
-                    className="border-t-0 bg-transparent"
-                    currentPage={page}
-                    totalPages={totalPages}
-                    onPageChange={setCurrentPage}
-                  />
+
+              {sections.length === 0 ? (
+                <p className="px-4 py-6 text-sm text-muted-foreground">
+                  {t("backoffice.i18nManager.noResults")}
+                </p>
+              ) : (
+                <div className="max-h-[min(70vh,640px)] overflow-auto px-4 py-3">
+                  {sectionsByArea.map(({ area, sections: areaSections }) => (
+                    <div key={area} className="mb-4 last:mb-0">
+                      <p className="mb-1 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        {t(translationAreaLabelKey(area as TranslationArea))}
+                      </p>
+                      <Accordion
+                        type="multiple"
+                        value={accordionValue}
+                        onValueChange={setOpenSections}
+                        className="space-y-1"
+                      >
+                        {areaSections.map((section) => (
+                          <AccordionItem
+                            key={section.id}
+                            value={section.id}
+                            className="rounded-lg border border-border px-3"
+                          >
+                            <AccordionTrigger className="py-2 text-sm hover:no-underline">
+                              <span className="flex flex-1 items-center justify-between gap-3 pr-2 text-left">
+                                <span className="font-medium">{t(section.labelKey)}</span>
+                                <span className="shrink-0 text-xs font-normal text-muted-foreground">
+                                  {t(
+                                    searching
+                                      ? "backoffice.i18nManager.sectionMatchCount"
+                                      : "backoffice.i18nManager.sectionKeyCount",
+                                    { count: section.keys.length }
+                                  )}
+                                </span>
+                              </span>
+                            </AccordionTrigger>
+                            <AccordionContent className="pb-3">
+                              <table className="w-full min-w-[560px] text-left text-sm">
+                                <thead>
+                                  <tr className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                                    <th className="w-[38%] px-2 py-2 align-middle">
+                                      {t("backoffice.i18nManager.colKey")}
+                                    </th>
+                                    <th className="px-2 py-2 align-middle">
+                                      {t("backoffice.i18nManager.colValue")}
+                                    </th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {section.keys.map((key) => (
+                                    <tr key={key} className="border-t border-border/80">
+                                      <td className="px-2 py-2 align-top font-mono text-xs text-muted-foreground break-all">
+                                        {key}
+                                      </td>
+                                      <td className="px-2 py-2 align-top">
+                                        <Input
+                                          value={draft[key] ?? ""}
+                                          onChange={(e) =>
+                                            setDraft((d) => ({ ...d, [key]: e.target.value }))
+                                          }
+                                          className="bg-background font-normal"
+                                        />
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </AccordionContent>
+                          </AccordionItem>
+                        ))}
+                      </Accordion>
+                    </div>
+                  ))}
                 </div>
-              ) : null}
+              )}
             </DataFetchState>
           </div>
         </section>

@@ -14,4 +14,7 @@ public interface SiteTranslationRepository extends JpaRepository<SiteTranslation
     Optional<SiteTranslation> findByLangCodeAndMsgKey(String langCode, String msgKey);
 
     long countByLangCode(String langCode);
+
+    /** Lignes réellement modifiées par un administrateur : la seule chose que le site public consomme. */
+    List<SiteTranslation> findByLangCodeAndEditedAtIsNotNullOrderByMsgKeyAsc(String langCode);
 }

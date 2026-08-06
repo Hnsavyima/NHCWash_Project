@@ -57,6 +57,21 @@ public class GlobalSettings {
     @Column(name = "slot_generation_horizon_days", nullable = false)
     private Integer slotGenerationHorizonDays = 14;
 
+    /**
+     * Autorise le site public à appliquer les textes modifiés depuis l'écran Multilinguisme.
+     *
+     * <p>Levier de retour arrière : à {@code false}, {@code /api/public/translations/{lang}} renvoie un
+     * objet vide et tous les visiteurs repassent aux textes embarqués dès leur chargement suivant, sans
+     * redéploiement ni perte des modifications enregistrées.
+     *
+     * <p>Colonne volontairement <b>nullable</b> : déclarée {@code NOT NULL}, {@code ddl-auto=update} la
+     * crée sur une base existante avec le défaut MySQL d'un booléen, c'est-à-dire {@code 0} — le réglage
+     * naîtrait donc désactivé, sans moyen de distinguer ce {@code 0} d'un choix de l'administrateur.
+     * Nullable, la colonne naît à {@code NULL} et {@code ensureRow()} l'interprète comme « activé ».
+     */
+    @Column(name = "translation_overrides_enabled")
+    private Boolean translationOverridesEnabled = Boolean.TRUE;
+
     /** Montant minimum de commande (articles hors livraison). {@code null} = règle désactivée. */
     @Column(name = "minimum_order_amount", precision = 10, scale = 2)
     private BigDecimal minimumOrderAmount;

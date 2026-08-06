@@ -1,6 +1,7 @@
 package com.nhcwash.backend.services;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,15 +35,23 @@ public class AdminI18nService {
 
     private final SiteLanguageRepository siteLanguageRepository;
     private final SiteTranslationRepository siteTranslationRepository;
+    private final SiteLanguageDefaultProvider siteLanguageDefaultProvider;
     private final ObjectMapper objectMapper;
 
     public List<LanguageAdminDto> listLanguages() {
         return siteLanguageRepository.findAllByOrderBySortOrderAsc().stream().map(this::toLangDto).toList();
     }
 
+    /**
+     * Langues actives pour l'interface publique, avec l'indicateur de langue par défaut.
+     *
+     * <p>{@code defaultLanguage} est exposé ici parce que le front en a besoin <b>avant</b> toute
+     * authentification : c'est lui qui détermine la langue d'accueil d'un visiteur qui n'a encore rien
+     * choisi. Sans lui, le réglage de l'admin restait purement décoratif.
+     */
     public List<PublicSiteLanguageDto> listPublicActiveLanguages() {
         return siteLanguageRepository.findAllByActiveTrueOrderBySortOrderAsc().stream()
-                .map(l -> new PublicSiteLanguageDto(l.getCode(), l.getNativeLabel()))
+                .map(l -> new PublicSiteLanguageDto(l.getCode(), l.getNativeLabel(), l.isDefaultLanguage()))
                 .toList();
     }
 
@@ -68,7 +77,10 @@ public class AdminI18nService {
         } else {
             lang.setActive(true);
         }
-        return toLangDto(siteLanguageRepository.save(lang));
+        LanguageAdminDto saved = toLangDto(siteLanguageRepository.save(lang));
+        // Désactiver la langue par défaut transfère le défaut à sa suivante : le cache serveur doit suivre.
+        siteLanguageDefaultProvider.refresh();
+        return saved;
     }
 
     @Transactional
@@ -86,6 +98,10 @@ public class AdminI18nService {
             }
         }
         siteLanguageRepository.saveAll(all);
+        // Republie immédiatement : e-mails, factures et messages d'erreur suivent la nouvelle langue sans
+        // redémarrage. La requête de relecture vide d'abord le contexte de persistance (flush automatique),
+        // elle voit donc bien les lignes qui viennent d'être écrites.
+        siteLanguageDefaultProvider.refresh();
         return listLanguages();
     }
 
@@ -113,15 +129,45 @@ public class AdminI18nService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Key too long: " + key.substring(0, 40) + "…");
             }
             String val = e.getValue() != null ? e.getValue() : "";
-            SiteTranslation row = siteTranslationRepository.findByLangCodeAndMsgKey(lang, key).orElseGet(() -> {
-                SiteTranslation t = new SiteTranslation();
-                t.setLangCode(lang);
-                t.setMsgKey(key);
-                return t;
-            });
+            SiteTranslation existing = siteTranslationRepository.findByLangCodeAndMsgKey(lang, key).orElse(null);
+            // Le formulaire renvoie l'intégralité du catalogue à chaque enregistrement, pas seulement les
+            // champs touchés. Estampiller toutes les lignes reçues marquerait donc 604 textes comme
+            // « modifiés par l'administrateur » dès la première sauvegarde, et publierait d'un coup les
+            // valeurs anciennes de la table. On ne date que les lignes dont la valeur change réellement.
+            if (existing != null && val.equals(existing.getMsgValue())) {
+                continue;
+            }
+            SiteTranslation row = existing;
+            if (row == null) {
+                row = new SiteTranslation();
+                row.setLangCode(lang);
+                row.setMsgKey(key);
+            }
             row.setMsgValue(val);
+            row.setEditedAt(LocalDateTime.now());
             siteTranslationRepository.save(row);
         }
+    }
+
+    /**
+     * Surcharges de traduction servies au site public : uniquement les lignes qu'un administrateur a
+     * réellement modifiées. Une clé sans ligne — plus de la moitié du catalogue — n'apparaît pas ici et
+     * reste rendue depuis les fichiers embarqués du front.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, String> listPublicOverrides(String rawLang) {
+        String lang = normalizeCode(rawLang);
+        assertAllowed(lang);
+        Map<String, String> out = new LinkedHashMap<>();
+        for (SiteTranslation t : siteTranslationRepository.findByLangCodeAndEditedAtIsNotNullOrderByMsgKeyAsc(lang)) {
+            String value = t.getMsgValue();
+            // Une valeur vide effacerait un libellé côté visiteur : elle est écartée ici en plus de l'être
+            // au moment de la fusion côté front. Deux barrières, car le coût d'un libellé vide est élevé.
+            if (value != null && !value.isBlank()) {
+                out.put(t.getMsgKey(), value);
+            }
+        }
+        return out;
     }
 
     public static void flattenJson(String prefix, JsonNode node, Map<String, String> out) {

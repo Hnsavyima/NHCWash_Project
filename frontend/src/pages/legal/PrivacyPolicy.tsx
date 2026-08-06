@@ -111,6 +111,11 @@ export default function PrivacyPolicy() {
                 <td>{t("legal.privacy.cookiesLangDuration")}</td>
               </tr>
               <tr>
+                <td>{t("legal.privacy.cookiesLangStateItem")}</td>
+                <td>{t("legal.privacy.cookiesLangStatePurpose")}</td>
+                <td>{t("legal.privacy.cookiesLangStateDuration")}</td>
+              </tr>
+              <tr>
                 <td>{t("legal.privacy.cookiesConsentItem")}</td>
                 <td>{t("legal.privacy.cookiesConsentPurpose")}</td>
                 <td>{t("legal.privacy.cookiesConsentDuration")}</td>

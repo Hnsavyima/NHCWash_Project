@@ -70,6 +70,11 @@ public class GlobalSettingsService {
             g.setSlotGenerationHorizonDays(DEFAULT_HORIZON_DAYS);
             healed = true;
         }
+        // Colonne ajoutee par ddl-auto=update sur une ligne preexistante : NULL vaut « active ».
+        if (g.getTranslationOverridesEnabled() == null) {
+            g.setTranslationOverridesEnabled(Boolean.TRUE);
+            healed = true;
+        }
         return healed ? repository.save(g) : g;
     }
 
@@ -90,6 +95,7 @@ public class GlobalSettingsService {
         g.setSupportEmail("hnsavyimana@gmail.com");
         g.setAutoGenerationEnabled(DEFAULT_AUTO_GENERATION_ENABLED);
         g.setSlotGenerationHorizonDays(DEFAULT_HORIZON_DAYS);
+        g.setTranslationOverridesEnabled(Boolean.TRUE);
         g.setMinimumOrderAmount(new java.math.BigDecimal("25.00"));
         g.setDeliveryFee(new java.math.BigDecimal("5.00"));
         g.setFreeDeliveryThreshold(new java.math.BigDecimal("50.00"));
@@ -108,6 +114,10 @@ public class GlobalSettingsService {
         g.setMinimumOrderAmount(scale2OrNull(dto.getMinimumOrderAmount()));
         g.setDeliveryFee(scale2OrNull(dto.getDeliveryFee()));
         g.setFreeDeliveryThreshold(scale2OrNull(dto.getFreeDeliveryThreshold()));
+        // Absent du corps de requete = reglage inchange, pour ne pas desactiver le levier par omission.
+        if (dto.getTranslationOverridesEnabled() != null) {
+            g.setTranslationOverridesEnabled(dto.getTranslationOverridesEnabled());
+        }
     }
 
     private static String trimToEmpty(String s) {
@@ -133,6 +143,7 @@ public class GlobalSettingsService {
         d.setMinimumOrderAmount(g.getMinimumOrderAmount());
         d.setDeliveryFee(g.getDeliveryFee());
         d.setFreeDeliveryThreshold(g.getFreeDeliveryThreshold());
+        d.setTranslationOverridesEnabled(g.getTranslationOverridesEnabled());
         return d;
     }
 }

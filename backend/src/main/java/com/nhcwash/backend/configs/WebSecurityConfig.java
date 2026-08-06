@@ -111,6 +111,9 @@ public class WebSecurityConfig {
                         .permitAll()
                         .requestMatchers("/api/auth/**").permitAll() // Login, register, password reset — publics
                         .requestMatchers(HttpMethod.GET, "/api/public/settings", "/api/public/site-languages").permitAll()
+                        // Surcharges de texte appliquées par-dessus les traductions embarquées du front.
+                        // Lecture seule, GET uniquement : ne renvoie que des libellés déjà affichés publiquement.
+                        .requestMatchers(HttpMethod.GET, "/api/public/translations/*").permitAll()
                         // Données liées (JSON-LD) : projection schema.org en lecture seule de données DÉJÀ publiques
                         // (/api/services et /api/reviews). Chemins exacts, GET uniquement — aucun élargissement.
                         .requestMatchers(HttpMethod.GET, "/api/linked-data/services", "/api/linked-data/reviews").permitAll()

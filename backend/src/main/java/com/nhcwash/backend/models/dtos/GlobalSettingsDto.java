@@ -60,4 +60,14 @@ public class GlobalSettingsDto {
     @DecimalMin(value = "0.0", inclusive = true)
     @Schema(description = "Seuil de livraison gratuite (null = règle désactivée).", example = "50.00")
     private BigDecimal freeDeliveryThreshold;
+
+    @Schema(
+            description = """
+                    Autorise le site public à appliquer les textes modifiés dans l'écran Multilinguisme.
+                    À false, le site revient aux textes embarqués au chargement suivant, sans redéploiement.
+                    Omettre le champ laisse le réglage inchangé.
+                    """,
+            example = "true"
+    )
+    private Boolean translationOverridesEnabled;
 }
