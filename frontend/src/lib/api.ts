@@ -15,16 +15,18 @@ const SUPPORTED_LANGS = ["fr", "en", "nl", "de"] as const;
  * de services qui n'en ont pas besoin). i18next maintient cette clé à jour à chaque changement de langue
  * — c'est le même `lookupLocalStorage: 'i18nextLng'` déclaré dans src/i18n/index.ts.
  */
-function currentLang(): string {
+function currentLang(): string | null {
   try {
     const stored = localStorage.getItem("i18nextLng");
     const base = stored?.trim().slice(0, 2).toLowerCase();
     if (base && (SUPPORTED_LANGS as readonly string[]).includes(base)) return base;
   } catch {
-    // localStorage indisponible (mode privé strict, environnement de test) : on laisse le back-end
-    // appliquer son défaut français.
+    // localStorage indisponible (mode privé strict, environnement de test).
   }
-  return "fr";
+  // Aucun en-tête plutôt qu'un « fr » en dur : sans Accept-Language, le back-end applique la langue par
+  // défaut du site. Annoncer « fr » revenait à réclamer du français au nom d'un visiteur dont on ignore
+  // la langue, ce qui écrasait le réglage de l'administrateur dès que le stockage était inaccessible.
+  return null;
 }
 
 export class ApiError extends Error {
@@ -132,7 +134,8 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   }
 
   // Laisse un appelant surcharger explicitement l'en-tête ; sinon on annonce la langue de l'interface.
-  if (!headers.has("Accept-Language")) headers.set("Accept-Language", currentLang());
+  const lang = currentLang();
+  if (lang && !headers.has("Accept-Language")) headers.set("Accept-Language", lang);
 
   const url = path.startsWith("http") ? path : `${base}${path.startsWith("/") ? "" : "/"}${path}`;
   const res = await fetch(url, { ...rest, headers });
@@ -164,7 +167,8 @@ export async function apiRequestBlob(path: string, options: Omit<ApiRequestOptio
   }
 
   // Laisse un appelant surcharger explicitement l'en-tête ; sinon on annonce la langue de l'interface.
-  if (!headers.has("Accept-Language")) headers.set("Accept-Language", currentLang());
+  const lang = currentLang();
+  if (lang && !headers.has("Accept-Language")) headers.set("Accept-Language", lang);
 
   const url = path.startsWith("http") ? path : `${base}${path.startsWith("/") ? "" : "/"}${path}`;
   const res = await fetch(url, { ...rest, headers });

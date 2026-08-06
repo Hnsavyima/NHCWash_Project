@@ -20,6 +20,7 @@ import com.nhcwash.backend.models.entities.OrderItem;
 import com.nhcwash.backend.models.entities.User;
 import com.nhcwash.backend.repositories.InvoiceRepository;
 import com.nhcwash.backend.repositories.OrderRepository;
+import com.nhcwash.backend.util.LanguagePreference;
 import com.nhcwash.backend.util.TranslationResolver;
 
 import lombok.RequiredArgsConstructor;
@@ -128,15 +129,25 @@ public class InvoiceService {
 
     private static final Set<String> SUPPORTED_INVOICE_LANGS = Set.of("fr", "en", "nl", "de");
 
-    /** Invoice language snapshot: order checkout language → client preference → French. */
+    /**
+     * Invoice language snapshot: order checkout language → client preference → langue par défaut du site.
+     *
+     * <p>Le dernier repli suivait le français en dur. Une facture émise pour un client sans préférence
+     * partait donc en français même sur un site configuré en anglais — incohérent avec la langue dans
+     * laquelle ce client venait de commander.
+     */
     private static String resolveInvoiceLanguage(Order order) {
         String lang = order.getCheckoutLanguage();
         if (lang == null || lang.isBlank()) {
             User client = order.getClient();
             lang = client != null ? client.getPreferredLanguage() : null;
         }
+        String siteDefault = LanguagePreference.templateSuffix(LanguagePreference.siteDefault());
+        if (lang == null || lang.isBlank()) {
+            return siteDefault;
+        }
         String normalized = TranslationResolver.normalizeLang(lang);
-        return SUPPORTED_INVOICE_LANGS.contains(normalized) ? normalized : "fr";
+        return SUPPORTED_INVOICE_LANGS.contains(normalized) ? normalized : siteDefault;
     }
 
     @Transactional(readOnly = true)

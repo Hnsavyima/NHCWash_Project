@@ -1,5 +1,7 @@
 package com.nhcwash.backend.models.entities;
 
+import com.nhcwash.backend.util.LanguagePreference;
+
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -60,9 +62,15 @@ public class User {
     @Column(name = "avatar_url", length = 512)
     private String avatarUrl;
 
-    /** UI / email locale: FR, EN, NL, or DE */
+    /**
+     * UI / email locale: FR, EN, NL, or DE.
+     *
+     * <p>Volontairement non initialisé : la valeur est fixée à la persistance par {@link #onCreate()},
+     * qui retombe sur la langue par défaut du site. Une valeur en dur ici gagnerait contre ce repli
+     * (le champ ne serait jamais nul), et tout nouveau compte resterait en français.
+     */
     @Column(name = "preferred_language", length = 8)
-    private String preferredLanguage = "FR";
+    private String preferredLanguage;
 
     /** When the user accepted the Terms (CGU) at registration; null for accounts created before the consent feature. */
     @Column(name = "terms_accepted_at")
@@ -89,7 +97,7 @@ public class User {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
         if (preferredLanguage == null || preferredLanguage.isBlank()) {
-            preferredLanguage = "FR";
+            preferredLanguage = LanguagePreference.siteDefault();
         }
     }
 

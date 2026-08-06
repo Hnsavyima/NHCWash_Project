@@ -10,6 +10,8 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.i18n.AcceptHeaderLocaleResolver;
 
+import com.nhcwash.backend.util.LanguagePreference;
+
 /**
  * Langue des messages d'erreur renvoyés au client.
  *
@@ -32,14 +34,28 @@ public class I18nConfig {
             Locale.GERMAN);
 
     /**
-     * Résout la langue à partir de {@code Accept-Language}, en la ramenant au français si l'en-tête est
-     * absent ou demande une langue non gérée. Alimente {@code LocaleContextHolder}, lu par {@code Messages}.
+     * Résout la langue à partir de {@code Accept-Language}, en la ramenant à la <b>langue par défaut du
+     * site</b> si l'en-tête est absent ou demande une langue non gérée. Alimente {@code LocaleContextHolder},
+     * lu par {@code Messages}.
+     *
+     * <p>Le défaut n'est plus figé sur le français : il suit le choix de l'administrateur dans
+     * Multilinguisme. {@code getDefaultLocale()} est redéfini plutôt que passé à {@code setDefaultLocale},
+     * car cette dernière fige la valeur à la construction du bean — un changement dans l'admin ne serait
+     * alors pris en compte qu'au redémarrage. La redéfinition couvre les deux chemins de
+     * {@code AcceptHeaderLocaleResolver} : en-tête absent, et en-tête présent mais non géré (« es »).
+     *
+     * <p>La lecture est un simple champ mémoire ({@link LanguagePreference#siteDefaultLocale()}), pas une
+     * requête : ce resolver s'exécute sur chaque requête HTTP.
      */
     @Bean
     public LocaleResolver localeResolver() {
-        AcceptHeaderLocaleResolver resolver = new AcceptHeaderLocaleResolver();
+        AcceptHeaderLocaleResolver resolver = new AcceptHeaderLocaleResolver() {
+            @Override
+            public Locale getDefaultLocale() {
+                return LanguagePreference.siteDefaultLocale();
+            }
+        };
         resolver.setSupportedLocales(SUPPORTED_LOCALES);
-        resolver.setDefaultLocale(Locale.FRENCH);
         return resolver;
     }
 
