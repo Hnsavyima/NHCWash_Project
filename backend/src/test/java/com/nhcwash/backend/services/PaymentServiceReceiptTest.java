@@ -16,6 +16,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import org.springframework.beans.factory.ObjectProvider;
 
 import com.nhcwash.backend.models.entities.Invoice;
 import com.nhcwash.backend.models.entities.Order;
@@ -49,8 +50,13 @@ class PaymentServiceReceiptTest {
         invoiceRepository = mock(InvoiceRepository.class);
         invoiceService = mock(InvoiceService.class);
         mailService = mock(MailService.class);
+        // Référence à soi-même : hors contexte Spring, elle renvoie simplement l'instance testée, si bien
+        // que l'orchestrateur non transactionnel appelle bien la méthode …Tx correspondante.
+        @SuppressWarnings("unchecked")
+        ObjectProvider<PaymentService> selfProvider = mock(ObjectProvider.class);
         paymentService = new PaymentService(
-                orderRepository, paymentRepository, invoiceRepository, invoiceService, mailService);
+                orderRepository, paymentRepository, invoiceRepository, invoiceService, mailService, selfProvider);
+        when(selfProvider.getObject()).thenReturn(paymentService);
     }
 
     private Order newOnlineOrder() {
@@ -80,9 +86,13 @@ class PaymentServiceReceiptTest {
     void sendsExactlyOneReceiptAcrossConfirmAndWebhookForTheSameOrder() {
         Order order = newOnlineOrder();
         when(orderRepository.findWithDetailsById(ORDER_ID)).thenReturn(Optional.of(order));
-        // No payment yet on the two checks of the first (confirm) fulfillment, then present for the webhook retry.
+        // Verrou de ligne pris en tête de fulfillment : sans ce stub, la commande paraîtrait introuvable.
+        when(orderRepository.findByIdForUpdate(ORDER_ID)).thenReturn(Optional.of(order));
+        // Un seul contrôle « paiement déjà enregistré ? » par fulfillment depuis la suppression du
+        // double contrôle qui encadrait le bloc `synchronized` : absent pour la confirmation navigateur,
+        // présent pour la reprise par webhook.
         when(paymentRepository.existsByOrder_OrderIdAndStatus(ORDER_ID, PaymentStatus.SUCCEEDED))
-                .thenReturn(false, false, true);
+                .thenReturn(false, true);
         when(paymentRepository.findFirstByOrder_OrderIdAndStatus(ORDER_ID, PaymentStatus.SUCCEEDED))
                 .thenReturn(Optional.of(new Payment()));
         when(invoiceRepository.findByOrder_OrderId(ORDER_ID)).thenReturn(Optional.of(new Invoice()));
@@ -122,7 +132,8 @@ class PaymentServiceReceiptTest {
     void doesNotSendReceiptWhenOrderAlreadyPaidBeforeFulfillment() {
         Order order = newOnlineOrder();
         when(orderRepository.findWithDetailsById(ORDER_ID)).thenReturn(Optional.of(order));
-        // A succeeded payment already exists → the very first check short-circuits, no new fulfillment.
+        when(orderRepository.findByIdForUpdate(ORDER_ID)).thenReturn(Optional.of(order));
+        // A succeeded payment already exists → the check after the row lock short-circuits, no new fulfillment.
         when(paymentRepository.existsByOrder_OrderIdAndStatus(ORDER_ID, PaymentStatus.SUCCEEDED)).thenReturn(true);
         when(paymentRepository.findFirstByOrder_OrderIdAndStatus(ORDER_ID, PaymentStatus.SUCCEEDED))
                 .thenReturn(Optional.of(new Payment()));

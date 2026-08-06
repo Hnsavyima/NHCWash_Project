@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
@@ -45,6 +45,35 @@ const OrderDetailPage = () => {
   const [paymentState, setPaymentState] = useState<PaymentBannerState>(null);
   const [retryCheckoutLoading, setRetryCheckoutLoading] = useState(false);
 
+  /**
+   * Confirmation de paiement déjà lancée, identifiée par « commande:session ».
+   *
+   * <p>L'effet de confirmation dépend de `t`, dont l'identité change à chaque changement de langue et à
+   * chaque arrivée des textes personnalisés depuis le serveur. Il se rejouait donc pendant que l'appel
+   * était en vol et émettait une seconde confirmation : les deux créaient une facture pour la même
+   * commande, la seconde échouait sur l'unicité et l'utilisateur voyait « Erreur lors de la vérification
+   * du paiement » alors que son paiement était bien enregistré.
+   *
+   * <p>Une référence plutôt qu'un état : elle survit aux réexécutions de l'effet sans provoquer de
+   * rendu, et le tableau de dépendances reste exhaustif — la garde ne dépend pas de la dépendance qui a
+   * changé aujourd'hui, donc elle tient aussi pour les prochaines.
+   */
+  const confirmStartedRef = useRef<string | null>(null);
+
+  /**
+   * Vrai tant que le composant est monté. Remplace l'ancien indicateur `cancelled`, qui était local à
+   * une exécution de l'effet : son nettoyage s'exécutant à CHAQUE réexécution, la confirmation en vol
+   * était considérée comme abandonnée et son résultat ignoré. C'est la raison pour laquelle la page
+   * restait figée sur l'état d'avant paiement, sans jamais se rafraîchir.
+   */
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const lang = (i18n.language || "fr").slice(0, 2);
   const { data: order, isLoading, error } = useQuery({
     queryKey: ["order", orderId, lang],
@@ -67,31 +96,32 @@ const OrderDetailPage = () => {
       return;
     }
 
-    let cancelled = false;
+    // Une seule confirmation par couple commande/session, quelle que soit le nombre de réexécutions.
+    const confirmKey = `${orderId}:${sessionId}`;
+    if (confirmStartedRef.current === confirmKey) {
+      return;
+    }
+    confirmStartedRef.current = confirmKey;
+
     setPaymentState("verifying");
-    (async () => {
+    void (async () => {
       try {
         await confirmStripePayment({ orderId, session_id: sessionId });
-        if (cancelled) return;
         await queryClient.invalidateQueries({ queryKey: ["order", orderId] });
         await queryClient.invalidateQueries({ queryKey: ["orders"] });
         await queryClient.refetchQueries({ queryKey: ["order", orderId] });
-        if (!cancelled) {
+        if (mountedRef.current) {
           setPaymentState("success");
           setSearchParams({}, { replace: true });
         }
       } catch {
-        if (!cancelled) {
+        if (mountedRef.current) {
           setPaymentState(null);
           toast.error(t("toast.paymentVerifyError"));
           setSearchParams({}, { replace: true });
         }
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
   }, [searchParams, orderId, setSearchParams, queryClient, t]);
 
   const canInvoicePdf = Boolean(

@@ -8,8 +8,11 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 
 import com.nhcwash.backend.models.entities.Order;
 import com.nhcwash.backend.models.enumerations.OrderStatus;
@@ -46,6 +49,24 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @EntityGraph(attributePaths = {"items", "items.service", "payments", "client"})
     @Query("SELECT o FROM Order o WHERE o.orderId = :id")
     Optional<Order> findWithDetailsById(@Param("id") Long id);
+
+    /**
+     * Verrou d'écriture sur la ligne de commande ({@code SELECT … FOR UPDATE}), pour sérialiser les
+     * confirmations de paiement concurrentes.
+     *
+     * <p>Deux appels simultanés à {@code /payments/confirm} — le navigateur et le webhook Stripe, ou
+     * deux rendus du même écran — passaient tous deux le contrôle « paiement déjà enregistré ? » avant
+     * que le premier n'ait committé, et créaient deux factures pour la même commande. Le second appel
+     * échouait alors sur l'unicité de {@code invoice_number} et remontait en HTTP 500 au client.
+     *
+     * <p>Aucun {@code EntityGraph} ici, volontairement : un {@code FOR UPDATE} combiné à des jointures
+     * externes de collections verrouille plus de lignes que nécessaire et n'est pas portable. Cette
+     * requête ne verrouille que la ligne {@code orders}, et le reste du chargement passe par
+     * {@link #findWithDetailsById(Long)} dans la même transaction.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Order o WHERE o.orderId = :id")
+    Optional<Order> findByIdForUpdate(@Param("id") Long id);
 
     // NOTE: invoice.lines is intentionally NOT co-fetched here. Fetching the invoice.lines bag alongside
     // the items/payments collections produces a Cartesian product that multiplies each line (surfaced in the
