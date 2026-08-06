@@ -122,9 +122,11 @@ public class AuthController {
                     }
                 }
             }
+            // Repli quand Spring Security lève un LockedException sans message : on réutilise SA clé,
+            // déjà traduite dans les quatre bundles, plutôt que d'en dupliquer le texte en littéral.
             String msg = e.getMessage() != null && !e.getMessage().isBlank()
                     ? e.getMessage()
-                    : "Ce compte a été désactivé. Veuillez contacter le support.";
+                    : Messages.get("AbstractUserDetailsAuthenticationProvider.locked");
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(singleMessage(msg));
         } catch (DisabledException e) {
             String emailKey = loginRequest.getEmail() == null ? "" : loginRequest.getEmail().trim();
@@ -212,7 +214,7 @@ public class AuthController {
 
         mailService.sendWelcomeEmail(user);
 
-        return ResponseEntity.ok("Utilisateur enregistré avec succès !");
+        return ResponseEntity.ok(Messages.get("success.auth.registered"));
     }
 
     @PostMapping("/password-reset/request")
