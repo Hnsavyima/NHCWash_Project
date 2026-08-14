@@ -36,6 +36,13 @@ jobs:
       - name: Test
         run: sh mvnw -B test -Dtest='!BackendApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false
 
+      # Advisory only: checkstyle.xml sets failOnViolation=false, so this step always succeeds and
+      # only surfaces findings in the job log (235 known violations today, not yet cleaned up —
+      # see checkstyle.xml for why). Not merged into the Test step so a red Test run always means a
+      # real test failure, never a style warning.
+      - name: Code style (report only)
+        run: sh mvnw -B checkstyle:check
+
   frontend:
     name: Frontend (Node 22)
     runs-on: ubuntu-latest

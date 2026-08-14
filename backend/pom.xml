@@ -178,6 +178,24 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<!-- Report-only: never fails the build (failOnViolation=false). Not bound to a lifecycle
+			     phase, so `mvn test`/`mvn package` are unaffected — invoked explicitly in CI via
+			     `mvnw checkstyle:check`. See checkstyle.xml for why this ruleset is custom. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-checkstyle-plugin</artifactId>
+				<version>3.6.0</version>
+				<configuration>
+					<configLocation>checkstyle.xml</configLocation>
+					<consoleOutput>true</consoleOutput>
+					<failOnViolation>false</failOnViolation>
+					<violationSeverity>warning</violationSeverity>
+					<includeTestSourceDirectory>true</includeTestSourceDirectory>
+					<!-- Java code style only — .properties files aren't in scope. -->
+					<includeResources>false</includeResources>
+					<includeTestResources>false</includeTestResources>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
 

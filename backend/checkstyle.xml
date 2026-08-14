@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+  Minimal ruleset scoped to this codebase's actual conventions, not a stock Google/Sun pack.
+
+  Google Java Style (2-space indent) and Sun Checks (80-char lines, mandatory Javadoc on every
+  field/method, mandatory final parameters) were evaluated first: 11,476 and 6,130 violations
+  respectively against the 245 backend source files, both dominated by rules that measure
+  conformance to conventions this project never adopted (indentation width, line length, Javadoc
+  density) rather than real defects. This ruleset keeps only checks that flag something actually
+  worth fixing here: unused/star imports, missing braces, a broken equals/hashCode pairing, and
+  naming conventions, with a 120-character line length matching the codebase's real practice.
+
+  Advisory only for now (see pom.xml: failOnViolation=false) — 235 violations exist across 81 of
+  287 scanned files today (mvnw checkstyle:check), mostly line-length and missing-brace, and
+  turning this blocking before that backlog is cleared would fail CI on unrelated commits.
+-->
+<module name="Checker">
+  <module name="FileTabCharacter"/>
+  <module name="LineLength">
+    <property name="max" value="120"/>
+  </module>
+  <!-- Spring Data derived-query methods use an underscore to cross a nested property
+       (e.g. findByOrder_OrderId) — that is framework syntax, not a naming defect. -->
+  <module name="SuppressionSingleFilter">
+    <property name="checks" value="MethodNameCheck"/>
+    <property name="files" value=".*Repository\.java$"/>
+  </module>
+  <!-- Test methods use underscore-separated BDD-style names (e.g. createClient_ignoresSubRole)
+       for readability in test output — a deliberate convention here, not a naming defect. -->
+  <module name="SuppressionSingleFilter">
+    <property name="checks" value="MethodNameCheck"/>
+    <property name="files" value=".*[/\\]src[/\\]test[/\\].*\.java$"/>
+  </module>
+  <module name="TreeWalker">
+    <module name="UnusedImports"/>
+    <module name="AvoidStarImport"/>
+    <module name="NeedBraces"/>
+    <module name="EmptyBlock"/>
+    <module name="EqualsHashCode"/>
+    <module name="MethodName"/>
+    <module name="LocalVariableName"/>
+    <module name="MemberName"/>
+    <module name="ConstantName"/>
+    <module name="ParameterName"/>
+  </module>
+</module>
