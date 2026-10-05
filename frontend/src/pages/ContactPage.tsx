@@ -12,6 +12,7 @@ import { Footer } from "@/components/Footer";
 import { usePublicGlobalSettings } from "@/hooks/usePublicGlobalSettings";
 import { submitContactForm } from "@/services/contact";
 import { ApiError } from "@/lib/api";
+import { openingHoursDisplayText } from "@/lib/openingHours";
 import { toast } from "@/components/ui/sonner";
 
 const initial = { name: "", email: "", phone: "", subject: "", message: "" };
@@ -19,14 +20,19 @@ const initial = { name: "", email: "", phone: "", subject: "", message: "" };
 /** Bloc d'informations de contact alimenté par les paramètres publics du site.
  * Chaque ligne dont la valeur est absente est masquée (jamais de libellé vide). */
 function ContactInfoCard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { data: site } = usePublicGlobalSettings();
 
   const name = site?.companyName?.trim();
   const address = site?.address?.trim();
   const email = site?.contactEmail?.trim();
   const phone = site?.contactPhone?.trim();
-  const hours = site?.openingHoursDescription?.trim();
+  // Jamais la valeur brute : la colonne peut contenir un document JSON (voir lib/openingHours).
+  const hours = openingHoursDisplayText(
+    site?.openingHoursDescription,
+    i18n.language,
+    t("landing.openingHoursClosed"),
+  );
   const telHref = phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : null;
 
   // Nothing to show → render nothing (the form then takes the full width gracefully).

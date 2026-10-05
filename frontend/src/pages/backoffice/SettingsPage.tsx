@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import BackOfficeLayout from "@/components/layouts/BackOfficeLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Save } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +13,16 @@ import { PUBLIC_GLOBAL_SETTINGS_QUERY_KEY } from "@/hooks/usePublicGlobalSetting
 import type { GlobalSettingsDto } from "@/types";
 import { toast } from "@/components/ui/sonner";
 import { ApiError } from "@/lib/api";
+import {
+  DAY_KEYS,
+  DEFAULT_SCHEDULE,
+  dayHoursError,
+  parseOpeningHours,
+  serializeOpeningHours,
+  weekdayNames,
+  type DayKey,
+  type WeeklySchedule,
+} from "@/lib/openingHours";
 
 const ADMIN_SETTINGS_QUERY_KEY = ["admin", "globalSettings"] as const;
 
@@ -30,10 +41,47 @@ function strToNum(s: string): number | null {
 
 type EconForm = { minimumOrderAmount: string; deliveryFee: string; freeDeliveryThreshold: string };
 
+/** Un jour dans l'éditeur : les heures sont conservées quand le jour est fermé, pour le rouvrir sans ressaisie. */
+type EditorDay = { isOpen: boolean; open: string; close: string };
+type HoursEditor = Record<DayKey, EditorDay>;
+type HoursErrors = Partial<Record<DayKey, "time" | "range">>;
+
+function editorFromSchedule(schedule: WeeklySchedule): HoursEditor {
+  const editor = {} as HoursEditor;
+  for (const key of DAY_KEYS) {
+    const day = schedule[key];
+    editor[key] = day ? { isOpen: true, ...day } : { isOpen: false, open: "09:00", close: "18:00" };
+  }
+  return editor;
+}
+
+/**
+ * Grille de départ : celle déjà enregistrée, sinon les horaires de l'ancien texte libre. La valeur
+ * stockée n'est remplacée par le document JSON qu'à l'enregistrement du formulaire.
+ */
+function editorFromStored(raw: string | null | undefined): HoursEditor {
+  const parsed = parseOpeningHours(raw);
+  return editorFromSchedule(parsed.kind === "schedule" ? parsed.schedule : DEFAULT_SCHEDULE);
+}
+
+function scheduleFromEditor(editor: HoursEditor): WeeklySchedule {
+  const schedule = {} as WeeklySchedule;
+  for (const key of DAY_KEYS) {
+    const day = editor[key];
+    schedule[key] = day.isOpen ? { open: day.open, close: day.close } : null;
+  }
+  return schedule;
+}
+
 export default function SettingsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<GlobalSettingsDto | null>(null);
+  const [hours, setHours] = useState<HoursEditor>(() => editorFromSchedule(DEFAULT_SCHEDULE));
+  const [hoursErrors, setHoursErrors] = useState<HoursErrors>({});
+  const dayNames = useMemo(() => weekdayNames(i18n.language), [i18n.language]);
+  // Valeur réellement en base (le formulaire ne la modifie plus directement) : texte libre, grille ou illisible.
+  const storedHours = useMemo(() => parseOpeningHours(form?.openingHoursDescription), [form?.openingHoursDescription]);
   // Economics values are edited as strings so decimals (e.g. "4.50") type cleanly.
   const [econ, setEcon] = useState<EconForm>({
     minimumOrderAmount: "",
@@ -49,6 +97,8 @@ export default function SettingsPage() {
   useEffect(() => {
     if (data) {
       setForm({ ...data });
+      setHours(editorFromStored(data.openingHoursDescription));
+      setHoursErrors({});
       setEcon({
         minimumOrderAmount: numToStr(data.minimumOrderAmount),
         deliveryFee: numToStr(data.deliveryFee),
@@ -61,6 +111,7 @@ export default function SettingsPage() {
     mutationFn: updateAdminGlobalSettings,
     onSuccess: (saved) => {
       setForm({ ...saved });
+      setHours(editorFromStored(saved.openingHoursDescription));
       setEcon({
         minimumOrderAmount: numToStr(saved.minimumOrderAmount),
         deliveryFee: numToStr(saved.deliveryFee),
@@ -79,11 +130,32 @@ export default function SettingsPage() {
     setForm((prev) => (prev ? { ...prev, [field]: value } : prev));
   };
 
+  const updateDay = (key: DayKey, patch: Partial<EditorDay>) => {
+    setHours((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
+    setHoursErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
+
+  const hoursErrorMessage = (kind: "time" | "range") =>
+    t(kind === "range" ? "backoffice.settingsForm.openingHoursInvalidRange" : "backoffice.settingsForm.openingHoursInvalidTime");
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form || saveMutation.isPending) return;
+    const errors: HoursErrors = {};
+    for (const key of DAY_KEYS) {
+      const day = hours[key];
+      const problem = day.isOpen ? dayHoursError(day.open, day.close) : null;
+      if (problem) errors[key] = problem;
+    }
+    setHoursErrors(errors);
+    const firstError = DAY_KEYS.map((key) => errors[key]).find(Boolean);
+    if (firstError) {
+      toast.error(hoursErrorMessage(firstError));
+      return;
+    }
     const body: GlobalSettingsDto = {
       ...form,
+      openingHoursDescription: serializeOpeningHours(scheduleFromEditor(hours)),
       minimumOrderAmount: strToNum(econ.minimumOrderAmount),
       deliveryFee: strToNum(econ.deliveryFee),
       freeDeliveryThreshold: strToNum(econ.freeDeliveryThreshold),
@@ -125,15 +197,68 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="gs-hours">{t("backoffice.settingsForm.openingHours")}</Label>
+                  <p className="text-sm font-medium leading-none text-foreground">{t("backoffice.settingsForm.openingHours")}</p>
                   <p className="text-xs text-muted-foreground">{t("backoffice.settingsForm.openingHoursHint")}</p>
-                  <Textarea
-                    id="gs-hours"
-                    value={form.openingHoursDescription}
-                    onChange={(e) => handleChange("openingHoursDescription", e.target.value)}
-                    rows={5}
-                    className="min-h-[120px] resize-y"
-                  />
+                  {storedHours.kind === "legacy" ? (
+                    <div className="rounded-lg border border-border bg-muted/40 p-3">
+                      <p className="text-xs font-medium text-foreground">{t("backoffice.settingsForm.openingHoursLegacyLabel")}</p>
+                      <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{storedHours.text}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">{t("backoffice.settingsForm.openingHoursLegacyHint")}</p>
+                    </div>
+                  ) : null}
+                  {storedHours.kind === "invalid" ? (
+                    <p className="text-sm text-destructive" role="alert">
+                      {t("backoffice.settingsForm.openingHoursUnreadable")}
+                    </p>
+                  ) : null}
+                  <ul className="divide-y divide-border rounded-lg border border-border">
+                    {DAY_KEYS.map((key, idx) => {
+                      const day = hours[key];
+                      const problem = hoursErrors[key];
+                      return (
+                        <li key={key} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-4">
+                          <span className="w-28 shrink-0 text-sm font-medium capitalize text-foreground">{dayNames[idx]}</span>
+                          <div className="flex items-center gap-2 sm:w-36">
+                            <Switch
+                              id={`gs-hours-${key}`}
+                              checked={day.isOpen}
+                              onCheckedChange={(checked) => updateDay(key, { isOpen: checked })}
+                              aria-label={`${dayNames[idx]} — ${t("backoffice.settingsForm.openingHoursOpen")}`}
+                            />
+                            <Label htmlFor={`gs-hours-${key}`} className="text-sm font-normal text-muted-foreground">
+                              {day.isOpen ? t("backoffice.settingsForm.openingHoursOpen") : t("landing.openingHoursClosed")}
+                            </Label>
+                          </div>
+                          {day.isOpen ? (
+                            <div className="flex flex-col gap-1">
+                              <div className="flex items-center gap-2">
+                                <Input
+                                  type="time"
+                                  className="w-[7.5rem]"
+                                  value={day.open}
+                                  onChange={(e) => updateDay(key, { open: e.target.value })}
+                                  aria-label={`${dayNames[idx]} — ${t("backoffice.settingsForm.openingHoursOpensAt")}`}
+                                  aria-invalid={problem ? true : undefined}
+                                />
+                                <span className="text-muted-foreground" aria-hidden>
+                                  –
+                                </span>
+                                <Input
+                                  type="time"
+                                  className="w-[7.5rem]"
+                                  value={day.close}
+                                  onChange={(e) => updateDay(key, { close: e.target.value })}
+                                  aria-label={`${dayNames[idx]} — ${t("backoffice.settingsForm.openingHoursClosesAt")}`}
+                                  aria-invalid={problem ? true : undefined}
+                                />
+                              </div>
+                              {problem ? <p className="text-xs text-destructive">{hoursErrorMessage(problem)}</p> : null}
+                            </div>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
               </div>
             </section>

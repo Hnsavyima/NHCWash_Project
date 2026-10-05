@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CompanyBrandName } from "@/components/CompanyBrandName";
 import { usePublicGlobalSettings } from "@/hooks/usePublicGlobalSettings";
 import { siteLegalInterpolation } from "@/lib/siteLegalInterpolation";
+import { openingHoursDisplayText } from "@/lib/openingHours";
 import { CONSENT_KEY, COOKIE_CONSENT_REOPEN_EVENT } from "@/components/CookieConsent";
 
 /**
@@ -15,9 +16,15 @@ import { CONSENT_KEY, COOKIE_CONSENT_REOPEN_EVENT } from "@/components/CookieCon
  * depuis plusieurs pages ne déclenche pas de requête supplémentaire.
  */
 export function Footer() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { data: site } = usePublicGlobalSettings();
   const legal = siteLegalInterpolation(site);
+  // Jamais la valeur brute : la colonne peut contenir un document JSON (voir lib/openingHours).
+  const openingHours = openingHoursDisplayText(
+    site?.openingHoursDescription,
+    i18n.language,
+    t("landing.openingHoursClosed"),
+  );
 
   const reopenCookieConsent = () => {
     try {
@@ -115,10 +122,10 @@ export function Footer() {
                 <span className="whitespace-pre-line">{site?.address?.trim() || t("landing.location")}</span>
               </li>
             </ul>
-            {site?.openingHoursDescription?.trim() ? (
+            {openingHours ? (
               <div className="mt-4">
                 <h4 className="font-display text-sm font-semibold text-foreground">{t("landing.openingHours")}</h4>
-                <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{site.openingHoursDescription.trim()}</p>
+                <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{openingHours}</p>
               </div>
             ) : null}
           </div>

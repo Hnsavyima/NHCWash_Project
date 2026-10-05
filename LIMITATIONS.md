@@ -110,3 +110,15 @@ surface of a locale-sensitive change for no benefit to any user.
 
 Resolving it — if a non-French-speaking staff member is ever hired — requires moving those literals
 into the same `messages*.properties` resolution path already used for client-facing text.
+
+## Structured-data opening hours are static
+
+The `openingHoursSpecification` block in `frontend/index.html` is hardcoded (Monday–Friday 09:00–18:00,
+Saturday 09:00–13:00), while the hours shown in the footer and on the contact page come from the weekly
+schedule an administrator edits in the settings screen. The two match only until the schedule is edited;
+after that, crawlers reading the JSON-LD see the old hours.
+
+This was accepted because the static block is deliberately readable without JavaScript, and the frontend
+has no server-side rendering to regenerate it from the database. Resolving it requires either emitting the
+JSON-LD from stored data at build or request time (prerendering or SSR), or updating `index.html` by hand
+whenever the hours change.
