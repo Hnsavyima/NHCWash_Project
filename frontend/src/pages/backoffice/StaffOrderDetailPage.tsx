@@ -24,6 +24,7 @@ import {
 } from "@/types";
 import { ApiError } from "@/lib/api";
 import { dateLocaleFromI18n } from "@/lib/dateLocaleFromI18n";
+import { orderPaymentModeLabel } from "@/lib/orderPaymentMode";
 import { toast } from "@/components/ui/sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/auth/AuthContext";
@@ -171,7 +172,7 @@ export default function StaffOrderDetailPage() {
               </p>
               {paymentOk && order.paymentMethod ? (
                 <p className="text-xs text-muted-foreground">
-                  {t("backoffice.staffOrderDetail.paymentMethod")}: {order.paymentMethod}
+                  {t("backoffice.staffOrderDetail.paymentMethod")}: {orderPaymentModeLabel(t, order)}
                 </p>
               ) : null}
             </div>

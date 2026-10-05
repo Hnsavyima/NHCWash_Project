@@ -579,11 +579,11 @@
     },
     "staffOrderDetail": {
       "title": "Order details",
-      "collectPayment": "Encaisser le paiement / Collect Payment",
+      "collectPayment": "Collect payment",
       "collectModalTitle": "How was it paid?",
       "collectModalHint": "Choose how the customer paid at the counter.",
-      "cash": "Espèces (Cash)",
-      "terminal": "Terminal / Carte",
+      "cash": "Cash",
+      "terminal": "Terminal / Card",
       "backToList": "Back to orders",
       "paymentMethod": "Payment method",
       "notFound": "Order not found."

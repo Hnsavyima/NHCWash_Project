@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
 export type PaginationProps = {
@@ -39,6 +40,7 @@ function buildPageEntries(currentPage: number, totalPages: number): PageEntry[] 
  * Premium SaaS-style pagination bar (client-side lists).
  */
 export function Pagination({ currentPage, totalPages, onPageChange, className }: PaginationProps) {
+  const { t } = useTranslation();
   if (totalPages < 1) return null;
   if (totalPages === 1) return null;
 
@@ -49,7 +51,7 @@ export function Pagination({ currentPage, totalPages, onPageChange, className }:
   return (
     <nav
       role="navigation"
-      aria-label="Pagination"
+      aria-label={t("pagination.label")}
       className={cn(
         "flex flex-col items-stretch gap-3 border-t border-border bg-card/50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6",
         className,
@@ -66,7 +68,7 @@ export function Pagination({ currentPage, totalPages, onPageChange, className }:
           )}
         >
           <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden />
-          Previous
+          {t("pagination.previous")}
         </button>
         <button
           type="button"
@@ -77,7 +79,7 @@ export function Pagination({ currentPage, totalPages, onPageChange, className }:
             isLast ? "cursor-not-allowed opacity-50" : "hover:bg-muted/80",
           )}
         >
-          Next
+          {t("pagination.next")}
           <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
         </button>
       </div>

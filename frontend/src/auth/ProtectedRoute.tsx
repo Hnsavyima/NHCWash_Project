@@ -1,4 +1,5 @@
 import { Navigate, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "./AuthContext";
 import type { AppRole } from "./roles";
 import { hasAnyAppRole } from "./roles";
@@ -17,12 +18,13 @@ export default function ProtectedRoute({
   forbiddenRedirect = "/dashboard",
 }: ProtectedRouteProps) {
   const { user, loading } = useAuth();
+  const { t } = useTranslation();
   const location = useLocation();
 
   if (loading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
-        Loading…
+        {t("services.loading")}
       </div>
     );
   }

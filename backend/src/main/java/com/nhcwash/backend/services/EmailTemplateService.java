@@ -123,13 +123,16 @@ public class EmailTemplateService {
 
     public String orderStatusUpdateSubject(User user, OrderStatus status) {
         String lang = LanguagePreference.normalize(user.getPreferredLanguage());
-        String ref = status != null ? status.name() : "";
+        // Libellé traduit du statut, jamais le code de l'énumération : l'objet affichait « (PENDING) ».
+        // Même vocabulaire que la facture PDF, pour qu'un même statut porte un seul nom côté client.
+        String label = status != null ? InvoicePdfLabels.of(lang).get("status." + status.name()) : "";
+        String suffix = label.isBlank() ? "" : " (" + label + ")";
         String brand = brandName();
         return switch (lang) {
-            case "EN" -> "Your " + brand + " order update (" + ref + ")";
-            case "NL" -> "Update van uw " + brand + "-bestelling (" + ref + ")";
-            case "DE" -> "Aktualisierung Ihrer " + brand + "-Bestellung (" + ref + ")";
-            default -> "Mise à jour de votre commande " + brand + " (" + ref + ")";
+            case "EN" -> "Your " + brand + " order update" + suffix;
+            case "NL" -> "Update van uw " + brand + "-bestelling" + suffix;
+            case "DE" -> "Aktualisierung Ihrer " + brand + "-Bestellung" + suffix;
+            default -> "Mise à jour de votre commande " + brand + suffix;
         };
     }
 

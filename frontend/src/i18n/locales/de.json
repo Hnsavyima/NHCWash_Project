@@ -276,7 +276,6 @@
   },
   "landing": {
     "heroImageAlt": "Saubere Wäsche, ordentlich gefaltet",
-    "badge": "Nr. 1 Wäscheservice in Brüssel",
     "heroTitle1": "Ihre Wäsche,",
     "heroTitle2": "makellos",
     "heroTitle3": "in wenigen Klicks",
@@ -286,7 +285,7 @@
     "freePickup": "Kostenlose Abholung",
     "delivery24h": "Lieferung innerhalb von 24 h",
     "securePayment": "Sichere Zahlung",
-    "ordersDelivered": "Über 2.500 Bestellungen",
+    "ordersDelivered": "Über 120 Bestellungen",
     "ordersDeliveredSub": "diesen Monat geliefert",
     "popularServices": "Unsere beliebtesten Leistungen",
     "popularServicesSub": "Lösungen für jeden Bedarf",
@@ -312,6 +311,7 @@
     "manageCookies": "Meine Cookies verwalten",
     "contactTitle": "Kontakt",
     "openingHours": "Öffnungszeiten",
+    "openingHoursClosed": "Geschlossen",
     "location": "Brüssel, Belgien",
     "copyright": "© 2026 {{companyName}}. Alle Rechte vorbehalten."
   },
@@ -522,6 +522,7 @@
     }
   },
   "orderDetail": {
+    "paymentLabel": "Zahlung",
     "createdAt": "Erstellt am {{date}}",
     "invoice": "Rechnung",
     "tracking": "Bestellverfolgung",
@@ -753,7 +754,15 @@
       "legalSection": "Rechtliche Angaben (USt., etc.)",
       "companyName": "Firmenname",
       "openingHours": "Öffnungszeiten",
-      "openingHoursHint": "Freitext für Kunden (z. B. Wochentage und Uhrzeiten).",
+      "openingHoursHint": "Wochentage und Uhrzeiten für Kunden, in der Sprache des Besuchers.",
+      "openingHoursOpen": "Geöffnet",
+      "openingHoursOpensAt": "Öffnet um",
+      "openingHoursClosesAt": "Schließt um",
+      "openingHoursLegacyLabel": "Aktuell auf der Website angezeigter Text",
+      "openingHoursLegacyHint": "Er wird beim nächsten Speichern der Einstellungen durch den Plan unten ersetzt.",
+      "openingHoursUnreadable": "Die gespeicherten Öffnungszeiten sind nicht lesbar und werden auf der Website nicht angezeigt. Speichern Sie den Plan unten, um sie zu ersetzen.",
+      "openingHoursInvalidTime": "Bitte beide Uhrzeiten angeben.",
+      "openingHoursInvalidRange": "Die Schließung muss nach der Öffnung liegen.",
       "contactEmail": "Kontakt-E-Mail",
       "contactPhone": "Telefon",
       "address": "Adresse",
@@ -876,6 +885,24 @@
       "backupSuccess": "JSON-Export heruntergeladen.",
       "restoreButton": "Sicherung wiederherstellen",
       "restoreSuccess": "Wiederherstellung abgeschlossen: {{services}} Leistung(en), {{categories}} Kategorie(n)."
+    },
+    "paymentsPage": {
+      "subtitle": "Verlauf der Einnahmen und Erstattungen.",
+      "totalCollected": "Einnahmen gesamt (erfolgreich)",
+      "totalRefunded": "Erstattungen gesamt",
+      "colTransaction": "Transaktion",
+      "colAmount": "Betrag",
+      "typeCollection": "Einnahme",
+      "typeRefund": "Erstattung",
+      "loadError": "Zahlungen konnten nicht geladen werden."
+    },
+    "planningPage": {
+      "subtitle": "Abhol- und Lieferzeitfenster der Woche.",
+      "viewCalendar": "Kalenderansicht",
+      "viewList": "Listenansicht",
+      "listTitle": "Zeitfenster im Detail",
+      "listSubtitle": "Nach Zeitfenster-Datum sortiert",
+      "loadError": "Planung konnte nicht geladen werden."
     },
     "wip": {
       "moduleTitle": "Modul in Entwicklung",
@@ -1324,6 +1351,8 @@
   "placeholder": {
     "sub": "Diese Seite ist bald verfügbar.",
     "backHome": "Zur Startseite",
+    "notFoundTitle": "Seite nicht gefunden",
+    "close": "Schließen",
     "contactTitle": "Kontakt",
     "forgotTitle": "Passwort vergessen"
   },
@@ -1340,6 +1369,11 @@
   "Taches tenaces et détachage professionnel.": "Hartnäckige Flecken und professionelle Fleckenentfernung.",
   "Retouches": "Änderungen",
   "Ourlets, fermetures, petites réparations.": "Säume, Reißverschlüsse, kleine Reparaturen.",
+  "pagination": {
+    "previous": "Zurück",
+    "next": "Weiter",
+    "label": "Seitennavigation"
+  },
   "paymentMode": {
     "ONLINE": "Online-Karte",
     "CASH": "Bar (vor Ort)",

@@ -16,7 +16,11 @@ import { getStaffPlanningAppointments, type StaffPlanningAppointmentDto } from "
 import { toast } from "@/components/ui/sonner";
 import { Pagination } from "@/components/ui/pagination";
 
-const DAY_LABELS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+/** Abréviations des jours, lundi en tête, dans la langue affichée (le 1er janvier 2024 est un lundi). */
+function weekdayShortLabels(locale: string): string[] {
+  const fmt = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(Date.UTC(2024, 0, 1 + i))));
+}
 
 /** Monday = 0 … Sunday = 6 */
 function mondayFirstIndex(iso: string | null | undefined): number | null {
@@ -82,8 +86,10 @@ export default function Planning() {
         ? queryError.message
         : queryError instanceof Error
           ? queryError.message
-          : "Impossible de charger le planning."
+          : t("backoffice.planningPage.loadError")
       : null;
+
+  const dayLabels = useMemo(() => weekdayShortLabels(dateLocale), [dateLocale]);
 
   const byDayIndex = useMemo(() => {
     const map: StaffPlanningAppointmentDto[][] = [[], [], [], [], [], [], []];
@@ -130,14 +136,14 @@ export default function Planning() {
         <div className="space-y-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-2xl font-bold text-foreground">Planning des collectes</h1>
+              <h1 className="font-display text-2xl font-bold text-foreground">{t("backoffice.wip.planning.title")}</h1>
               {planningUser?.subRole && (
                 <Badge variant="outline">
                   {t(`backoffice.userManagement.subRole_${planningUser.subRole}`, { defaultValue: planningUser.subRole })}
                 </Badge>
               )}
             </div>
-            <p className="text-sm text-muted-foreground">Vue des créneaux de collecte et de livraison sur la semaine.</p>
+            <p className="text-sm text-muted-foreground">{t("backoffice.planningPage.subtitle")}</p>
           </div>
 
           <DataFetchState
@@ -148,14 +154,14 @@ export default function Planning() {
           >
             <Tabs defaultValue="calendar" className="w-full">
               <TabsList className="grid w-full max-w-md grid-cols-2 sm:inline-flex">
-                <TabsTrigger value="calendar">Vue Calendrier</TabsTrigger>
-                <TabsTrigger value="list">Vue Liste</TabsTrigger>
+                <TabsTrigger value="calendar">{t("backoffice.planningPage.viewCalendar")}</TabsTrigger>
+                <TabsTrigger value="list">{t("backoffice.planningPage.viewList")}</TabsTrigger>
               </TabsList>
 
               <TabsContent value="calendar" className="mt-4 focus-visible:outline-none">
                 <div className="max-h-[65vh] overflow-y-auto custom-scrollbar relative rounded-lg border border-border bg-muted/20">
                   <div className="grid grid-cols-1 gap-1 p-1 sm:grid-cols-2 lg:grid-cols-7 lg:gap-2">
-                    {DAY_LABELS.map((label, idx) => {
+                    {dayLabels.map((label, idx) => {
                       const slots = byDayIndex[idx] ?? [];
                       return (
                         <div
@@ -251,19 +257,19 @@ export default function Planning() {
 
               <TabsContent value="list" className="mt-4 focus-visible:outline-none">
                 <div className="rounded-xl border border-border bg-card p-4 shadow-card">
-                  <h2 className="font-display text-base font-semibold text-foreground">Détail des créneaux</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Données triées par date de créneau</p>
+                  <h2 className="font-display text-base font-semibold text-foreground">{t("backoffice.planningPage.listTitle")}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{t("backoffice.planningPage.listSubtitle")}</p>
                   <div className="mt-3 max-h-[70vh] overflow-y-auto custom-scrollbar overflow-x-auto rounded-md border border-border">
                     <table className="w-full min-w-[800px] text-left text-sm">
                       <thead className="sticky top-0 z-10 border-b border-border bg-card shadow-sm">
                         <tr className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                          <th className="py-2 pl-3 pr-4">Jour</th>
-                          <th className="py-2 pr-4">Créneau</th>
-                          <th className="py-2 pr-4">Type</th>
-                          <th className="py-2 pr-4">Commande</th>
-                          <th className="py-2 pr-4">Client</th>
-                          <th className="py-2 pr-4">Adresse</th>
-                          <th className="py-2 pr-3 text-right">Actions</th>
+                          <th className="py-2 pl-3 pr-4">{t("backoffice.timeSlots.recurring.colDay")}</th>
+                          <th className="py-2 pr-4">{t("backoffice.rescheduleModal.slotLabel")}</th>
+                          <th className="py-2 pr-4">{t("backoffice.timeSlots.colType")}</th>
+                          <th className="py-2 pr-4">{t("backoffice.ordersManagement.command")}</th>
+                          <th className="py-2 pr-4">{t("backoffice.client")}</th>
+                          <th className="py-2 pr-4">{t("backoffice.customerDirectory.colAddress")}</th>
+                          <th className="py-2 pr-3 text-right">{t("backoffice.actions")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
@@ -278,11 +284,11 @@ export default function Planning() {
                               <td className="py-3 pr-4">
                                 {isPickup ? (
                                   <Badge className="border-blue-200 bg-blue-100 text-blue-900 hover:bg-blue-100">
-                                    Collecte
+                                    {t("newOrder.pickup")}
                                   </Badge>
                                 ) : (
                                   <Badge className="border-emerald-200 bg-emerald-100 text-emerald-900 hover:bg-emerald-100">
-                                    Livraison
+                                    {t("newOrder.delivery")}
                                   </Badge>
                                 )}
                               </td>

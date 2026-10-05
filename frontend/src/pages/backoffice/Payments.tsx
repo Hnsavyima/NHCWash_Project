@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import BackOfficeLayout from "@/components/layouts/BackOfficeLayout";
 import { DataFetchState } from "@/components/backoffice/DataFetchState";
-import { Badge } from "@/components/ui/badge";
+import { orderPaymentBadge } from "@/components/backoffice/OrderBackofficeDisplay";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { getAdminPayments } from "@/services/adminPayments";
@@ -15,7 +15,7 @@ type LedgerRow = {
   orderRef: string;
   date: string;
   amount: number;
-  type: "Encaissement" | "Remboursement";
+  type: "collection" | "refund";
   status: "SUCCEEDED" | "PENDING" | "FAILED" | "REFUNDED" | string;
 };
 
@@ -39,14 +39,8 @@ function formatDate(iso: string | null | undefined, locale: string) {
   });
 }
 
-function statusBadge(status: string) {
-  const s = status.toUpperCase();
-  if (s === "SUCCEEDED") return <Badge className="bg-success/15 text-success hover:bg-success/20">Réussi</Badge>;
-  if (s === "PENDING") return <Badge className="bg-warning/15 text-warning hover:bg-warning/20">En attente</Badge>;
-  if (s === "REFUNDED") return <Badge variant="secondary">Remboursé</Badge>;
-  if (s === "FAILED") return <Badge variant="destructive">Échoué</Badge>;
-  return <Badge variant="secondary">{status}</Badge>;
-}
+/** Échec de chargement sans message serveur : traduit à l'affichage, pas au moment de l'erreur. */
+const GENERIC_LOAD_ERROR = "__generic_load_error__";
 
 function ledgerRowFromPayment(p: PaymentDto): LedgerRow {
   const st = (p.status || "").toUpperCase();
@@ -56,13 +50,13 @@ function ledgerRowFromPayment(p: PaymentDto): LedgerRow {
     orderRef: `CMD-${String(p.orderId).padStart(3, "0")}`,
     date: p.paidAt ?? p.createdAt ?? "",
     amount: parseAmount(p),
-    type: isRefund ? "Remboursement" : "Encaissement",
+    type: isRefund ? "refund" : "collection",
     status: st,
   };
 }
 
 export default function Payments() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dateLocale = dateLocaleFromI18n(i18n.language);
   const [payments, setPayments] = useState<PaymentDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,7 +70,7 @@ export default function Payments() {
       const data = await getAdminPayments();
       setPayments(data);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Impossible de charger les paiements.");
+      setError(e instanceof ApiError ? e.message : GENERIC_LOAD_ERROR);
     } finally {
       setLoading(false);
     }
@@ -98,6 +92,8 @@ export default function Payments() {
     return { encaissements: e, remboursements: r };
   }, [payments]);
 
+  const errorText = error === GENERIC_LOAD_ERROR ? t("backoffice.paymentsPage.loadError") : error;
+
   const filteredData = payments;
 
   useEffect(() => {
@@ -113,66 +109,68 @@ export default function Payments() {
     <BackOfficeLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">Paiements</h1>
-          <p className="text-sm text-muted-foreground">Historique des encaissements et des remboursements.</p>
+          <h1 className="font-display text-2xl font-bold text-foreground">{t("sidebar.payments")}</h1>
+          <p className="text-sm text-muted-foreground">{t("backoffice.paymentsPage.subtitle")}</p>
         </div>
 
-        <DataFetchState loading={loading} error={error} empty={false}>
+        <DataFetchState loading={loading} error={errorText} empty={false}>
           {!loading && !error ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-xl border border-border bg-card p-5 shadow-card">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <ArrowDownLeft className="h-4 w-4 text-success" />
-                    Total encaissements (réussis)
+                    {t("backoffice.paymentsPage.totalCollected")}
                   </div>
                   <p className="mt-2 font-display text-2xl font-bold tabular-nums text-foreground">{encaissements.toFixed(2)} €</p>
                 </div>
                 <div className="rounded-xl border border-border bg-card p-5 shadow-card">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <ArrowUpRight className="h-4 w-4 text-destructive" />
-                    Total remboursements
+                    {t("backoffice.paymentsPage.totalRefunded")}
                   </div>
                   <p className="mt-2 font-display text-2xl font-bold tabular-nums text-foreground">{remboursements.toFixed(2)} €</p>
                 </div>
               </div>
 
               {payments.length === 0 ? (
-                <p className="py-14 text-center text-sm text-muted-foreground">Aucune donnée trouvée.</p>
+                <p className="py-14 text-center text-sm text-muted-foreground">{t("backoffice.reportsPage.noData")}</p>
               ) : (
                 <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[800px] text-left text-sm">
                       <thead>
                         <tr className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                          <th className="px-6 py-3">Transaction</th>
-                          <th className="px-6 py-3">Commande</th>
-                          <th className="px-6 py-3">Date</th>
-                          <th className="px-6 py-3 text-right">Montant</th>
-                          <th className="px-6 py-3">Type</th>
-                          <th className="px-6 py-3">Statut</th>
+                          <th className="px-6 py-3">{t("backoffice.paymentsPage.colTransaction")}</th>
+                          <th className="px-6 py-3">{t("backoffice.ordersManagement.command")}</th>
+                          <th className="px-6 py-3">{t("backoffice.date")}</th>
+                          <th className="px-6 py-3 text-right">{t("backoffice.paymentsPage.colAmount")}</th>
+                          <th className="px-6 py-3">{t("backoffice.timeSlots.colType")}</th>
+                          <th className="px-6 py-3">{t("backoffice.status")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
                         {paginatedData.map((p) => {
-                          const t = ledgerRowFromPayment(p);
+                          const row = ledgerRowFromPayment(p);
                           return (
                             <tr key={p.id} className="transition-colors hover:bg-muted/30">
-                              <td className="px-6 py-4 font-mono text-xs font-medium">{t.id}</td>
-                              <td className="px-6 py-4 font-mono text-xs">{t.orderRef}</td>
-                              <td className="whitespace-nowrap px-6 py-4 text-muted-foreground">{formatDate(t.date, dateLocale)}</td>
+                              <td className="px-6 py-4 font-mono text-xs font-medium">{row.id}</td>
+                              <td className="px-6 py-4 font-mono text-xs">{row.orderRef}</td>
+                              <td className="whitespace-nowrap px-6 py-4 text-muted-foreground">{formatDate(row.date, dateLocale)}</td>
                               <td
                                 className={`px-6 py-4 text-right font-semibold tabular-nums ${
-                                  t.type === "Remboursement" ? "text-destructive" : "text-foreground"
+                                  row.type === "refund" ? "text-destructive" : "text-foreground"
                                 }`}
                               >
-                                {t.type === "Remboursement" ? "−" : "+"}
-                                {t.amount.toFixed(2)} €
+                                {row.type === "refund" ? "−" : "+"}
+                                {row.amount.toFixed(2)} €
                               </td>
                               <td className="px-6 py-4">
-                                <span className={t.type === "Encaissement" ? "text-foreground" : "text-muted-foreground"}>{t.type}</span>
+                                <span className={row.type === "collection" ? "text-foreground" : "text-muted-foreground"}>
+                                  {t(row.type === "refund" ? "backoffice.paymentsPage.typeRefund" : "backoffice.paymentsPage.typeCollection")}
+                                </span>
                               </td>
-                              <td className="px-6 py-4">{statusBadge(t.status)}</td>
+                              <td className="px-6 py-4">{orderPaymentBadge(row.status, t)}</td>
                             </tr>
                           );
                         })}

@@ -276,7 +276,6 @@
   },
   "landing": {
     "heroImageAlt": "Clean laundry, neatly folded",
-    "badge": "#1 Laundry service in Brussels",
     "heroTitle1": "Your laundry,",
     "heroTitle2": "spotless",
     "heroTitle3": "in just a few clicks",
@@ -286,7 +285,7 @@
     "freePickup": "Free pickup",
     "delivery24h": "24h delivery",
     "securePayment": "Secure payment",
-    "ordersDelivered": "+2,500 orders",
+    "ordersDelivered": "Over 120 orders",
     "ordersDeliveredSub": "delivered this month",
     "popularServices": "Our popular services",
     "popularServicesSub": "Solutions tailored to all your needs",
@@ -312,6 +311,7 @@
     "manageCookies": "Manage my cookies",
     "contactTitle": "Contact",
     "openingHours": "Opening hours",
+    "openingHoursClosed": "Closed",
     "location": "Brussels, Belgium",
     "copyright": "© 2026 {{companyName}}. All rights reserved."
   },
@@ -522,6 +522,7 @@
     }
   },
   "orderDetail": {
+    "paymentLabel": "Payment",
     "createdAt": "Created on {{date}}",
     "invoice": "Invoice",
     "tracking": "Order tracking",
@@ -753,7 +754,15 @@
       "legalSection": "Legal information (VAT, etc.)",
       "companyName": "Company name",
       "openingHours": "Opening hours",
-      "openingHoursHint": "Free text shown to customers (e.g. days and times).",
+      "openingHoursHint": "Days and times shown to customers, in the visitor's language.",
+      "openingHoursOpen": "Open",
+      "openingHoursOpensAt": "Opening time",
+      "openingHoursClosesAt": "Closing time",
+      "openingHoursLegacyLabel": "Text currently shown on the site",
+      "openingHoursLegacyHint": "It will be replaced by the schedule below the next time the settings are saved.",
+      "openingHoursUnreadable": "The saved opening hours cannot be read and are not shown on the site. Save the schedule below to replace them.",
+      "openingHoursInvalidTime": "Please fill in both times.",
+      "openingHoursInvalidRange": "Closing time must be after the opening time.",
       "contactEmail": "Contact email",
       "contactPhone": "Phone",
       "address": "Address",
@@ -876,6 +885,24 @@
       "backupSuccess": "JSON export downloaded.",
       "restoreButton": "Restore a backup",
       "restoreSuccess": "Restore complete: {{services}} service(s), {{categories}} category/ies."
+    },
+    "paymentsPage": {
+      "subtitle": "History of collections and refunds.",
+      "totalCollected": "Total collected (successful)",
+      "totalRefunded": "Total refunds",
+      "colTransaction": "Transaction",
+      "colAmount": "Amount",
+      "typeCollection": "Collection",
+      "typeRefund": "Refund",
+      "loadError": "Could not load payments."
+    },
+    "planningPage": {
+      "subtitle": "Pickup and delivery slots for the week.",
+      "viewCalendar": "Calendar view",
+      "viewList": "List view",
+      "listTitle": "Slot details",
+      "listSubtitle": "Sorted by slot date",
+      "loadError": "Could not load the planning."
     },
     "wip": {
       "moduleTitle": "Module under construction",
@@ -1128,11 +1155,11 @@
     },
     "staffOrderDetail": {
       "title": "Order details",
-      "collectPayment": "Encaisser le paiement / Collect Payment",
+      "collectPayment": "Collect payment",
       "collectModalTitle": "How was it paid?",
       "collectModalHint": "Choose how the customer paid at the counter.",
-      "cash": "Espèces (Cash)",
-      "terminal": "Terminal / Carte",
+      "cash": "Cash",
+      "terminal": "Terminal / Card",
       "backToList": "Back to orders",
       "paymentMethod": "Payment method",
       "notFound": "Order not found.",
@@ -1324,6 +1351,8 @@
   "placeholder": {
     "sub": "This page will be available soon.",
     "backHome": "Back to home",
+    "notFoundTitle": "Page not found",
+    "close": "Close",
     "contactTitle": "Contact",
     "forgotTitle": "Forgot password"
   },
@@ -1340,6 +1369,11 @@
   "Taches tenaces et détachage professionnel.": "Stubborn stains and professional stain removal.",
   "Retouches": "Alterations",
   "Ourlets, fermetures, petites réparations.": "Hems, zippers, minor repairs.",
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "label": "Pagination"
+  },
   "paymentMode": {
     "ONLINE": "Online card",
     "CASH": "Cash (on-site)",

@@ -88,7 +88,7 @@ const LanguageSwitcher = () => {
           size="sm"
           disabled={saving}
           className="max-w-[min(100vw-5rem,14rem)] gap-2 whitespace-normal text-muted-foreground hover:text-foreground sm:max-w-none sm:whitespace-nowrap sm:tabular-nums"
-          aria-label={`Language: ${current.label}`}
+          aria-label={`${t("profile.language")}: ${current.label}`}
         >
           <FlagIcon code={current.code} />
           <span className="text-xs font-semibold tracking-wide">{current.code.toUpperCase()}</span>

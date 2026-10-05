@@ -466,7 +466,8 @@ const OrderDetailPage = () => {
                 {t("orderDetail.createdAt", { date: formatDate(order.createdAt) })}
               </p>
               <p className="text-xs text-muted-foreground">
-                Paiement : {order.paymentStatus}
+                {t("orderDetail.paymentLabel")} :{" "}
+                {t(`paymentStatus.${(order.paymentStatus ?? "").toUpperCase()}`, { defaultValue: order.paymentStatus ?? "" })}
               </p>
             </div>
           </div>

@@ -28,12 +28,13 @@ export function OrderFulfillmentBadge({ status, t }: { status: string; t: TFunct
   );
 }
 
-function refundMethodIcon(method: string | null | undefined) {
+function refundMethodIcon(method: string | null | undefined, t: TFunction) {
   const m = (method ?? "").toUpperCase();
   if (m === "STRIPE_API") {
-    return <CreditCard className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden title="Stripe" />;
+    return <CreditCard className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden title={t("orderDetail.refundMethodStripeApi")} />;
   }
-  return <Banknote className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden title="Manuel" />;
+  const manualKey = m === "MANUAL_POS" ? "orderDetail.refundMethodManualPos" : "orderDetail.refundMethodManualCash";
+  return <Banknote className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden title={t(manualKey)} />;
 }
 
 export function orderPaymentBadge(ps: string, t: TFunction) {
@@ -68,7 +69,7 @@ export function orderPaymentStatusCell(o: OrderDto, t: TFunction) {
   return (
     <div className="flex items-center gap-2">
       {badge}
-      {refundMethodIcon(o.refundMethod)}
+      {refundMethodIcon(o.refundMethod, t)}
     </div>
   );
 }

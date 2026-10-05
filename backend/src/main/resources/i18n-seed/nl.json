@@ -579,11 +579,11 @@
     },
     "staffOrderDetail": {
       "title": "Bestelgegevens",
-      "collectPayment": "Encaisser le paiement / Collect Payment",
+      "collectPayment": "Betaling ontvangen",
       "collectModalTitle": "Hoe is betaald?",
       "collectModalHint": "Kies hoe de klant ter plaatse betaalde.",
-      "cash": "Espèces (Cash)",
-      "terminal": "Terminal / Carte",
+      "cash": "Contant",
+      "terminal": "Terminal / Kaart",
       "backToList": "Terug naar bestellingen",
       "paymentMethod": "Betaalmethode",
       "notFound": "Bestelling niet gevonden."

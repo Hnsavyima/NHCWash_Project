@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { KeyRound, Loader2, RotateCcw, Search, Trash2, UserPlus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import BackOfficeLayout from "@/components/layouts/BackOfficeLayout";
 import { DataFetchState } from "@/components/backoffice/DataFetchState";
 import { Button } from "@/components/ui/button";
@@ -68,17 +69,32 @@ function initials(u: AdminUserRowDto) {
   return `${u.firstName?.[0] ?? ""}${u.lastName?.[0] ?? ""}`.toUpperCase() || "?";
 }
 
-function displayRole(roles: string[] | undefined): string {
+type RoleCode = "ADMIN" | "EMPLOYEE" | "CLIENT";
+
+/** Code de rôle métier d'un compte ; l'API peut envoyer `ROLE_ADMIN` ou `ADMIN`. */
+function roleCode(roles: string[] | undefined): RoleCode | null {
   const r = roles?.[0] ?? "";
-  if (r.includes("ADMIN")) return "Admin";
-  if (r.includes("EMPLOYEE")) return "Employee";
-  if (r.includes("CLIENT")) return "Client";
-  return r.replace(/^ROLE_/, "") || "—";
+  if (r.includes("ADMIN")) return "ADMIN";
+  if (r.includes("EMPLOYEE")) return "EMPLOYEE";
+  if (r.includes("CLIENT")) return "CLIENT";
+  return null;
 }
 
-function roleBadgeVariant(roleLabel: string): "default" | "secondary" | "outline" {
-  if (roleLabel === "Admin") return "default";
-  if (roleLabel === "Employee") return "secondary";
+const ROLE_LABEL_KEYS: Record<RoleCode, string> = {
+  ADMIN: "sidebar.roleAdmin",
+  EMPLOYEE: "backoffice.userManagement.roleEmployee",
+  CLIENT: "backoffice.userManagement.roleClient",
+};
+
+function displayRole(roles: string[] | undefined, t: TFunction): string {
+  const code = roleCode(roles);
+  if (code) return t(ROLE_LABEL_KEYS[code]);
+  return (roles?.[0] ?? "").replace(/^ROLE_/, "") || "—";
+}
+
+function roleBadgeVariant(code: RoleCode | null): "default" | "secondary" | "outline" {
+  if (code === "ADMIN") return "default";
+  if (code === "EMPLOYEE") return "secondary";
   return "outline";
 }
 
@@ -544,7 +560,7 @@ export default function UsersManagement() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {paginatedData.map((u) => {
-                    const roleLabel = displayRole(u.roles);
+                    const roleLabel = displayRole(u.roles, t);
                     const busy = busyId === u.id;
                     const deleted = u.isDeleted;
                     return (
@@ -567,7 +583,7 @@ export default function UsersManagement() {
                         <td className="px-6 py-4 text-muted-foreground">{u.email}</td>
                         <td className="px-6 py-4">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <Badge variant={roleBadgeVariant(roleLabel)}>{roleLabel}</Badge>
+                            <Badge variant={roleBadgeVariant(roleCode(u.roles))}>{roleLabel}</Badge>
                             {u.subRole && (
                               <Badge variant="outline">
                                 {t(`backoffice.userManagement.subRole_${u.subRole}`, { defaultValue: u.subRole })}

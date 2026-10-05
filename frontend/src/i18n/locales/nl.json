@@ -276,7 +276,6 @@
   },
   "landing": {
     "heroImageAlt": "Schone was, netjes opgevouwen",
-    "badge": "#1 Wasservice in Brussel",
     "heroTitle1": "Uw wasgoed,",
     "heroTitle2": "onberispelijk",
     "heroTitle3": "in een paar klikken",
@@ -286,7 +285,7 @@
     "freePickup": "Gratis ophaling",
     "delivery24h": "Levering 24u",
     "securePayment": "Veilige betaling",
-    "ordersDelivered": "+2.500 bestellingen",
+    "ordersDelivered": "Meer dan 120 bestellingen",
     "ordersDeliveredSub": "geleverd deze maand",
     "popularServices": "Onze populaire diensten",
     "popularServicesSub": "Oplossingen aangepast aan al uw behoeften",
@@ -312,6 +311,7 @@
     "manageCookies": "Mijn cookies beheren",
     "contactTitle": "Contact",
     "openingHours": "Openingsuren",
+    "openingHoursClosed": "Gesloten",
     "location": "Brussel, België",
     "copyright": "© 2026 {{companyName}}. Alle rechten voorbehouden."
   },
@@ -522,6 +522,7 @@
     }
   },
   "orderDetail": {
+    "paymentLabel": "Betaling",
     "createdAt": "Aangemaakt op {{date}}",
     "invoice": "Factuur",
     "tracking": "Bestelling opvolgen",
@@ -753,7 +754,15 @@
       "legalSection": "Wettelijke informatie (btw, enz.)",
       "companyName": "Bedrijfsnaam",
       "openingHours": "Openingsuren",
-      "openingHoursHint": "Vrije tekst voor klanten (bijv. dagen en uren).",
+      "openingHoursHint": "Dagen en uren voor klanten, in de taal van de bezoeker.",
+      "openingHoursOpen": "Open",
+      "openingHoursOpensAt": "Openingstijd",
+      "openingHoursClosesAt": "Sluitingstijd",
+      "openingHoursLegacyLabel": "Tekst die nu op de site staat",
+      "openingHoursLegacyHint": "Hij wordt vervangen door het rooster hieronder zodra de instellingen worden opgeslagen.",
+      "openingHoursUnreadable": "De opgeslagen openingsuren zijn onleesbaar en worden niet op de site getoond. Sla het rooster hieronder op om ze te vervangen.",
+      "openingHoursInvalidTime": "Vul beide tijden in.",
+      "openingHoursInvalidRange": "Sluitingstijd moet na de openingstijd liggen.",
       "contactEmail": "Contact e-mail",
       "contactPhone": "Telefoon",
       "address": "Adres",
@@ -876,6 +885,24 @@
       "backupSuccess": "JSON-export gedownload.",
       "restoreButton": "Back-up herstellen",
       "restoreSuccess": "Herstel voltooid: {{services}} dienst(en), {{categories}} categorie(ën)."
+    },
+    "paymentsPage": {
+      "subtitle": "Overzicht van ontvangsten en terugbetalingen.",
+      "totalCollected": "Totaal ontvangen (geslaagd)",
+      "totalRefunded": "Totaal terugbetalingen",
+      "colTransaction": "Transactie",
+      "colAmount": "Bedrag",
+      "typeCollection": "Ontvangst",
+      "typeRefund": "Terugbetaling",
+      "loadError": "Betalingen konden niet worden geladen."
+    },
+    "planningPage": {
+      "subtitle": "Ophaal- en levertijdsloten van de week.",
+      "viewCalendar": "Kalenderweergave",
+      "viewList": "Lijstweergave",
+      "listTitle": "Details van de tijdsloten",
+      "listSubtitle": "Gesorteerd op datum van het tijdslot",
+      "loadError": "Planning kon niet worden geladen."
     },
     "wip": {
       "moduleTitle": "Module in opbouw",
@@ -1128,11 +1155,11 @@
     },
     "staffOrderDetail": {
       "title": "Bestelgegevens",
-      "collectPayment": "Encaisser le paiement / Collect Payment",
+      "collectPayment": "Betaling ontvangen",
       "collectModalTitle": "Hoe is betaald?",
       "collectModalHint": "Kies hoe de klant ter plaatse betaalde.",
-      "cash": "Espèces (Cash)",
-      "terminal": "Terminal / Carte",
+      "cash": "Contant",
+      "terminal": "Terminal / Kaart",
       "backToList": "Terug naar bestellingen",
       "paymentMethod": "Betaalmethode",
       "notFound": "Bestelling niet gevonden.",
@@ -1324,6 +1351,8 @@
   "placeholder": {
     "sub": "Deze pagina is binnenkort beschikbaar.",
     "backHome": "Terug naar home",
+    "notFoundTitle": "Pagina niet gevonden",
+    "close": "Sluiten",
     "contactTitle": "Contact",
     "forgotTitle": "Wachtwoord vergeten"
   },
@@ -1340,6 +1369,11 @@
   "Taches tenaces et détachage professionnel.": "Hardnekkige vlekken en professionele vlekverwijdering.",
   "Retouches": "Kleine herstellingen",
   "Ourlets, fermetures, petites réparations.": "Zomen, ritsen, kleine reparaties.",
+  "pagination": {
+    "previous": "Vorige",
+    "next": "Volgende",
+    "label": "Paginering"
+  },
   "paymentMode": {
     "ONLINE": "Online kaart",
     "CASH": "Contant (ter plaatse)",

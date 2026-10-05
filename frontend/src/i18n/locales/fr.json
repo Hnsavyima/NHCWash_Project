@@ -276,7 +276,6 @@
   },
   "landing": {
     "heroImageAlt": "Linge propre et soigneusement plié",
-    "badge": "Service #1 de blanchisserie à Bruxelles",
     "heroTitle1": "Votre linge,",
     "heroTitle2": "impeccable",
     "heroTitle3": "en quelques clics",
@@ -286,7 +285,7 @@
     "freePickup": "Collecte gratuite",
     "delivery24h": "Livraison 24h",
     "securePayment": "Paiement sécurisé",
-    "ordersDelivered": "+2 500 commandes",
+    "ordersDelivered": "Plus de 120 commandes",
     "ordersDeliveredSub": "livrées ce mois",
     "popularServices": "Nos services populaires",
     "popularServicesSub": "Des solutions adaptées à tous vos besoins",
@@ -312,6 +311,7 @@
     "manageCookies": "Gérer mes cookies",
     "contactTitle": "Contact",
     "openingHours": "Horaires",
+    "openingHoursClosed": "Fermé",
     "location": "Bruxelles, Belgique",
     "copyright": "© 2026 {{companyName}}. Tous droits réservés."
   },
@@ -522,6 +522,7 @@
     }
   },
   "orderDetail": {
+    "paymentLabel": "Paiement",
     "createdAt": "Créée le {{date}}",
     "invoice": "Facture",
     "tracking": "Suivi de la commande",
@@ -574,8 +575,8 @@
     "zipCode": "Code postal",
     "zipCodePlaceholder": "1000",
     "scheduleTitle": "Planifier collecte & livraison",
-    "pickupSlot": "Créneau de collecte (PICKUP)",
-    "deliverySlot": "Créneau de livraison (DELIVERY)",
+    "pickupSlot": "Créneau de collecte",
+    "deliverySlot": "Créneau de livraison",
     "noSlots": "Aucun créneau disponible.",
     "deliveryRuleHint": "La livraison doit commencer au moins {{hours}} h après la fin de votre créneau de collecte.",
     "selectPickupFirst": "Choisissez d'abord un créneau de collecte, puis un créneau de livraison respectant le délai ci-dessus.",
@@ -753,7 +754,15 @@
       "legalSection": "Informations légales (TVA, etc.)",
       "companyName": "Raison sociale",
       "openingHours": "Horaires d'ouverture",
-      "openingHoursHint": "Texte libre affiché au public (ex. jours et heures).",
+      "openingHoursHint": "Jours et heures affichés au public, dans la langue du visiteur.",
+      "openingHoursOpen": "Ouvert",
+      "openingHoursOpensAt": "Heure d'ouverture",
+      "openingHoursClosesAt": "Heure de fermeture",
+      "openingHoursLegacyLabel": "Texte actuellement affiché sur le site",
+      "openingHoursLegacyHint": "Il sera remplacé par la grille ci-dessous au prochain enregistrement des paramètres.",
+      "openingHoursUnreadable": "Les horaires enregistrés sont illisibles et ne sont pas affichés sur le site. Enregistrez la grille ci-dessous pour les remplacer.",
+      "openingHoursInvalidTime": "Veuillez renseigner les deux heures.",
+      "openingHoursInvalidRange": "L'heure de fermeture doit être postérieure à l'heure d'ouverture.",
       "contactEmail": "E-mail de contact",
       "contactPhone": "Téléphone",
       "address": "Adresse",
@@ -876,6 +885,24 @@
       "backupSuccess": "Export JSON téléchargé.",
       "restoreButton": "Restaurer une sauvegarde",
       "restoreSuccess": "Restauration effectuée : {{services}} service(s), {{categories}} catégorie(s)."
+    },
+    "paymentsPage": {
+      "subtitle": "Historique des encaissements et des remboursements.",
+      "totalCollected": "Total encaissements (réussis)",
+      "totalRefunded": "Total remboursements",
+      "colTransaction": "Transaction",
+      "colAmount": "Montant",
+      "typeCollection": "Encaissement",
+      "typeRefund": "Remboursement",
+      "loadError": "Impossible de charger les paiements."
+    },
+    "planningPage": {
+      "subtitle": "Vue des créneaux de collecte et de livraison sur la semaine.",
+      "viewCalendar": "Vue Calendrier",
+      "viewList": "Vue Liste",
+      "listTitle": "Détail des créneaux",
+      "listSubtitle": "Données triées par date de créneau",
+      "loadError": "Impossible de charger le planning."
     },
     "wip": {
       "moduleTitle": "Module en construction",
@@ -1128,10 +1155,10 @@
     },
     "staffOrderDetail": {
       "title": "Détail commande",
-      "collectPayment": "Encaisser le paiement / Collect Payment",
+      "collectPayment": "Encaisser le paiement",
       "collectModalTitle": "Mode d'encaissement",
       "collectModalHint": "Indiquez comment le client a réglé la commande.",
-      "cash": "Espèces (Cash)",
+      "cash": "Espèces",
       "terminal": "Terminal / Carte",
       "backToList": "Retour aux commandes",
       "paymentMethod": "Moyen de paiement",
@@ -1324,10 +1351,17 @@
   "placeholder": {
     "sub": "Cette page sera bientôt disponible.",
     "backHome": "Retour à l'accueil",
+    "notFoundTitle": "Page introuvable",
+    "close": "Fermer",
     "contactTitle": "Contact",
     "forgotTitle": "Mot de passe oublié"
   },
   "Autre": "Autre",
+  "pagination": {
+    "previous": "Précédent",
+    "next": "Suivant",
+    "label": "Pagination"
+  },
   "paymentMode": {
     "ONLINE": "Carte en ligne",
     "CASH": "Espèces (sur place)",

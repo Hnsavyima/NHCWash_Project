@@ -1,4 +1,5 @@
 import { Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 type Props = {
   loading: boolean;
@@ -9,11 +10,12 @@ type Props = {
 };
 
 export function DataFetchState({ loading, error, empty, emptyMessage, children }: Props) {
+  const { t } = useTranslation();
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-20 text-muted-foreground">
         <Loader2 className="h-9 w-9 animate-spin text-primary" aria-hidden />
-        <p className="text-sm">Chargement…</p>
+        <p className="text-sm">{t("services.loading")}</p>
       </div>
     );
   }
@@ -26,7 +28,7 @@ export function DataFetchState({ loading, error, empty, emptyMessage, children }
   }
   if (empty) {
     return (
-      <p className="py-14 text-center text-sm text-muted-foreground">{emptyMessage ?? "Aucune donnée trouvée."}</p>
+      <p className="py-14 text-center text-sm text-muted-foreground">{emptyMessage ?? t("backoffice.reportsPage.noData")}</p>
     );
   }
   return <>{children}</>;
