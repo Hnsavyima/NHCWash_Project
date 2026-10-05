@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CheckCircle, Star } from "lucide-react";
+import { ArrowRight, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { PageSeo } from "@/components/seo/PageSeo";
@@ -54,9 +54,6 @@ const LandingPage = () => {
         <div className="container relative mx-auto px-4">
           <div className="grid items-center gap-12 lg:grid-cols-2">
             <div className="animate-fade-up">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-accent/10 px-4 py-1.5 text-sm font-medium text-accent">
-                <Star className="h-4 w-4" /> {t('landing.badge')}
-              </div>
               <h1 className="font-display text-4xl font-extrabold leading-tight text-foreground sm:text-5xl lg:text-6xl">
                 {t('landing.heroTitle1')}{" "}
                 <span className="text-gradient">{t('landing.heroTitle2')}</span>
